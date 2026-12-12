@@ -3,11 +3,9 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import product
 import re
-import time
 from .math_tools import rational, arithmetic, solve_linear
 from .science import calculate
 from .intelligence import teach
-from .knowledge import terms
 
 class ReasoningError(ValueError):
     pass
@@ -27,7 +25,11 @@ def solve_system(a,b,c,d,e,f):
 def statistics(values):
     if not isinstance(values,list) or not 1<=len(values)<=100:
         raise ReasoningError("Provide 1 to 100 numbers")
+    if any(not isinstance(v,str) or len(v)>25 for v in values):
+        raise ReasoningError("Statistics values exceed size bound")
     nums=sorted(map(rational,values))
+    if any(x.denominator>10**12 or abs(x.numerator)>10**12 for x in nums):
+        raise ReasoningError("Statistics rational magnitude exceeds bound")
     n=len(nums); mean=sum(nums,Fraction(0))/n
     median=(nums[(n-1)//2]+nums[n//2])/2
     variance=sum(((x-mean)**2 for x in nums),Fraction(0))/n

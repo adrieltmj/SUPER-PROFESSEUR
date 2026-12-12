@@ -4,7 +4,7 @@ from pydantic import BaseModel,Field
 from .sapiens import Step,ReasoningError,execute_plan,decompose
 from .sapiens_context import ContextError
 from .intelligence import teach
-from .providers import draft_explanation,ProviderError
+from .sapiens_benchmark import benchmark
 
 class ContextInput(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
@@ -21,6 +21,11 @@ class PlanInput(BaseModel):
 
 def build_sapiens_router(knowledge,context,current_user,limit):
     router=APIRouter(prefix="/v1/sapiens",tags=["sapiens"])
+
+    @router.get("/benchmark")
+    def run_benchmark(request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-benchmark")
+        return benchmark(knowledge)
 
     @router.post("/reason")
     def reason(data: PlanInput,request: Request,user=Depends(current_user)):

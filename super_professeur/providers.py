@@ -59,3 +59,32 @@ async def draft_explanation(provider,knowledge,topic,domain=None):
     return {"status":"unverified_model_draft","draft":result.text,"provider":result.provider,
             "references":[{"id":d.id,"source":d.source,"sha256":d.digest} for d in docs],
             "verified":False,"eligible_for_teaching_as_fact":False}
+
+
+class ModelRouter:
+    """Ordered fallback, limited to two explicitly configured local models."""
+    def __init__(self,providers):
+        if not 1<=len(providers)<=2:
+            raise ValueError("One or two providers required")
+        self.providers=tuple(providers)
+        # Prevent an unbounded number of concurrent blocking HTTP operations.
+        self._semaphore=asyncio.Semaphore(2)
+
+    async def generate(self,request: ModelRequest):
+        async with self._semaphore:
+            for provider in self.providers:
+                try:
+                    response=await provider.generate(request)
+                    if not isinstance(response,ModelResponse) or not response.text.strip():
+                        raise ProviderError("Invalid provider result")
+                    return response
+                except ProviderError:
+                    continue
+            raise ProviderError("All configured local models unavailable")
+
+def configured_provider(primary=None,fallback=None):
+    if fallback and not primary:
+        raise ValueError("Fallback requires a primary model")
+    if not primary:return None
+    if fallback==primary:raise ValueError("Fallback must differ from primary")
+    return ModelRouter([LocalModel(name) for name in (primary,fallback) if name])

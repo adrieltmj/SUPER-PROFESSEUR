@@ -14,7 +14,7 @@ from .storage import Store
 from .knowledge import Knowledge
 from .practice import Practice
 from .core_api import build_core_router
-from .providers import LocalModel
+from .providers import configured_provider
 from .science import Science
 from .sapiens_context import Context
 from .sapiens_api import build_sapiens_router
@@ -44,7 +44,7 @@ def create_app(settings=None):
     practice = Practice(store)
     science = Science(store)
     context = Context(store)
-    provider = LocalModel(settings.local_model) if settings.local_model else None
+    provider = configured_provider(settings.local_model,settings.local_model_fallback)
 
     @asynccontextmanager
     async def lifespan(app):
