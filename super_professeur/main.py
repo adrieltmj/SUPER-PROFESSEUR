@@ -15,6 +15,8 @@ from .knowledge import Knowledge
 from .practice import Practice
 from .core_api import build_core_router
 from .providers import LocalModel
+from .science import Science
+from .science_api import build_science_router
 from .pedagogy import LESSONS, evaluate
 
 class Attempt(BaseModel):
@@ -38,6 +40,7 @@ def create_app(settings=None):
     auth = Auth(store, settings.session_seconds)
     knowledge = Knowledge(store)
     practice = Practice(store)
+    science = Science(store)
     provider = LocalModel(settings.local_model) if settings.local_model else None
 
     @asynccontextmanager
@@ -46,6 +49,7 @@ def create_app(settings=None):
         store.initialize()
         knowledge.initialize()
         practice.initialize()
+        science.initialize()
         yield
 
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
@@ -88,7 +92,7 @@ def create_app(settings=None):
 
     @app.get("/health")
     def health():
-        return {"status":"ok","version":__version__,"mode":"retrieval-pedagogy-prototype"}
+        return {"status":"ok","version":__version__,"mode":"scientific-pedagogy-prototype"}
 
     @app.get("/ready")
     def ready():
@@ -162,6 +166,7 @@ def create_app(settings=None):
         return result
 
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
+    app.include_router(build_science_router(science,current_user,limit))
     return app
 
 app = create_app()

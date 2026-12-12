@@ -1,4 +1,4 @@
-# SUPER PROFESSEUR — INTELLIGENCE CORE 0.3
+# SUPER PROFESSEUR — SCIENTIFIC CORE 0.4
 
 Apprendre. Découvrir. Transmettre. Évoluer.
 
@@ -22,3 +22,6 @@ Trois leçons déterministes de démonstration, sans LLM. Aucun entraînement, a
 
 ## Intelligence Core 0.3
 See docs/INTELLIGENCE_CORE.md for the ten source-linked concepts, versioned corpus, authenticated retrieval tutor, research plans and randomized practice with retention signals. All computation is local, deterministic and without external AI fees. No live web research or neuronal model is enabled.
+
+## Scientific Core 0.4
+See docs/SCIENTIFIC_CORE.md for opt-in Crossref metadata acquisition, four fixed mathematical laboratories, experiment reexecution and quarantined hypotheses. No paid API or GPU is required. No original discovery or independently validated physical result is claimed.
