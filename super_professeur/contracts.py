@@ -46,14 +46,14 @@ class Engine:
 
 ENGINES = (
     Engine("FOUNDATION", "API, persistence and identity", "implemented"),
-    Engine("SAPIENS", "Reasoning and knowledge", "contract_only", ("FOUNDATION",)),
-    Engine("ALEXANDRIA", "Knowledge ingestion and retrieval", "planned", ("SAPIENS",)),
+    Engine("SAPIENS", "Local lexical retrieval and model contract", "prototype", ("FOUNDATION",)),
+    Engine("ALEXANDRIA", "Bounded versioned corpus and local retrieval", "prototype", ("SAPIENS",)),
     Engine("ATHENA", "Adaptive pedagogy", "prototype", ("FOUNDATION",)),
     Engine("MNEMOSYNE", "Learner memory", "prototype", ("FOUNDATION",)),
     Engine("SOCRATES", "Independent assessment", "prototype", ("ATHENA",)),
     Engine("HEPHAESTUS", "Laboratories", "planned", ("FOUNDATION",)),
-    Engine("VERITAS", "Evidence and independent review", "contract_only", ("FOUNDATION",)),
-    Engine("PROMETHEUS", "Autonomous research", "planned", ("ALEXANDRIA","VERITAS")),
+    Engine("VERITAS", "Evidence labels and provenance; independent review pending", "prototype", ("FOUNDATION",)),
+    Engine("PROMETHEUS", "Local research plans; autonomous research pending", "prototype", ("ALEXANDRIA","VERITAS")),
     Engine("NEWTON", "Scientific discovery", "planned", ("PROMETHEUS","HEPHAESTUS")),
     Engine("EVOLUTION", "Controlled learning", "contract_only", ("VERITAS","SOCRATES")),
     Engine("ARGUS", "Multimodality", "planned", ("FOUNDATION",)),

@@ -1,4 +1,4 @@
-# SUPER PROFESSEUR — FOUNDATION 0.2
+# SUPER PROFESSEUR — INTELLIGENCE CORE 0.3
 
 Apprendre. Découvrir. Transmettre. Évoluer.
 
@@ -19,3 +19,6 @@ Ou `docker compose up --build`. Ouvrir http://127.0.0.1:8000/docs. Le stockage S
 POST /auth/register puis /auth/login, utiliser le jeton Bearer dans Authorize. GET /lessons, POST /me/lessons/{id}/attempts, GET /me/progress, POST /auth/logout. /engines expose les états réels des 15 programmes. /ready vérifie le schéma.
 
 Trois leçons déterministes de démonstration, sans LLM. Aucun entraînement, appel API externe ou découverte n'est activé. Les résultats des exercices ne prouvent pas la maîtrise. Ne pas exposer sur Internet avant audit et durcissement. Voir docs/ARCHITECTURE.md, docs/CHARTER.md, docs/ROADMAP.md et SECURITY.md. Dépôt public sans licence de réutilisation accordée.
+
+## Intelligence Core 0.3
+See docs/INTELLIGENCE_CORE.md for the ten source-linked concepts, versioned corpus, authenticated retrieval tutor, research plans and randomized practice with retention signals. All computation is local, deterministic and without external AI fees. No live web research or neuronal model is enabled.

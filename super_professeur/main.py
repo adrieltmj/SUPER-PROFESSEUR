@@ -11,6 +11,9 @@ from .auth import Auth, AuthError, RateLimited
 from .config import Settings
 from .contracts import ENGINES, validate_registry
 from .storage import Store
+from .knowledge import Knowledge
+from .practice import Practice
+from .core_api import build_core_router
 from .pedagogy import LESSONS, evaluate
 
 class Attempt(BaseModel):
@@ -32,11 +35,15 @@ def create_app(settings=None):
     settings = settings or Settings.from_env()
     store = Store(settings.database)
     auth = Auth(store, settings.session_seconds)
+    knowledge = Knowledge(store)
+    practice = Practice(store)
 
     @asynccontextmanager
     async def lifespan(app):
         validate_registry()
         store.initialize()
+        knowledge.initialize()
+        practice.initialize()
         yield
 
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
@@ -79,7 +86,7 @@ def create_app(settings=None):
 
     @app.get("/health")
     def health():
-        return {"status":"ok","version":__version__,"mode":"deterministic-prototype"}
+        return {"status":"ok","version":__version__,"mode":"retrieval-pedagogy-prototype"}
 
     @app.get("/ready")
     def ready():
@@ -152,6 +159,7 @@ def create_app(settings=None):
         store.add_attempt(user["id"],lesson_id,result["correct"],int(time.time()))
         return result
 
+    app.include_router(build_core_router(knowledge,practice,current_user,limit))
     return app
 
 app = create_app()

@@ -2,7 +2,7 @@ name: Foundation tests
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'foundation/**']
+    branches: [main, 'foundation/**', 'intelligence/**']
   pull_request:
 permissions:
   contents: read
