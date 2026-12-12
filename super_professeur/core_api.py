@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from .intelligence import teach,research
 from .practice import PracticeError
+from .math_tools import solve_linear
+from .providers import draft_explanation,ProviderError
 
 class Topic(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
@@ -14,7 +16,12 @@ class Skill(BaseModel):
 class Response(BaseModel):
     response: str=Field(min_length=1,max_length=200)
 
-def build_core_router(knowledge,practice,current_user,limit):
+class Equation(BaseModel):
+    a: str=Field(max_length=64)
+    b: str=Field(max_length=64)
+    c: str=Field(max_length=64)
+
+def build_core_router(knowledge,practice,current_user,limit,provider=None):
     router=APIRouter(prefix="/v1",tags=["intelligence-core"])
 
     @router.get("/knowledge/search")
@@ -49,5 +56,24 @@ def build_core_router(knowledge,practice,current_user,limit):
     @router.get("/profile")
     def profile(user=Depends(current_user)):
         return practice.recommend(user["id"])
+
+    @router.post("/math/linear")
+    def linear(data: Equation,user=Depends(current_user)):
+        try:
+            return solve_linear(data.a,data.b,data.c)
+        except ValueError as exc:
+            raise HTTPException(422,str(exc))
+
+    @router.post("/model/draft")
+    async def model_draft(data: Topic,request: Request,user=Depends(current_user)):
+        if provider is None:
+            raise HTTPException(503,"Local model disabled")
+        # The database rate limiter is synchronous; run it off the event loop.
+        from starlette.concurrency import run_in_threadpool
+        limit_result=await run_in_threadpool(limit,request,"model-draft")
+        try:
+            return await draft_explanation(provider,knowledge,data.topic,data.domain)
+        except ProviderError:
+            raise HTTPException(503,"Local model unavailable")
 
     return router

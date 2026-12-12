@@ -9,3 +9,6 @@ Run python -m super_professeur.knowledge_cli docs.json locally with an array of 
 
 ## Education
 Random numeric exercises are single-use, expiring, owned by a user. Distinct successful problems, >=80% accuracy and a >=24h interval yield a conservative retention signal, not a certification. Review recommendations account for prerequisite signals. No proctoring: public code and external assistance can defeat an exam. No adaptive LLM yet; the provider contract remains ready for later integration. Scientific experiments, internet crawling, model fine-tuning and real discovery are explicitly pending.
+
+## Exact mathematics and optional model adapter
+POST /v1/math/linear with string coefficients a,b,c solves an equation using exact rational arithmetic, including degenerate cases. No eval. An optional operator-configured SP_LOCAL_MODEL enables POST /v1/model/draft against an Ollama instance already running on host loopback port 11434. No redirects or environment proxies. Model output is only an unverified draft, not a lesson fact. The adapter is tested with a fake transport; real model inference is not validated. Disabled by default, including in Docker where host loopback is distinct. Topic and selected summaries are sent to the local service; no account details. Do not pass sensitive topics. The local model name must be selected by the operator.

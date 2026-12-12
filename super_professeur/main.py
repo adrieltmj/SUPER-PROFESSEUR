@@ -14,6 +14,7 @@ from .storage import Store
 from .knowledge import Knowledge
 from .practice import Practice
 from .core_api import build_core_router
+from .providers import LocalModel
 from .pedagogy import LESSONS, evaluate
 
 class Attempt(BaseModel):
@@ -37,6 +38,7 @@ def create_app(settings=None):
     auth = Auth(store, settings.session_seconds)
     knowledge = Knowledge(store)
     practice = Practice(store)
+    provider = LocalModel(settings.local_model) if settings.local_model else None
 
     @asynccontextmanager
     async def lifespan(app):
@@ -159,7 +161,7 @@ def create_app(settings=None):
         store.add_attempt(user["id"],lesson_id,result["correct"],int(time.time()))
         return result
 
-    app.include_router(build_core_router(knowledge,practice,current_user,limit))
+    app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     return app
 
 app = create_app()
