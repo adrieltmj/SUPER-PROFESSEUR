@@ -2,10 +2,8 @@ name: Foundation tests
 on:
   workflow_dispatch:
   push:
-    branches: [main]
-    paths: ['super_professeur/**', 'tests/**', 'pyproject.toml', '.github/workflows/ci.yml']
+    branches: [main, 'foundation/**']
   pull_request:
-    paths: ['super_professeur/**', 'tests/**', 'pyproject.toml', '.github/workflows/ci.yml']
 permissions:
   contents: read
 concurrency:
@@ -15,10 +13,29 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python }}
       - run: python -m pip install '.[test]'
       - run: python -m pytest -q
+      - run: python -m compileall -q super_professeur
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build -d
+      - run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/ready; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - if: always()
+        run: docker compose down -v

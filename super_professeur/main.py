@@ -1,44 +1,157 @@
-"""Local-only, stateless foundation API. No personal data or credentials stored."""
-from fastapi import FastAPI, HTTPException
+"""Foundation API; local deployment only until external security review."""
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+import time
+from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from . import __version__
+from .auth import Auth, AuthError, RateLimited
+from .config import Settings
+from .contracts import ENGINES, validate_registry
+from .storage import Store
 from .pedagogy import LESSONS, evaluate
-
-app = FastAPI(title="SUPER PROFESSEUR", version=__version__)
 
 class Attempt(BaseModel):
     response: str = Field(min_length=1, max_length=200)
 
+class Credentials(BaseModel):
+    username: str = Field(min_length=3, max_length=32, pattern=r"^[a-z0-9][a-z0-9_.-]+$")
+    password: str = Field(min_length=12, max_length=128)
 
-def get_lesson(lesson_id: str):
+bearer = HTTPBearer(auto_error=False)
+
+def get_lesson(lesson_id):
     lesson = LESSONS.get(lesson_id)
     if lesson is None:
         raise HTTPException(404, "Leçon introuvable")
     return lesson
 
-@app.get("/health")
-def health():
-    return {"status": "ok", "version": __version__, "mode": "deterministic-prototype"}
+def create_app(settings=None):
+    settings = settings or Settings.from_env()
+    store = Store(settings.database)
+    auth = Auth(store, settings.session_seconds)
 
-@app.get("/lessons")
-def lessons():
-    return [{"id": k, "title": v.title} for k, v in LESSONS.items()]
+    @asynccontextmanager
+    async def lifespan(app):
+        validate_registry()
+        store.initialize()
+        yield
 
-@app.get("/lessons/{lesson_id}")
-def lesson_detail(lesson_id: str):
-    lesson = get_lesson(lesson_id)
-    return {"title": lesson.title, "explanation": lesson.explanation, "question": lesson.question, "hints_available": len(lesson.hints)}
+    app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
+    app.state.store, app.state.auth = store, auth
 
-@app.get("/lessons/{lesson_id}/hints/{index}")
-def hint(lesson_id: str, index: int):
-    lesson = get_lesson(lesson_id)
-    if not 1 <= index <= len(lesson.hints):
-        raise HTTPException(404, "Indice introuvable")
-    return {"hint": lesson.hints[index - 1]}
+    @app.middleware("http")
+    async def security(request, call_next):
+        if request.method in ("POST", "PUT", "PATCH"):
+            length = request.headers.get("content-length")
+            # Bounded bodies even when clients omit Content-Length.
+            if length is not None and (not length.isdecimal() or len(length)>10 or int(length)>settings.max_request_bytes):
+                return JSONResponse({"detail":"Request too large"}, status_code=413)
+            if length is None:
+                return JSONResponse({"detail":"Content-Length required"}, status_code=411)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        return response
 
-@app.post("/lessons/{lesson_id}/attempts")
-def attempt(lesson_id: str, attempt: Attempt):
-    lesson = get_lesson(lesson_id)
-    if evaluate(lesson, attempt.response):
-        return {"correct": True, "feedback": lesson.solution, "mastery": "not_yet_verified"}
-    return {"correct": False, "feedback": "Essaie de nouveau. Utilise un indice si nécessaire.", "mastery": "not_yet_verified"}
+    @app.exception_handler(RateLimited)
+    async def limited(request, exc):
+        return JSONResponse({"detail":"Too many attempts"}, status_code=429, headers={"Retry-After":"300"})
+
+    def token(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+        if credentials is None:
+            raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate":"Bearer"})
+        return credentials.credentials
+
+    def current_user(value: str = Depends(token)):
+        try:
+            return auth.resolve(value)
+        except AuthError:
+            raise HTTPException(401, "Invalid session", headers={"WWW-Authenticate":"Bearer"})
+
+    def limit(request, action):
+        # Deliberately do not trust client-provided forwarded headers.
+        peer = request.client.host if request.client else "unknown"
+        auth.limit(action + ":" + peer)
+
+    @app.get("/health")
+    def health():
+        return {"status":"ok","version":__version__,"mode":"deterministic-prototype"}
+
+    @app.get("/ready")
+    def ready():
+        if not store.ready():
+            raise HTTPException(503, "Storage not ready")
+        return {"status":"ready"}
+
+    @app.get("/engines")
+    def engines():
+        return [asdict(e) for e in ENGINES]
+
+    @app.post("/auth/register", status_code=201)
+    def register(data: Credentials, request: Request):
+        limit(request, "register")
+        try:
+            auth.register(data.username, data.password)
+        except AuthError:
+            raise HTTPException(409, "Unable to register")
+        return {"created":True}
+
+    @app.post("/auth/login")
+    def login(data: Credentials, request: Request):
+        limit(request, "login")
+        try:
+            value = auth.login(data.username, data.password)
+        except AuthError:
+            raise HTTPException(401, "Invalid credentials")
+        return {"access_token":value,"token_type":"bearer","expires_in":settings.session_seconds}
+
+    @app.post("/auth/logout")
+    def logout(value: str = Depends(token), user=Depends(current_user)):
+        auth.revoke(value)
+        return {"revoked":True}
+
+    @app.get("/me")
+    def me(user=Depends(current_user)):
+        return {"username":user["username"]}
+
+    @app.get("/me/progress")
+    def progress(user=Depends(current_user)):
+        return {"lessons":store.progress(user["id"]), "mastery":"not_yet_verified"}
+
+    @app.get("/lessons")
+    def lessons():
+        return [{"id":k,"title":v.title} for k,v in LESSONS.items()]
+
+    @app.get("/lessons/{lesson_id}")
+    def detail(lesson_id: str):
+        lesson = get_lesson(lesson_id)
+        return {"title":lesson.title,"explanation":lesson.explanation,"question":lesson.question,"hints_available":len(lesson.hints)}
+
+    @app.get("/lessons/{lesson_id}/hints/{index}")
+    def hint(lesson_id: str, index: int):
+        lesson = get_lesson(lesson_id)
+        if not 1 <= index <= len(lesson.hints):
+            raise HTTPException(404, "Indice introuvable")
+        return {"hint":lesson.hints[index-1]}
+
+    def feedback(lesson, response):
+        correct = evaluate(lesson,response)
+        return {"correct":correct,"feedback":lesson.solution if correct else "Essaie de nouveau. Utilise un indice si nécessaire.","mastery":"not_yet_verified"}
+
+    @app.post("/lessons/{lesson_id}/attempts")
+    def demo_attempt(lesson_id: str, attempt: Attempt):
+        return feedback(get_lesson(lesson_id),attempt.response)
+
+    @app.post("/me/lessons/{lesson_id}/attempts")
+    def recorded_attempt(lesson_id: str, attempt: Attempt, user=Depends(current_user)):
+        result = feedback(get_lesson(lesson_id),attempt.response)
+        store.add_attempt(user["id"],lesson_id,result["correct"],int(time.time()))
+        return result
+
+    return app
+
+app = create_app()

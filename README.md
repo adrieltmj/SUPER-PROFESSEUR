@@ -1,24 +1,21 @@
-# SUPER PROFESSEUR — Foundation v0.1.0
-
-Advanced Universal Scientific and Educational Artificial Intelligence — Autonomous Research, Continuous Learning, Knowledge Discovery, Scientific Validation and Human Intellectual Evolution.
+# SUPER PROFESSEUR — FOUNDATION 0.2
 
 Apprendre. Découvrir. Transmettre. Évoluer.
 
-Prototype local de pédagogie progressive : cours, question, indices, correction. Trois leçons d'exemple en français (Python, maths, physique). Aucun LLM ni apprentissage automatique n'est encore intégré. Aucune dépense API nécessaire.
+Mission : développer l'autonomie intellectuelle humaine par l'acquisition, la recherche, la vérification et la transmission du savoir.
 
-## Démarrage
-
+## Démarrage local
 Python 3.11+ :
-
 ```sh
 python -m venv .venv
-# Linux/Termux : source .venv/bin/activate
-# Windows PowerShell : .venv\Scripts\Activate.ps1
+# Activer l'environnement virtuel selon votre système
 python -m pip install '.[test]'
 python -m pytest -q
 python -m uvicorn super_professeur.main:app --host 127.0.0.1 --port 8000
 ```
+Ou `docker compose up --build`. Ouvrir http://127.0.0.1:8000/docs. Le stockage SQLite persiste dans var/ ou dans le volume Docker.
 
-Ouvrir http://127.0.0.1:8000/docs pour tester les routes interactives. Commencer par GET /lessons, puis GET /lessons/python-variables et POST /lessons/python-variables/attempts avec `{"response":"5"}`.
+## Parcours
+POST /auth/register puis /auth/login, utiliser le jeton Bearer dans Authorize. GET /lessons, POST /me/lessons/{id}/attempts, GET /me/progress, POST /auth/logout. /engines expose les états réels des 15 programmes. /ready vérifie le schéma.
 
-Ne pas déployer sur Internet en l'état. Voir docs/ARCHITECTURE.md et docs/CHARTER.md. Aucune licence publique de réutilisation n'est accordée par ce prototype.
+Trois leçons déterministes de démonstration, sans LLM. Aucun entraînement, appel API externe ou découverte n'est activé. Les résultats des exercices ne prouvent pas la maîtrise. Ne pas exposer sur Internet avant audit et durcissement. Voir docs/ARCHITECTURE.md, docs/CHARTER.md, docs/ROADMAP.md et SECURITY.md. Dépôt public sans licence de réutilisation accordée.
