@@ -7,8 +7,8 @@ Do not advance a program merely because interfaces exist. Ten criteria from the 
 4. Multidisciplinary reasoning: mathematics, propositional logic, four physical models and retrieval combined in a typed plan; no general expert reasoning claim.
 5. Mathematics: exact rational arithmetic, linear equations, 2x2 systems and descriptive statistics.
 6. Logic: exhaustive bounded propositional entailment, counterexample and inconsistent premises distinction.
-7. Decomposition: dependency DAG and six-stage template; automatic semantic decomposition pending.
-8. Planning: typed plans execute with explicit dependencies and resource limits; arbitrary goal planning pending.
+7. Decomposition: dependency DAG and six-stage template; model-generated typed proposal implemented; live semantic quality pending.
+8. Planning: typed plans execute with explicit dependencies and resource limits; model-generated typed proposal implemented; real-world goal planning pending.
 9. Multi-model routing: see provider implementation and tests; live multi-model comparison pending.
 10. Evaluation: eight fixed smoke tasks, plus automated regression tests; external held-out, live model and pedagogical evaluation pending.
 
@@ -19,3 +19,6 @@ POST /v1/sapiens/reason with {"steps":[{"id":"a","tool":"arithmetic","inputs":{"
 
 ## Multi-model configuration and live diagnostic
 SP_LOCAL_MODEL and optional SP_LOCAL_MODEL_FALLBACK select one or two existing local Ollama models; no automatic downloads or paid API. Ordered fallback only on expected provider errors; responses remain unverified drafts. Two concurrent router operations are allowed per process; a timed-out worker may remain active until the HTTP timeout. GET /v1/sapiens/benchmark returns the fixed baseline report. Run `python -m super_professeur.sapiens_live MODEL [FALLBACK] --allow-local-inference` on an operator-controlled host with models already installed. It tests four fixed live prompts, not an external independent benchmark. No real model run is asserted by mock tests. Model accuracy, semantic decomposition and independent held-out evaluation must be validated before declaring SAPIENS complete.
+
+## Optional model-generated plan
+POST /v1/sapiens/model-plan with topic returns an unverified structured proposal when the local model is configured. The parser rejects unknown tools, cycles and invalid envelopes. Tool input semantics are checked by the separate reasoning executor if the user explicitly submits a plan. No automatic execution, no arbitrary tools, and no evidence of semantic quality until real-model trials. The operator must verify a suggested plan before use.

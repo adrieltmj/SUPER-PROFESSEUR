@@ -171,7 +171,7 @@ def create_app(settings=None):
 
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
-    app.include_router(build_sapiens_router(knowledge,context,current_user,limit))
+    app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider))
     return app
 
 app = create_app()

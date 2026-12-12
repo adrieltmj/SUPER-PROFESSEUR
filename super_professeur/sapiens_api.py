@@ -5,6 +5,9 @@ from .sapiens import Step,ReasoningError,execute_plan,decompose
 from .sapiens_context import ContextError
 from .intelligence import teach
 from .sapiens_benchmark import benchmark
+from .sapiens_planner import propose_plan
+from .providers import ProviderError
+from starlette.concurrency import run_in_threadpool
 
 class ContextInput(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
@@ -19,7 +22,7 @@ class PlanStep(BaseModel):
 class PlanInput(BaseModel):
     steps: list[PlanStep]=Field(min_length=1,max_length=12)
 
-def build_sapiens_router(knowledge,context,current_user,limit):
+def build_sapiens_router(knowledge,context,current_user,limit,provider=None):
     router=APIRouter(prefix="/v1/sapiens",tags=["sapiens"])
 
     @router.get("/benchmark")
@@ -38,6 +41,15 @@ def build_sapiens_router(knowledge,context,current_user,limit):
     def plan(data: ContextInput,user=Depends(current_user)):
         try: return decompose(data.topic,data.domain)
         except ReasoningError as exc: raise HTTPException(422,str(exc))
+
+    @router.post("/model-plan")
+    async def model_plan(data: ContextInput,request: Request,user=Depends(current_user)):
+        if provider is None:
+            raise HTTPException(503,"Local model disabled")
+        await run_in_threadpool(limit,request,"sapiens-model-plan")
+        try:return await propose_plan(provider,data.topic)
+        except ProviderError:raise HTTPException(503,"Local model unavailable")
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/contexts",status_code=201)
     def create(data: ContextInput,request: Request,user=Depends(current_user)):
