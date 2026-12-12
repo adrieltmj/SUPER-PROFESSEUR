@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SUPER PROFESSEUR local resources
+.env.*
+!.env.example
+models/
+datasets/
+*.sqlite3
