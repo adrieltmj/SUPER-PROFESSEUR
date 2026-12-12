@@ -1,0 +1,18 @@
+# SAPIENS — acceptance ledger
+
+Do not advance a program merely because interfaces exist. Ten criteria from the master roadmap:
+1. Language model integration: local adapter and contract tested with fake transport; real model inference pending.
+2. Reasoning: deterministic allowlisted tools, dependency execution and failure propagation; bounded baseline.
+3. Context: user-owned topic/domain context, persistence and deletion; long conversation semantics pending.
+4. Multidisciplinary reasoning: mathematics, propositional logic, four physical models and retrieval combined in a typed plan; no general expert reasoning claim.
+5. Mathematics: exact rational arithmetic, linear equations, 2x2 systems and descriptive statistics.
+6. Logic: exhaustive bounded propositional entailment, counterexample and inconsistent premises distinction.
+7. Decomposition: dependency DAG and six-stage template; automatic semantic decomposition pending.
+8. Planning: typed plans execute with explicit dependencies and resource limits; arbitrary goal planning pending.
+9. Multi-model routing: see provider implementation and tests; live multi-model comparison pending.
+10. Evaluation: eight fixed smoke tasks, plus automated regression tests; external held-out, live model and pedagogical evaluation pending.
+
+Completion means a declared, measurable scope and actual successful checks. No percentage of general intelligence is inferred. Live-model and semantic planning requirements cannot be waived by unit tests. Continue SAPIENS until these gates are verified, then ALEXANDRIA.
+
+## Interfaces
+POST /v1/sapiens/reason with {"steps":[{"id":"a","tool":"arithmetic","inputs":{"operation":"add","a":"1/3","b":"1/6"}}]}. Up to 12 steps; inputs may refer to a declared dependency scalar by {"$ref":"a.result"}. Unknown or failed dependencies block dependent execution. No arbitrary code or network. POST /v1/sapiens/decompose returns a generic template, not a synthesized executable plan. Context CRUD under /v1/sapiens/contexts; GET /v1/sapiens/contexts/{id}/teach uses saved topic/domain. Do not store sensitive data. Context does not imply an LLM has conversational memory. Run python -m super_professeur.sapiens_benchmark for a fixed regression report. Real-world accuracy remains unmeasured.

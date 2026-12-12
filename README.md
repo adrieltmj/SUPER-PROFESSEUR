@@ -1,4 +1,4 @@
-# SUPER PROFESSEUR — SCIENTIFIC CORE 0.4
+# SUPER PROFESSEUR — SAPIENS 0.5
 
 Apprendre. Découvrir. Transmettre. Évoluer.
 
@@ -25,3 +25,6 @@ See docs/INTELLIGENCE_CORE.md for the ten source-linked concepts, versioned corp
 
 ## Scientific Core 0.4
 See docs/SCIENTIFIC_CORE.md for opt-in Crossref metadata acquisition, four fixed mathematical laboratories, experiment reexecution and quarantined hypotheses. No paid API or GPU is required. No original discovery or independently validated physical result is claimed.
+
+## SAPIENS 0.5
+Typed reasoning plans, exact systems/statistics, bounded propositional logic and private topic context. See docs/SAPIENS.md for acceptance gates and benchmark. No general intelligence or live model validation is claimed.

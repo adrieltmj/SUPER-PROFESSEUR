@@ -2,7 +2,7 @@ name: Foundation tests
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'foundation/**', 'intelligence/**']
+    branches: [main, 'foundation/**', 'intelligence/**', 'sapiens/**']
   pull_request:
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
       - run: python -m pip install '.[test]'
       - run: python -m pytest -q
       - run: python -m compileall -q super_professeur
+      - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_benchmark
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 10
