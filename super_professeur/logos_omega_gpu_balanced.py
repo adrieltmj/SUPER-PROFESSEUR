@@ -8,6 +8,8 @@ import random
 from .logos_omega_data import dataset,protected_keys,LEVELS
 from .logos_omega_foundation import DOMAINS,LANGS,digest
 
+from .logos_omega_gpu_anchored import anchored_selection,RECIPE_V3,LR_V3,KL_WEIGHT
+
 RECIPE="balanced-v2"
 LR=2e-5
 SEED=2026121303
@@ -56,4 +58,11 @@ def balanced_selection():
 def recipe_config(recipe):
     if recipe=="original-v1":return {"learning_rate":1e-4,"rank":8,"epochs":1}
     if recipe==RECIPE:return {"learning_rate":LR,"rank":8,"epochs":1}
+    if recipe==RECIPE_V3:return {"learning_rate":LR_V3,"rank":8,"epochs":1,"kl_weight":KL_WEIGHT}
     raise ValueError("Unknown recipe")
+
+def select_recipe(recipe,original):
+    recipe_config(recipe)
+    if recipe==RECIPE:return balanced_selection()
+    if recipe==RECIPE_V3:return anchored_selection()
+    return original
