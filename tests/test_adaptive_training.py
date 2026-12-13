@@ -38,12 +38,13 @@ def test_historical_regression():
 
 
 def test_composition_holdout(data):
-    from super_professeur.sapiens_adaptive_training import COMPOSITION, build_group, SEED
+    from super_professeur.sapiens_adaptive_training import COMPOSITION, ORDER_COMPOSITION, build_group, SEED
     from super_professeur.sapiens_curriculum import generate
     train,sets=data
     extra=build_group(COMPOSITION,8,3,30,SEED+2,"train")
-    assert len(extra)==32
-    assert sum(r["language"]=="fr" for r in extra)==16
+    extra+=build_group(ORDER_COMPOSITION,8,3,30,SEED+3,"train")
+    assert len(extra)==64
+    assert sum(r["language"]=="fr" for r in extra)==32
     assert all(score(r["chosen"],r)["correct"] for r in extra)
     heldout=sum(sets.values(),[])
     assert not {r["chosen"] for r in extra}&{r["chosen"] for r in heldout}
@@ -53,10 +54,13 @@ def test_composition_holdout(data):
     assert composition==extra
     from collections import Counter
     counts=Counter((r["family"],r["language"]) for r in replay)
-    assert len(counts)==12 and min(counts.values())==13 and max(counts.values())==14
-    assert sum(r["language"]=="fr" for r in replay)==80
-    assert len({r["id"] for r in replay})==160
-    assert sum(bool(r.get("rejected")) for r in effective)==352
+    assert len(counts)==12 and min(counts.values())==10 and max(counts.values())==11
+    assert sum(r["language"]=="fr" for r in replay)==64
+    assert len({r["id"] for r in replay})==128
+    assert sum(bool(r.get("rejected")) for r in effective)>320
+    assert all(not score(r["rejected"],r)["correct"] for r in effective if r.get("rejected"))
+    assert len({r["question"] for r in effective})==384
+    assert not {r["question"] for r in effective}&{r["question"] for r in heldout}
     assert len(effective)==512
     assert not {r["id"] for r in effective}&{r["id"] for r in heldout}
 
@@ -76,3 +80,13 @@ def test_completion_logprob():
     value.sum().backward()
     assert logits.grad[0,2,1]>0
     assert logits.grad[0,0].abs().sum()==0
+
+
+def test_order_contrast(data):
+    from super_professeur.sapiens_adaptive_training import order_contrast, effective_training, ORDER_NEGATIVES
+    effective,_,_=effective_training(*data)
+    contrasts=[r for r in effective if r["chosen"] in ORDER_NEGATIVES and "rejected" in r]
+    assert len(contrasts)>=180
+    assert all(score(r["rejected"],r)["candidate"] and not score(r["rejected"],r)["correct"] for r in contrasts)
+    assert all(score(r["chosen"],r)["correct"] for r in contrasts)
+    with pytest.raises(ValueError):order_contrast(data[1]["fresh_transfer"][0])
