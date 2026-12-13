@@ -24,6 +24,16 @@ jobs:
       - run: python -m pip install '.[test]'
       - run: python -m pytest -q
       - run: python -m compileall -q super_professeur
+      - name: Scientific qualification (internal synthetic regression)
+        if: ${{ matrix.python == '3.12' }}
+        run: python -m super_professeur.genesis_qualification --output /tmp/genesis-qualification.json
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.python == '3.12' && always() }}
+        with:
+          name: genesis-qualification
+          path: /tmp/genesis-qualification.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Experimental knowledge retrieval comparison
         if: ${{ matrix.python == '3.12' }}
         run: |
