@@ -13,13 +13,13 @@ SPLITS = ("train", "validation", "transfer")
 def _case(topic, n, lang):
     a, b = n+2, n%7+2
     if topic == "fraction_addition":
-        x, y = Fraction(a,b), Fraction(b,a)
+        x, y = Fraction(1,a), Fraction(1,a+1)
         answer = str(x+y)
         prompt = f"Calcule {x} + {y} et simplifie." if lang=="fr" else f"Calculate {x} + {y} in simplest form."
         method = "Utilise un dénominateur commun, puis simplifie." if lang=="fr" else "Use a common denominator, then simplify."
     elif topic == "linear_equation":
-        c = a*b+3
-        answer = str(b)
+        c = a*(n+5)+3
+        answer = str(n+5)
         prompt = f"Résous {a}x + 3 = {c}." if lang=="fr" else f"Solve {a}x + 3 = {c}."
         method = f"Soustrais 3 puis divise par {a}." if lang=="fr" else f"Subtract 3, then divide by {a}."
     elif topic == "kinetic_energy":
