@@ -56,3 +56,19 @@ def test_committed_bytes(tmp_path):
     p.write_text("[]")
     with pytest.raises(ValueError,match="commitment"):
         read_committed(p,sha)
+
+def test_paired_retention_catches_hidden_regression(fixture_exam):
+    from super_professeur.logos_omega_examiner import grade_paired
+    rows,key=fixture_exam
+    base=key.copy();candidate=key.copy()
+    for row in rows[100:105]:base[row["id"]]=""
+    for row in rows[:3]:candidate[row["id"]]=""
+    report=grade_paired(rows,key,base,candidate,mode="neural_only")
+    assert report["after"]["numeric_threshold_passed"]
+    assert report["gained"]==5 and report["lost"]==3
+    assert report["checks"]["retention_at_least_95"]
+    assert not report["checks"]["no_cell_regression"]
+    assert not report["numeric_paired_gate_passed"]
+    good=grade_paired(rows,key,base,key,mode="neural_only")
+    assert good["numeric_paired_gate_passed"] and good["retention"]==1.0
+    assert not good["external_gate_passed"]
