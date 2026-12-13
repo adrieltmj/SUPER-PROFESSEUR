@@ -1,0 +1,55 @@
+{
+  "source": {
+    "discipline": "thermal relaxation (normalized)",
+    "domain": [
+      [
+        "0",
+        "1"
+      ]
+    ],
+    "initial": [
+      "1/2"
+    ],
+    "field": [
+      [
+        {
+          "powers": [
+            1
+          ],
+          "coefficient": "-2"
+        }
+      ]
+    ]
+  },
+  "target": {
+    "discipline": "electrical relaxation (normalized)",
+    "domain": [
+      [
+        "0",
+        "3"
+      ]
+    ],
+    "initial": [
+      "3/2"
+    ],
+    "field": [
+      [
+        {
+          "powers": [
+            1
+          ],
+          "coefficient": "-1"
+        }
+      ]
+    ]
+  },
+  "coordinate_scales": [
+    "1",
+    "2",
+    "3"
+  ],
+  "time_scales": [
+    "1",
+    "2"
+  ]
+}
