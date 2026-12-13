@@ -19,7 +19,7 @@ def knowledge(store):
 
 def test_seed_idempotence(knowledge):
     knowledge.initialize()
-    assert len(knowledge.latest())==len(SEEDS)==176
+    assert len(knowledge.latest())==len(SEEDS)==206
 
 def test_retrieval(knowledge):
     results=knowledge.search("équations linéaires")

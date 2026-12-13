@@ -61,3 +61,6 @@ Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour 
 
 ### Advanced Knowledge IV (candidate)
 176 notions, 22 disciplines et 177 liens éditoriaux. 30 nouvelles fiches de physique moderne, électronique, robotique, psychologie cognitive et histoire des sciences. Les résumés ont des références documentaires mais pas de revue indépendante ; aucun entraînement neuronal.
+
+### Advanced Knowledge V (candidate)
+206 notions, 27 disciplines et 207 liens éditoriaux. 30 nouvelles fiches de cosmologie, génie électrique, IA, physiologie humaine, linguistique et philosophie. Les fiches de santé se limitent à la physiologie générale, sans diagnostic ni prescription. Pas de revue indépendante ni de modification des poids neuronaux.

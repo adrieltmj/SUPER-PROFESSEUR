@@ -16,11 +16,11 @@ def corpus(tmp_path):
 
 def test_expanded_catalog(corpus):
     docs=corpus.latest()
-    assert len(ROWS)==32 and len(docs)==176
-    assert len({d.id for d in docs})==176
-    assert len({d.domain for d in docs})==22
+    assert len(ROWS)==32 and len(docs)==206
+    assert len({d.id for d in docs})==206
+    assert len({d.domain for d in docs})==27
     assert all(d.source.startswith("https://") and len(d.digest)==64 for d in docs)
-    assert len(LINKS)==177
+    assert len(LINKS)==207
     ids={d.id for d in docs}
     assert all(a in ids and b in ids for a,b,_ in LINKS)
 
@@ -45,7 +45,7 @@ def test_migration_preserves_editorial_rejection(corpus):
     doc=next(d for d in SEEDS if d.id=="math-logarithm")
     corpus.add([replace(doc,revision=2,status="rejected")])
     corpus.initialize()
-    assert len(corpus.latest())==176
+    assert len(corpus.latest())==206
     assert not any(d.id==doc.id for d in corpus.search("logarithme"))
     assert next(d for d in corpus.latest() if d.id==doc.id).revision==2
 
@@ -92,9 +92,10 @@ def test_map_pagination(corpus):
     third=concept_map(corpus,offset=second["next_offset"],limit=40)
     fourth=concept_map(corpus,offset=third["next_offset"],limit=40)
     fifth=concept_map(corpus,offset=fourth["next_offset"],limit=40)
-    assert [len(x["nodes"]) for x in (first,second,third,fourth,fifth)]==[40,40,40,40,16]
-    assert fifth["next_offset"] is None
-    assert len({n["id"] for page in (first,second,third,fourth,fifth) for n in page["nodes"]})==176
+    sixth=concept_map(corpus,offset=fifth["next_offset"],limit=40)
+    assert [len(x["nodes"]) for x in (first,second,third,fourth,fifth,sixth)]==[40,40,40,40,40,6]
+    assert sixth["next_offset"] is None
+    assert len({n["id"] for page in (first,second,third,fourth,fifth,sixth) for n in page["nodes"]})==206
 
 
 @pytest.mark.parametrize("query,domain,expected",[
@@ -121,6 +122,21 @@ def test_applied_retrieval(corpus,query,domain,expected):
     ("observations télescopiques Galilée", "histoire des sciences", "hist-galileo"),
 ])
 def test_modern_retrieval(corpus,query,domain,expected):
+    assert corpus.search(query,domain)[0].id==expected
+    result=teach(corpus,query,domain)
+    assert result["references"][0]["id"]==expected
+    assert result["mastery"]=="not_yet_verified"
+
+
+@pytest.mark.parametrize("query,domain,expected",[
+    ("fond diffus cosmologique", "cosmologie", "cosmo-cmb"),
+    ("transformateur idéal", "génie électrique", "elecgen-transformer"),
+    ("rétropropagation gradients", "intelligence artificielle", "ai-backpropagation"),
+    ("échanges gazeux pulmonaires", "physiologie humaine", "health-gas-exchange"),
+    ("phonème contraste phonologique", "linguistique", "ling-phoneme"),
+    ("problème Gettier connaissance", "philosophie", "phil-gettier"),
+])
+def test_interdisciplinary_retrieval(corpus,query,domain,expected):
     assert corpus.search(query,domain)[0].id==expected
     result=teach(corpus,query,domain)
     assert result["references"][0]["id"]==expected
