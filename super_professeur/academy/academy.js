@@ -99,7 +99,39 @@
   let lastExperiment=null, labEpoch=0;
   function resetLab(){labEpoch++;lastExperiment=null;$("lab-result").replaceChildren(element("p","Les résultats apparaîtront après le calcul."));$("lab-reproduction").replaceChildren();$("lab-reproduce").disabled=true;$("link-experiment").checked=false;$("link-experiment").disabled=true;$("hypotheses").replaceChildren();$("hypothesis-status").textContent="";$("hypothesis-question").value="";$("hypothesis-method").value="";}
   async function loadProtocols(){try{const data=await api("/v1/science/protocols",{auth:true});const select=$("protocol");select.replaceChildren();for(const [key,fields] of Object.entries(data.protocols||{})){if(!Object.hasOwn(models,key)||!Array.isArray(fields)||fields.length!==Object.keys(models[key].fields).length||!fields.every(f=>Object.hasOwn(models[key].fields,f)))continue;const option=element("option",models[key].title);option.value=key;select.append(option);}renderInputs();}catch(e){notice(e.message);}}
-  function renderInputs(){const key=$("protocol").value;const model=Object.hasOwn(models,key)?models[key]:null;const target=$("lab-inputs");target.replaceChildren();$("lab-formula").textContent=model?model.formula:"Aucun protocole chargé. Connectez-vous.";if(!model)return;for(const [name,[label,example]] of Object.entries(model.fields)){const id="lab-"+name;const l=element("label",label);l.htmlFor=id;const input=element("input");input.id=id;input.name=name;input.value=example;input.maxLength=64;input.required=true;input.inputMode="decimal";target.append(l,input);}}
+  function renderInputs(){const key=$("protocol").value;const model=Object.hasOwn(models,key)?models[key]:null;const target=$("lab-inputs");target.replaceChildren();$("lab-formula").textContent=model?model.formula:"Aucun protocole chargé. Connectez-vous.";if(!model){renderChart();return;}for(const [name,[label,example]] of Object.entries(model.fields)){const id="lab-"+name;const l=element("label",label);l.htmlFor=id;const input=element("input");input.id=id;input.name=name;input.value=example;input.maxLength=64;input.required=true;input.inputMode="decimal";target.append(l,input);}renderChart();}
+
+  const svgNS="http://www.w3.org/2000/svg";
+  function svgNode(tag,attrs,text){const n=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n;}
+  function fmt(n){return new Intl.NumberFormat("fr-FR",{maximumSignificantDigits:5,notation:(Math.abs(n)>=1e6||(n!==0&&Math.abs(n)<0.001))?"scientific":"standard"}).format(n);}
+  function renderChart(){
+    const target=$("lab-chart"),summary=$("chart-summary"),table=$("chart-data");target.replaceChildren();summary.textContent="";table.hidden=true;$("chart-rows").replaceChildren();
+    const protocol=$("protocol").value;
+    if(!Object.hasOwn(models,protocol)){target.append(element("p","Choisissez un protocole pour afficher sa courbe."));return;}
+    const inputs={};for(const key of Object.keys(models[protocol].fields)){const input=$("lab-"+key);if(!input)return;inputs[key]=input.value;}
+    const data=globalThis.AcademyCharts.series(protocol,inputs);
+    if(!data){target.append(element("p","Paramètres invalides ou hors des limites de visualisation."));return;}
+    const graph=svgNode("svg",{viewBox:"0 0 640 300",class:"scientific-chart",role:"img","aria-label":data.y+" en fonction de "+data.x});
+    const L=92,R=615,T=22,B=244;
+    const px=x=>L+(x-data.from)/(data.to-data.from)*(R-L);
+    const py=y=>B-(y-data.minY)/(data.maxY-data.minY)*(B-T);
+    for(let i=0;i<=4;i++){
+      const v=data.minY+(data.maxY-data.minY)*i/4,yy=py(v);
+      graph.append(svgNode("line",{x1:L,x2:R,y1:yy,y2:yy,class:"gridline"}),svgNode("text",{x:L-10,y:yy+4,"text-anchor":"end"},fmt(v)));
+      const x=data.from+(data.to-data.from)*i/4,xx=px(x);
+      graph.append(svgNode("line",{x1:xx,x2:xx,y1:T,y2:B,class:"gridline"}),svgNode("text",{x:xx,y:B+18,"text-anchor":"middle"},fmt(x)));
+    }
+    graph.append(svgNode("line",{x1:L,x2:R,y1:py(0),y2:py(0),class:"axis"}),svgNode("line",{x1:px(0),x2:px(0),y1:T,y2:B,class:"axis"}));
+    graph.append(svgNode("text",{x:L,y:12},data.y),svgNode("text",{x:R,y:290,"text-anchor":"end"},data.x));
+    graph.append(svgNode("path",{d:data.points.map((p,i)=>(i?"L":"M")+px(p.x)+" "+py(p.y)).join(" "),class:"curve"}));
+    graph.append(svgNode("line",{x1:px(data.marker.x),x2:px(data.marker.x),y1:py(0),y2:py(data.marker.y),class:"marker-line"}),svgNode("circle",{cx:px(data.marker.x),cy:py(data.marker.y),r:5,class:"marker"}));
+    target.append(graph);summary.textContent=data.x+" : "+fmt(data.marker.x)+" · "+data.y+" : "+fmt(data.marker.y)+" (prévisualisation)";
+    $("chart-x").textContent=data.x;$("chart-y").textContent=data.y;
+    for(const p of data.points.filter((_,i)=>i%10===0)){const row=element("tr");row.append(element("td",fmt(p.x)),element("td",fmt(p.y)));$("chart-rows").append(row);}
+    table.hidden=false;
+  }
+  $("lab-inputs").addEventListener("input",renderChart);
+
   $("protocol").addEventListener("change",renderInputs);
   $("lab-form").addEventListener("submit",e=>{e.preventDefault();submit(e.currentTarget,async()=>{
     const protocol=$("protocol").value;if(!Object.hasOwn(models,protocol)){await loadProtocols();return;}

@@ -78,3 +78,14 @@ def test_academy_lab_and_reasoning_contract(tmp_path):
         assert reasoning.status_code == 200
         assert reasoning.json()["answer"] == "20"
         assert not reasoning.json()["general_intelligence_certified"]
+
+
+def test_academy_charts_asset(tmp_path):
+    with TestClient(create_app(Settings(database=str(tmp_path / "charts.sqlite3")))) as client:
+        html = client.get("/academy").text
+        assert 'id="lab-chart"' in html
+        assert 'id="chart-data"' in html
+        response = client.get("/academy/assets/academy-charts.js")
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/javascript")
+        assert "'unsafe-inline'" not in response.headers["content-security-policy"]

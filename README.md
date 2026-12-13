@@ -33,3 +33,5 @@ Typed reasoning plans, exact systems/statistics, bounded propositional logic and
 Ouvrir http://127.0.0.1:8000/academy après le démarrage local. Interface responsive en français, reliée au corpus, aux leçons, aux plans de recherche et au suivi des tentatives. Aucun service externe nécessaire. Le jeton de session est conservé uniquement en mémoire de la page. Aucun modèle de conversation générale, voix ou certification indépendante n’est annoncé. Ne pas exposer publiquement avant audit.
 
 Academy II ajoute un laboratoire de quatre modèles, la réexécution des calculs enregistrés, un cahier d’hypothèses privé et le raisonnement contrôlé SAPIENS avec traces. Les résultats restent des calculs de modèles, pas des découvertes validées.
+
+Academy III : courbes SVG interactives des quatre protocoles, lecture des valeurs en tableau accessible et prévisualisation locale approximative séparée des résultats exacts enregistrés par le serveur. Aucun service graphique externe.

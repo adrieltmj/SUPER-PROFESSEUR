@@ -32,3 +32,8 @@ def styles():
 @router.get("/academy/assets/academy.js")
 def scripts():
     return _asset("academy.js", "text/javascript")
+
+
+@router.get("/academy/assets/academy-charts.js")
+def charts():
+    return _asset("academy-charts.js", "text/javascript")
