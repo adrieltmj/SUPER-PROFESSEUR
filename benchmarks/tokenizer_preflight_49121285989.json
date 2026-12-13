@@ -1,0 +1,92 @@
+{
+  "protocol": "sapiens-qwen-tokenizer-preflight-v1",
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "publisher_files": {
+    "LICENSE": {
+      "bytes": 11343,
+      "sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+      "publisher_object_verified": true
+    },
+    "config.json": {
+      "bytes": 727,
+      "sha256": "5beea1a4a34c62782bfb2f911c606741a3bab8f92d80a118fa053c28af12e8ba",
+      "publisher_object_verified": true
+    },
+    "merges.txt": {
+      "bytes": 1671839,
+      "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+      "publisher_object_verified": true
+    },
+    "tokenizer.json": {
+      "bytes": 11422654,
+      "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "publisher_object_verified": true
+    },
+    "tokenizer_config.json": {
+      "bytes": 9377,
+      "sha256": "a62ff0a2472a0fa1b8eaabcb57c59b58afa42a22831dc141400b6e0cf2b65ce3",
+      "publisher_object_verified": true
+    },
+    "vocab.json": {
+      "bytes": 2776833,
+      "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+      "publisher_object_verified": true
+    }
+  },
+  "downloaded_bytes": 15892773,
+  "dependencies": {
+    "transformers": "4.57.6",
+    "huggingface-hub": "0.36.2",
+    "tokenizers": "0.22.2",
+    "jinja2": "3.1.6",
+    "safetensors": "0.8.0",
+    "numpy": "2.5.5"
+  },
+  "corpus_manifest_sha256": "832fe5e5ba10f76675a08397d804c63dbb0d33af3af75ab453454fe472dd4438",
+  "measurements": {
+    "training_encoding": {
+      "corpus_manifest_sha256": "832fe5e5ba10f76675a08397d804c63dbb0d33af3af75ab453454fe472dd4438",
+      "encoded_sha256": "68500b647e619f15ee413fba39764ab0479025b82a40b2514d12ebf70d73437e",
+      "training_rows": 384,
+      "minimum_tokens": 99,
+      "maximum_tokens": 414,
+      "supervised_tokens": 26538,
+      "rights_approved": false,
+      "training_authorized": false
+    },
+    "prompt_lengths": {
+      "train": {
+        "count": 384,
+        "minimum_prompt_tokens": 68,
+        "maximum_prompt_tokens": 239
+      },
+      "validation": {
+        "count": 48,
+        "minimum_prompt_tokens": 67,
+        "maximum_prompt_tokens": 95
+      },
+      "transfer": {
+        "count": 48,
+        "minimum_prompt_tokens": 72,
+        "maximum_prompt_tokens": 99
+      }
+    },
+    "minimum_completion_tokens": 28,
+    "maximum_completion_tokens": 175,
+    "all_training_completions_roundtrip": true,
+    "reserved_answers_tokenized_for_training": false,
+    "no_truncation": true,
+    "context_budget": 2048,
+    "generation_budget": 768
+  },
+  "tokenizer_preflight_passed": true,
+  "model_weights_downloaded": false,
+  "model_inference_performed": false,
+  "training_performed": false,
+  "training_rights_approved": false,
+  "independent_validation": false,
+  "technical_pilot_ready": false,
+  "automatic_promotion": false,
+  "sha256": "61dda9c41ebb97dafb83ee4f2ab80ed50bbb863c09243fc000a1352d774cee10"
+}
