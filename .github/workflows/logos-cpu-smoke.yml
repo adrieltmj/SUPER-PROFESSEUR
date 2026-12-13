@@ -1,4 +1,4 @@
-name: LOGOS one-shot CPU checkpoint smoke
+name: LOGOS intensive CPU pilot
 on:
   push:
     branches: [integration/logos-runpod-pilot]
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   cpu:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     env:
       HF_HUB_DISABLE_TELEMETRY: '1'
       HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
@@ -31,14 +31,14 @@ jobs:
       - name: Verify actual gradient and serialization
         run: |
           python -c 'import torch, safetensors; assert not torch.cuda.is_available()'
-          python -m pytest -q tests/test_logos_real_cpu.py tests/test_training_device.py -k 'not cuda'
-      - name: Run small pinned pretrained checkpoint pilot
-        run: timeout --signal=TERM --kill-after=10s 4m python -m super_professeur.logos_checkpoint_smoke --confirm-training --allow-download --output /tmp/logos-checkpoint-smoke
+          python -m pytest -q tests/test_logos_real_cpu.py tests/test_training_device.py tests/test_logos_intensive.py -k 'not cuda'
+      - name: Run intensive short-answer CPU pilot
+        run: timeout --signal=TERM --kill-after=10s 6m python -m super_professeur.logos_intensive --confirm-training --allow-download --output /tmp/logos-intensive
       - name: Publish experimental evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: logos-cpu-experimental-evidence
-          path: /tmp/logos-checkpoint-smoke/
+          name: logos-intensive-experimental-evidence
+          path: /tmp/logos-intensive/
           if-no-files-found: warn
           retention-days: 7
