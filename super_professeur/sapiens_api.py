@@ -12,6 +12,7 @@ from .sapiens_audit import report as acceptance_report
 from .hybrid import answer_question
 from .sapiens_context_results import ContextConflict
 from .math_tools import rational
+from .sapiens_symbolic import transform,polynomial_identity,quadratic,linear_proof
 from starlette.concurrency import run_in_threadpool
 
 class ContextInput(BaseModel):
@@ -21,6 +22,20 @@ class ContextInput(BaseModel):
 class AskInput(BaseModel):
     question: str=Field(min_length=1,max_length=300)
     context_id: str | None=Field(default=None,max_length=80)
+
+class PolynomialInput(BaseModel):
+    operation: Literal["add","multiply","derivative","identity"]
+    left: list[str]=Field(min_length=1,max_length=13)
+    right: list[str] | None=Field(default=None,max_length=13)
+
+class QuadraticInput(BaseModel):
+    a: str=Field(max_length=64)
+    b: str=Field(max_length=64)
+    c: str=Field(max_length=64)
+
+class ProofInput(BaseModel):
+    initial: list[str]=Field(min_length=3,max_length=3)
+    steps: list[dict[str,Any]]=Field(min_length=1,max_length=12)
 
 class PlanStep(BaseModel):
     id: str=Field(min_length=1,max_length=40)
@@ -52,6 +67,33 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
             except LookupError:raise HTTPException(404,"Context unavailable")
             result["context_saved"]=True
         return result
+
+    @router.post("/symbolic/polynomial")
+    def symbolic(data: PolynomialInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-symbolic")
+        try:
+            if data.operation=="identity":return polynomial_identity(data.left,data.right)
+            return transform(data.operation,data.left,data.right)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/symbolic/quadratic")
+    def roots(data: QuadraticInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-symbolic")
+        try:return quadratic(data.a,data.b,data.c)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/symbolic/proof")
+    def proof(data: ProofInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-symbolic")
+        try:return linear_proof(data.initial,data.steps)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/staged-plan")
+    async def staged(data: ContextInput,request: Request,user=Depends(current_user)):
+        if provider is None:raise HTTPException(503,"Local model disabled")
+        await run_in_threadpool(limit,request,"sapiens-staged-plan")
+        try:return await provider.staged_plan(data.topic)
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
 
     @router.get("/acceptance")
     def acceptance(user=Depends(current_user)):

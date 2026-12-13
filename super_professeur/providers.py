@@ -70,6 +70,11 @@ class ModelRouter:
         # Prevent an unbounded number of concurrent blocking HTTP operations.
         self._semaphore=asyncio.Semaphore(2)
 
+    async def staged_plan(self,goal):
+        from .sapiens_staged import staged_plan
+        async with self._semaphore:
+            return await staged_plan(self.providers,goal)
+
     async def guarded_plan(self,goal):
         from .sapiens_semantic import guarded_proposal
         async with self._semaphore:

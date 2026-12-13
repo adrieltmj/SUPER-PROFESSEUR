@@ -23,4 +23,4 @@ def test_provider_failure_not_quality_success():
 
 def test_check_scope():
     r=answer_question("moyenne de 2,4,6",None)
-    assert r["answer"]=="4" and not r["independent_computational_checks"]
+    assert r["answer"]=="4" and r["independent_computational_checks"]

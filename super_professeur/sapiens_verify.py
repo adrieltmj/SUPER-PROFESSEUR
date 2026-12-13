@@ -9,8 +9,8 @@ from math import gcd
 class VerificationError(ValueError):
     pass
 
-def pair(text):
-    if not isinstance(text,str) or len(text)>160 or not re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+|/[0-9]+)?",text):
+def pair(text,max_length=160):
+    if not isinstance(text,str) or len(text)>max_length or not re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+|/[0-9]+)?",text):
         raise VerificationError("Invalid rational")
     if "/" in text:
         a,b=map(int,text.split("/"))
@@ -68,6 +68,25 @@ def logic_check(inputs,output):
     index=sum(int(witness[name])<<(len(names)-1-j) for j,name in enumerate(names))
     return bool(counter & (1<<index))
 
+def stats_check(inputs,output):
+    from functools import cmp_to_key
+    values=inputs["values"]
+    if not isinstance(values,list) or not 1<=len(values)<=100:raise VerificationError("Statistics bound")
+    nums=[pair(v) for v in values];n=len(nums)
+    def reduced(p):
+        g=gcd(*p);return p[0]//g,p[1]//g
+    def summation(items):
+        s=(0,1)
+        for p in items:s=reduced(add(s,p))
+        return s
+    nums.sort(key=cmp_to_key(lambda a,b:(a[0]*b[1]>b[0]*a[1])-(a[0]*b[1]<b[0]*a[1])))
+    mean=reduced(mul(summation(nums),(1,n)))
+    median=reduced(mul(add(nums[(n-1)//2],nums[n//2]),(1,2)))
+    second=reduced(mul(summation(mul(p,p) for p in nums),(1,n)))
+    variance=reduced(add(second,neg(mul(mean,mean))))
+    expected={"mean":mean,"median":median,"min":nums[0],"max":nums[-1],"population_variance":variance}
+    return type(output["count"]) is int and output["count"]==n and all(equal(pair(output[k],max_length=6000),p) for k,p in expected.items())
+
 def verified(tool,inputs,output):
     """Return verified, mismatch, or not_checked; never approve unsupported claims."""
     if not isinstance(output,dict) or output.get("status") in ("failed","blocked","insufficient_evidence"):
@@ -97,6 +116,9 @@ def verified(tool,inputs,output):
                 inconsistent=(zero(a) and zero(b) and not zero(c)) or (zero(d) and zero(e) and not zero(f)) or not equal(mul(a,f),mul(c,d)) or not equal(mul(b,f),mul(c,e))
                 ok=output["kind"]==("none" if inconsistent else "infinite")
             method="two_equation_substitution_and_rank"
+        elif tool=="statistics":
+            ok=stats_check(inputs,output)
+            method="integer_moments_and_order_statistics"
         elif tool=="logic":
             ok=logic_check(inputs,output)
             method="bitset_truth_table_cross_check"
