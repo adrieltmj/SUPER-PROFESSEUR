@@ -55,3 +55,6 @@ Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour 
 
 ### Advanced Knowledge II (candidate)
 110 notions en onze disciplines, dont sciences de la Terre, intelligence artificielle et logique ; 111 liens éditoriaux. L’atlas est paginé (40 fiches par page dans l’interface) et les filtres par discipline restent accessibles. Les sources sont des références documentaires, pas une certification indépendante ni un entraînement neuronal.
+
+### Advanced Knowledge III (candidate)
+146 notions, seize disciplines et 147 liens éditoriaux. 36 nouvelles fiches en neurosciences, économie, ingénierie, algorithmique, mathématiques et sciences environnementales. Les tests couvrent la pagination au-delà de 120 entrées. Aucun entraînement neuronal ni validation indépendante.
