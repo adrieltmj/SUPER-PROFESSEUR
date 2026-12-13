@@ -1,4 +1,4 @@
-name: LOGOS intensive CPU pilot
+name: LOGOS reasoning CPU pilot V3
 on:
   push:
     branches: [integration/logos-runpod-pilot]
@@ -31,14 +31,14 @@ jobs:
       - name: Verify actual gradient and serialization
         run: |
           python -c 'import torch, safetensors; assert not torch.cuda.is_available()'
-          python -m pytest -q tests/test_logos_real_cpu.py tests/test_training_device.py tests/test_logos_intensive.py -k 'not cuda'
-      - name: Run intensive short-answer CPU pilot
-        run: timeout --signal=TERM --kill-after=10s 6m python -m super_professeur.logos_intensive --confirm-training --allow-download --output /tmp/logos-intensive
+          python -m pytest -q tests/test_logos_real_cpu.py tests/test_training_device.py tests/test_logos_intensive.py tests/test_logos_reasoning_pilot.py -k 'not cuda'
+      - name: Run worked-solution CPU pilot
+        run: timeout --signal=TERM --kill-after=10s 6m python -m super_professeur.logos_reasoning_pilot --confirm-training --allow-download --output /tmp/logos-reasoning-v3
       - name: Publish experimental evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: logos-intensive-experimental-evidence
-          path: /tmp/logos-intensive/
+          name: logos-reasoning-v3-evidence
+          path: /tmp/logos-reasoning-v3/
           if-no-files-found: warn
           retention-days: 7
