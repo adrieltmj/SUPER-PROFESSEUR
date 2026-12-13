@@ -6,7 +6,7 @@ of decontamination against all pretraining data. No automatic model training.
 from fractions import Fraction
 import hashlib
 import json
-from .logos_omega_knowledge import graph,learning_path
+from .logos_omega_knowledge import learning_path
 from .logos_link import encode,decode
 
 DOMAINS=("linear_equation","mean","fraction_addition","kinetic_energy","rectangle_area","ohm_law")
@@ -24,9 +24,9 @@ def lesson(domain,level,n,language):
     if domain not in DOMAINS or type(level) is not int or level not in LEVELS or type(n) is not int or not 0<=n<PER_LEVEL or language not in LANGS:
         raise ValueError("Invalid lesson specification")
     fr=language=="fr"
-    # First operand is >= 100; this deliberately separates these examples
+    # First operand is >= 2000; this deliberately separates these examples
     # from the foundation suite (operands 2..99) and earlier small templates.
-    a=100+(level-1)*PER_LEVEL+n
+    a=2000+(level-1)*PER_LEVEL+n
     b=2+n%19
     c=3+(n*7)%23
     if domain=="linear_equation":
@@ -48,7 +48,7 @@ def lesson(domain,level,n,language):
         wrong=Fraction(sum(values),len(values)+1)
         correction="Diviser par le nombre réel de valeurs." if fr else "Divide by the actual number of values."
     elif domain=="fraction_addition":
-        # The second denominator and first numerator are deliberately >99.
+        # The first fraction's value is >=100, even after reduction.
         p=Fraction(a,b)
         r=Fraction(c,a+1 if level>=2 else b)
         if level==3:
