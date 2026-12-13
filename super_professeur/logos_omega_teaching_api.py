@@ -1,0 +1,96 @@
+"""G6 local bilingual teaching API, independent of neural/GPU availability.
+
+Explicit practice and review operations. No externally accessible deployment,
+no persistent user data, training or automatic neural fallback.
+"""
+from functools import lru_cache
+from typing import Literal
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from .logos_omega_hybrid import respond
+from .logos_omega_system import explain,review_lesson
+from .logos_omega_composition import calculate
+from .logos_omega_data import dataset
+from .logos_omega_foundation import parse
+
+class Request(BaseModel):
+    model_config=ConfigDict(extra="forbid",strict=True)
+
+class Question(Request):
+    question:str=Field(min_length=1,max_length=1024)
+    language:Literal["fr","en"]="fr"
+
+class Lesson(Request):
+    query:str=Field(min_length=1,max_length=256)
+    language:Literal["fr","en"]="fr"
+    level:int=Field(default=1,ge=1,le=3)
+    examples:int=Field(default=1,ge=1,le=3)
+
+class Submission(Request):
+    lesson_id:str=Field(pattern=r"^[a-f0-9]{64}$")
+    answer:str=Field(min_length=1,max_length=4096)
+    reveal_solution:bool=False
+
+class Quantity(Request):
+    value:str|int
+    unit:str=Field(min_length=1,max_length=8)
+
+class Step(Request):
+    id:str=Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")
+    op:Literal["add","sub","mean","mul","div","square"]
+    args:list[str]=Field(min_length=1,max_length=16)
+
+class Composition(Request):
+    inputs:dict[str,Quantity]=Field(min_length=1,max_length=16)
+    steps:list[Step]=Field(min_length=1,max_length=16)
+    output:str=Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")
+
+@lru_cache(maxsize=1)
+def _bank():
+    return {r["id"]:r for r in dataset()}
+
+def create_app():
+    app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
+                docs_url=None,redoc_url=None,openapi_url=None)
+
+    @app.get("/health")
+    def health():
+        return {"status":"ready","scope":"six scoped skills",
+                "neural_available":False,"external_validation":False,
+                "training_enabled":False}
+
+    @app.post("/question")
+    async def question(req:Question):
+        return await respond(req.question,language=req.language)
+
+    @app.post("/lesson")
+    def lesson(req:Lesson):
+        return explain(req.query,language=req.language,level=req.level,examples=req.examples)
+
+    @app.post("/review")
+    def review(req:Submission):
+        row=_bank().get(req.lesson_id)
+        if row is None:
+            raise HTTPException(status_code=404,detail="Unknown practice lesson")
+        actual=parse(req.answer,row["topic"])
+        correct=actual is not None and actual==parse(row["expected"],row["topic"])
+        fr=row["language"]=="fr"
+        result={"correct":correct,"format_valid":actual is not None,"language":row["language"],
+                "feedback":(("Correct." if fr else "Correct.") if correct else
+                 ("Vérifie la valeur et l'unité, puis réessaie." if fr else "Check the value and unit, then try again.")),
+                "solution_revealed":req.reveal_solution,"external_validation":False}
+        if req.reveal_solution:
+            result.update(review_lesson(req.lesson_id,req.answer))
+        return result
+
+    @app.post("/composition")
+    def composition(req:Composition):
+        try:
+            return calculate({k:v.model_dump() for k,v in req.inputs.items()},
+                             [s.model_dump() for s in req.steps],req.output)
+        except (ValueError,TypeError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid calculation or dimensions")
+
+    return app
+
+app=create_app()
