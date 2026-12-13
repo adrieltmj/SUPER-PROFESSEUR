@@ -21,6 +21,7 @@
   }
   function navigate(page) {
     if(!Object.hasOwn(pages,page))return;
+    if(page!=="dialogue")stopVoice();
     document.querySelectorAll("[data-view]").forEach(n=>n.hidden=n.dataset.view!==page);
     document.querySelectorAll("[data-page]").forEach(n=>{if(n.dataset.page===page)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");});
     $("page-title").textContent=pages[page]; notice(""); $("main").focus({preventScroll:true});window.scrollTo(0,0);
@@ -202,6 +203,37 @@
   $("map-domain").addEventListener("change",loadMap);
 
 
+
+  const synth=globalThis.speechSynthesis, Utterance=globalThis.SpeechSynthesisUtterance;
+  const voiceController=synth&&Utterance&&globalThis.AcademyVoice?globalThis.AcademyVoice.controller(synth,Utterance,state=>{
+    const labels={idle:"Lecture arrêtée.",speaking:"Lecture en cours…",paused:"Lecture en pause.",complete:"Lecture terminée.",error:"Lecture interrompue par le navigateur.",unavailable:"Voix locale indisponible."};
+    $("voice-status").textContent=labels[state]||state;
+    $("voice-pause").disabled=state!=="speaking";$("voice-resume").disabled=state!=="paused";$("voice-stop").disabled=!["speaking","paused"].includes(state);
+  }):null;
+  function refreshVoices(){
+    const select=$("voice-select"),previous=select.value;
+    const voices=voiceController?globalThis.AcademyVoice.localVoices(synth.getVoices()):[];
+    select.replaceChildren();
+    if(!voices.length){select.append(new Option("Aucune voix locale détectée",""));select.disabled=true;$("voice-status").textContent="Lecture locale indisponible sur cet appareil.";}
+    else{for(const v of voices)select.append(new Option(v.name+" ("+v.lang+")",v.voiceURI));select.disabled=false;if(voices.some(v=>v.voiceURI===previous))select.value=previous;if(!["speaking","paused"].includes(voiceController.state))$("voice-status").textContent="Voix locale disponible. Choisissez une réponse à écouter.";}
+    document.querySelectorAll(".voice-read").forEach(b=>b.disabled=!voices.length);
+  }
+  function stopVoice(){if(voiceController)voiceController.stop();}
+  function addVoiceButton(turn){
+    const button=element("button","Écouter cette réponse","outline voice-read");button.type="button";button.disabled=$("voice-select").disabled;
+    button.addEventListener("click",()=>{
+      const text=Array.from(turn.children).filter(n=>["P","SPAN","H3"].includes(n.tagName)&&n.textContent!=="SUPER PROFESSEUR").map(n=>n.textContent).join(". ");
+      if(!voiceController||!voiceController.speak(text,$("voice-select").value,Number($("voice-rate").value)))$("voice-status").textContent="Lecture impossible : voix locale indisponible ou texte trop long.";
+    });turn.append(button);
+  }
+  $("voice-rate").addEventListener("input",()=>{$("voice-rate-value").textContent=Number($("voice-rate").value).toLocaleString("fr-FR")+"×";});
+  $("voice-pause").addEventListener("click",()=>voiceController?.pause());
+  $("voice-resume").addEventListener("click",()=>voiceController?.resume());
+  $("voice-stop").addEventListener("click",stopVoice);
+  if(synth&&typeof synth.addEventListener==="function")synth.addEventListener("voiceschanged",refreshVoices);
+  window.addEventListener("pagehide",stopVoice);
+  refreshVoices();
+
   let dialogueEpoch=0, dialogueContext=null, dialoguePending=false, lastQuestion="";
   function appendTurn(role,title,content){
     const thread=$("dialogue-thread"),turn=element("article",undefined,"dialogue-turn "+role);
@@ -210,7 +242,7 @@
     thread.scrollTop=thread.scrollHeight;return turn;
   }
   function resetDialogue(){
-    dialogueEpoch++;dialogueContext=null;dialoguePending=false;lastQuestion="";$("dialogue-reset").disabled=false;$("dialogue-mode").value="documented";$("dialogue-context").disabled=true;
+    stopVoice();dialogueEpoch++;dialogueContext=null;dialoguePending=false;lastQuestion="";$("dialogue-reset").disabled=false;$("dialogue-mode").value="documented";$("dialogue-context").disabled=true;
     $("dialogue-thread").replaceChildren();$("dialogue-question").value="";$("dialogue-reuse").disabled=true;$("dialogue-context").checked=false;$("dialogue-status").textContent="";busy($("dialogue-form"),false);$("dialogue-reuse").disabled=true;
     appendTurn("professor","SUPER PROFESSEUR","Bienvenue. Choisissez une méthode : références documentées, calcul contrôlé ou questions pédagogiques proposées par un modèle local.");
   }
@@ -258,6 +290,7 @@
       }else if(mode==="draft"&&data.status==="unverified_model_draft"){
         turn.append(element("span","Brouillon neuronal non vérifié","tag"),element("p",data.draft));renderReferences(turn,data.references);
       }else{turn.append(element("p",data.message||data.reason||"Références ou capacités insuffisantes pour répondre à cette demande."));}
+      addVoiceButton(turn);
       $("dialogue-thread").scrollTop=$("dialogue-thread").scrollHeight;
       $("dialogue-status").textContent="Échange terminé.";
     }catch(err){if(epoch===dialogueEpoch){appendTurn("professor","Service indisponible",err.message);$("dialogue-status").textContent="La demande n'a pas abouti."}}

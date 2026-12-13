@@ -137,3 +137,16 @@ def test_academy_dialogue_contract(tmp_path):
         assert answer.json()["context_saved"]
         assert client.delete("/v1/sapiens/contexts/"+ident,headers=headers).status_code == 200
         assert client.get("/v1/sapiens/contexts/"+ident,headers=headers).status_code == 404
+
+
+def test_academy_voice_asset_and_privacy(tmp_path):
+    with TestClient(create_app(Settings(database=str(tmp_path / "voice.sqlite3")))) as client:
+        response = client.get("/academy")
+        assert 'id="voice-select"' in response.text
+        assert 'id="voice-stop"' in response.text
+        assert "microphone=()" in response.headers["permissions-policy"]
+        voice = client.get("/academy/assets/academy-voice.js")
+        assert voice.status_code == 200
+        assert "localService===true" in voice.text
+        assert "speechRecognition" not in voice.text
+        assert "fetch(" not in voice.text

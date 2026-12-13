@@ -26,7 +26,7 @@ jobs:
       - run: python -m compileall -q super_professeur
       - run: node --check super_professeur/academy/academy.js
         if: ${{ matrix.python == '3.12' }}
-      - run: node --test tests/test_academy_charts.cjs
+      - run: node --test tests/test_academy_charts.cjs tests/test_academy_voice.cjs
         if: ${{ matrix.python == '3.12' }}
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_benchmark
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_hybrid_benchmark

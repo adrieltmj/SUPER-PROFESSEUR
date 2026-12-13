@@ -39,3 +39,5 @@ Academy III : courbes SVG interactives des quatre protocoles, lecture des valeur
 Academy IV : atlas du corpus éditorial existant, filtrage par discipline, liens pédagogiques explicites, provenance et accès direct au professeur. Aucun nouveau contenu ni validation scientifique indépendante ; cette interface ne valide pas ALEXANDRIA.
 
 Academy V : entretien pédagogique à trois modes (corpus, calcul contrôlé, brouillon local non vérifié). Historique éphémère limité à 20 échanges ; contexte mathématique explicite et privé, suppression sur nouvel entretien ou déconnexion lorsque le serveur répond. Aucun dialogue général autonome ni mémoire permanente de conversation revendiqués.
+
+Academy VI : synthèse vocale facultative via les voix déclarées locales par le navigateur, lecture manuelle des réponses, vitesse, pause, reprise et arrêt. Aucun microphone, aucune reconnaissance vocale ni conversation audio en direct. Disponibilité et qualité dépendent du système ; les tests simulés ne prouvent pas la lecture sonore sur un appareil réel.
