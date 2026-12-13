@@ -4,7 +4,7 @@ import threading
 from .contracts import ModelRequest,ModelResponse
 from .providers import ProviderError
 
-MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-1.5B-Instruct")
+MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-1.5B-Instruct","Qwen/Qwen2.5-Math-1.5B-Instruct")
 
 class CPUModel:
     def __init__(self,name,revision=None,allow_download=False):
@@ -33,7 +33,7 @@ class CPUModel:
             if inputs["input_ids"].shape[-1]>3072:
                 raise ProviderError("Context exceeds diagnostic bound")
             # Keep expensive CPU generation bounded.
-            output=self.model.generate(**inputs,max_new_tokens=min(request.max_output_tokens,192),do_sample=False,pad_token_id=self.tokenizer.eos_token_id)
+            output=self.model.generate(**inputs,max_new_tokens=min(request.max_output_tokens,384),do_sample=False,pad_token_id=self.tokenizer.eos_token_id)
             text=self.tokenizer.decode(output[0,inputs["input_ids"].shape[-1]:],skip_special_tokens=True).strip()
             if not text:
                 raise ProviderError("Empty model output")

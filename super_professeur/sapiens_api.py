@@ -148,6 +148,14 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
         try:return linear_proof(data.initial,data.steps)
         except ValueError as exc:raise HTTPException(422,str(exc))
 
+    @router.post("/indexed-plan")
+    async def indexed_plan(data: WordProblemInput,request: Request,user=Depends(current_user)):
+        if provider is None:raise HTTPException(503,"Local model disabled")
+        await run_in_threadpool(limit,request,"sapiens-indexed-plan")
+        from .sapiens_indexed import propose
+        try:return await propose(provider,data.question)
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
+
     @router.post("/word-plan")
     async def word_plan(data: WordProblemInput,request: Request,user=Depends(current_user)):
         if provider is None:raise HTTPException(503,"Local model disabled")
