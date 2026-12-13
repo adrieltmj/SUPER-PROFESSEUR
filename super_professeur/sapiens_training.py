@@ -98,7 +98,16 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows,*,epochs=1,lr=LR,initial=None):
+def completion_logprob(torch,logits,labels):
+    """Mean teacher-forced completion log probability; ignore prompt/padding."""
+    targets=labels[:,1:]
+    mask=targets.ne(-100)
+    if not mask.any(dim=1).all():raise ValueError("Missing completion labels")
+    safe=targets.masked_fill(~mask,0)
+    values=torch.nn.functional.log_softmax(logits[:,:-1,:],dim=-1).gather(-1,safe.unsqueeze(-1)).squeeze(-1)
+    return (values*mask).sum(dim=1)/mask.sum(dim=1)
+
+def train(cpu,rows,*,epochs=1,lr=LR,initial=None,contrastive=False):
     if type(epochs) is not int or not 1<=epochs<=3 or not 0<lr<=0.001 or not 1<=len(rows)<=512:
         raise ValueError('Training budget exceeded')
     torch=cpu.torch
@@ -109,6 +118,8 @@ def train(cpu,rows,*,epochs=1,lr=LR,initial=None):
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
     optimizer=torch.optim.AdamW(list(adapters.values()),lr=lr)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
+    negatives={i:encode(cpu.tokenizer,{**r,"chosen":r["rejected"]}) for i,r in enumerate(rows) if contrastive and r.get("rejected") and r["rejected"]!=r["chosen"]}
+    preference_steps=0
     order=[]
     for epoch in range(epochs):
         part=list(range(len(encoded)));random.Random(SEED+epoch).shuffle(part)
@@ -119,13 +130,27 @@ def train(cpu,rows,*,epochs=1,lr=LR,initial=None):
     model.train()
     try:
         for start in range(0,len(order),BATCH):
-            batch=[encoded[i] for i in order[start:start+BATCH]]
+            indices=order[start:start+BATCH]
+            batch=[encoded[i] for i in indices]
             length=max(len(x) for x,_ in batch)
             inputs=torch.tensor([x+[pad]*(length-len(x)) for x,_ in batch])
             labels=torch.tensor([y+[-100]*(length-len(y)) for _,y in batch])
             attention=torch.tensor([[1]*len(x)+[0]*(length-len(x)) for x,_ in batch])
             optimizer.zero_grad(set_to_none=True)
-            loss=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False).loss
+            result=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False)
+            loss=result.loss
+            selected=[(j,negatives[i]) for j,i in enumerate(indices) if i in negatives]
+            if selected:
+                rejected=[x for _,x in selected]
+                n=max(len(x) for x,_ in rejected)
+                ni=torch.tensor([x+[pad]*(n-len(x)) for x,_ in rejected])
+                nl=torch.tensor([y+[-100]*(n-len(y)) for _,y in rejected])
+                na=torch.tensor([[1]*len(x)+[0]*(n-len(x)) for x,_ in rejected])
+                wrong=model(input_ids=ni,attention_mask=na,use_cache=False).logits
+                good=completion_logprob(torch,result.logits,labels)[[j for j,_ in selected]]
+                bad=completion_logprob(torch,wrong,nl)
+                loss=loss+0.2*torch.nn.functional.softplus(0.5-good+bad).mean()
+                preference_steps+=1
             if not torch.isfinite(loss):raise RuntimeError("Nonfinite training loss")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
@@ -140,7 +165,8 @@ def train(cpu,rows,*,epochs=1,lr=LR,initial=None):
                      "frozen_parameters":sum(p.numel() for p in frozen.values()),
                      "adapter_before_sha256":before,"adapter_after_sha256":after,
                      "base_before_sha256":base_before,"base_after_sha256":base_after,
-                     "weights_changed":True,"base_unchanged":True,"losses":losses}
+                     "weights_changed":True,"base_unchanged":True,"losses":losses,
+                     "contrastive_examples":len(negatives),"contrastive_steps":preference_steps}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
