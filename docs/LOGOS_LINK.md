@@ -1,0 +1,20 @@
+# LOGOS-LINK v1 — Knowledge Transfer Protocol
+
+A transport experiment for human-auditable machine-to-machine learning. No hidden language, autonomous execution, or model updates on receipt.
+
+## Wire format
+40-byte header: ASCII LL1 plus NUL, big-endian unsigned raw byte count (4 bytes), SHA-256 of canonical UTF-8 JSON (32 bytes). Remaining bytes are a single zlib stream. Maximum expanded data 1 MiB; up to 1,024 records per batch before deduplication. Canonical JSON uses sorted keys, compact separators and UTF-8. This version rejects malformed, oversized, trailing and duplicate records. The digest detects corruption; it is not authentication. Use an authenticated encrypted transport and authenticated provenance in any deployment.
+
+Each record has exactly five string fields: k (kind), d (domain), t (text), s (claimed source), l (language). K knowledge, R rule, P proof, E exercise, C correction, H hypothesis, Q question, V verification report. K/P/V are claims, not proof of truth. Example: {"k":"R","d":"physics","t":"Ec = 0.5*m*v²","s":"original illustrative example","l":"fr"}.
+
+The decoder outputs content IDs and quarantined records. Deduplication is exact, not semantic. No packet is automatically executed or eligible for training. A claimed source must be verified independently; never ingest private data or unlicensed material.
+
+## Next gates
+1. Human-readable review and independent source/answer verification; distinguish hypothesis from supported facts.
+2. Persistent authenticated import, semantic deduplication and versioned review history.
+3. Generate task-specific examples with separate evaluation splits; use retrieval first, then controlled fine-tuning on eligible data.
+4. Measure wire bytes, latency, tokenizer counts, learning quality and total GPU cost against ordinary JSONL. Compression is lossless but does not inherently reduce model tokens or training time.
+5. Optional acoustic adapter for offline devices; network transport is preferred on RunPod.
+6. Optional teacher-student interface with authorized model APIs and verified examples. No access to ChatGPT's internal weights or logits is assumed. Do not treat model-generated answers as ground truth.
+
+The prototype uses only the Python standard library and requires no GPU. No remote service or training has been launched.
