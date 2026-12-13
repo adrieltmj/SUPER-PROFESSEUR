@@ -141,6 +141,33 @@ def quality(before,after,historical):
     return {"checks":checks,"pilot_quality_passed":all(checks.values()),
             "automatic_promotion":False,"external_quality_gate_passed":False}
 
+def balanced_replay(rows,budget=160):
+    """Deterministic round robin by family and language, no held-out rows."""
+    groups={}
+    for row in rows:
+        if row["split"]!="train":raise ValueError("Replay requires training rows")
+        groups.setdefault((row["family"],row["language"]),[]).append(row)
+    if not groups or not 0<budget<=len(rows):raise ValueError("Invalid replay budget")
+    # Keep language pairs together when distributing the remainder.
+    keys=sorted(groups)
+    output=[]
+    for i in range(max(map(len,groups.values()))):
+        for key in keys:
+            if i<len(groups[key]):output.append(groups[key][i])
+            if len(output)==budget:return output
+    raise ValueError("Replay sampling exhausted")
+
+def effective_training(rows,sets):
+    replay=balanced_replay(generate()["train"])
+    composition=build_group(COMPOSITION,8,3,30,SEED+2,"train")
+    effective=rows+composition+replay
+    heldout=[row for group in sets.values() for row in group]
+    if {r["chosen"] for r in composition}&{r["chosen"] for r in heldout}:
+        raise ValueError("Composition structure leakage")
+    if len(effective)>512 or {r["id"] for r in effective}&{r["id"] for r in heldout} or {r["question"] for r in effective}&{r["question"] for r in heldout}:
+        raise ValueError("Replay budget or evaluation leakage")
+    return effective,replay,composition
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--historical",type=Path,required=True)
@@ -155,15 +182,10 @@ def main():
     adapters,historical=restore(cpu,args.historical)
     verify_historical(historical,sets)
     before={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
-    replay=generate()["train"]
-    composition=build_group(COMPOSITION,8,3,30,SEED+2,"train")
-    replay_rows=rows+composition+replay[:160]
-    if {r["chosen"] for r in composition}&{r["chosen"] for group in sets.values() for r in group}:
-        raise ValueError("Composition structure leakage")
-    if len(replay_rows)>512 or {r["id"] for r in replay_rows}&{r["id"] for group in sets.values() for r in group}:
-        raise ValueError("Replay budget or evaluation leakage")
-    adapters,training=train(cpu,replay_rows,epochs=1,lr=0.0001,initial=adapters)
-    training["replay_examples"]=160
+    replay_rows,replay,composition=effective_training(rows,sets)
+    adapters,training=train(cpu,replay_rows,epochs=1,lr=0.0001,initial=adapters,contrastive=True)
+    training["replay_examples"]=len(replay)
+    training["replay_distribution"]={f"{f}:{l}":n for (f,l),n in Counter((r["family"],r["language"]) for r in replay).items()}
     training["composition_examples"]=len(composition)
     training["effective_corpus_sha256"]=digest(replay_rows)
     after={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
