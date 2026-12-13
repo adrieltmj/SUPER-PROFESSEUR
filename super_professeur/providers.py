@@ -44,7 +44,7 @@ class LocalModel:
         text=data.get("response") if isinstance(data,dict) else None
         if not isinstance(text,str) or not text.strip() or len(text)>20000 or data.get("done") is not True:
             raise ProviderError("Incomplete or invalid response")
-        return ModelResponse(text=text,provider="ollama-local")
+        return ModelResponse(text=text,provider="ollama-local:"+self.model)
 
 async def draft_explanation(provider,knowledge,topic,domain=None):
     docs=knowledge.search(topic,domain,limit=3)
@@ -69,6 +69,11 @@ class ModelRouter:
         self.providers=tuple(providers)
         # Prevent an unbounded number of concurrent blocking HTTP operations.
         self._semaphore=asyncio.Semaphore(2)
+
+    async def word_plan(self,question):
+        from .sapiens_word_neural import word_candidates
+        async with self._semaphore:
+            return await word_candidates(self.providers,question)
 
     async def staged_plan(self,goal):
         from .sapiens_staged import staged_plan

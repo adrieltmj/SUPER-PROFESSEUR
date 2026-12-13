@@ -138,7 +138,8 @@ def parse_question(question,previous=None):
 def answer_question(question,knowledge,previous=None):
     try:
         from .sapiens_semantic import sequence
-        parsed=sequence(question) or parse_question(question,previous)
+        from .sapiens_word_math import parse_word_problem
+        parsed=sequence(question) or parse_question(question,previous) or parse_word_problem(question)
     except ReasoningError as exc:
         return {"status":"clarification_required","reason":str(exc),"verified":False,"answer":None}
     if parsed is None:

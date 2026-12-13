@@ -25,6 +25,9 @@ class AskInput(BaseModel):
     question: str=Field(min_length=1,max_length=300)
     context_id: str | None=Field(default=None,max_length=80)
 
+class WordProblemInput(BaseModel):
+    question: str=Field(min_length=1,max_length=2000)
+
 class PolynomialInput(BaseModel):
     operation: Literal["add","multiply","derivative","identity"]
     left: list[str]=Field(min_length=1,max_length=13)
@@ -144,6 +147,13 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
         limit(request,"sapiens-symbolic")
         try:return linear_proof(data.initial,data.steps)
         except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/word-plan")
+    async def word_plan(data: WordProblemInput,request: Request,user=Depends(current_user)):
+        if provider is None:raise HTTPException(503,"Local model disabled")
+        await run_in_threadpool(limit,request,"sapiens-word-plan")
+        try:return await provider.word_plan(data.question)
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/staged-plan")
     async def staged(data: ContextInput,request: Request,user=Depends(current_user)):
