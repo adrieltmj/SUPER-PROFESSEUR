@@ -7,11 +7,18 @@ from .intelligence import teach
 from .sapiens_benchmark import benchmark
 from .sapiens_planner import propose_plan
 from .providers import ProviderError
+from .hybrid import answer_question
+from .sapiens_context_results import ContextConflict
+from .math_tools import rational
 from starlette.concurrency import run_in_threadpool
 
 class ContextInput(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
     domain: str | None=Field(default=None,max_length=80)
+
+class AskInput(BaseModel):
+    question: str=Field(min_length=1,max_length=300)
+    context_id: str | None=Field(default=None,max_length=80)
 
 class PlanStep(BaseModel):
     id: str=Field(min_length=1,max_length=40)
@@ -22,8 +29,27 @@ class PlanStep(BaseModel):
 class PlanInput(BaseModel):
     steps: list[PlanStep]=Field(min_length=1,max_length=12)
 
-def build_sapiens_router(knowledge,context,current_user,limit,provider=None):
+def build_sapiens_router(knowledge,context,current_user,limit,provider=None,context_results=None):
     router=APIRouter(prefix="/v1/sapiens",tags=["sapiens"])
+
+    @router.post("/ask")
+    def ask(data: AskInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-ask")
+        previous,revision=None,0
+        if data.context_id:
+            try:previous,revision=context_results.read(user["id"],data.context_id)
+            except LookupError:raise HTTPException(404,"Context unavailable")
+        result=answer_question(data.question,knowledge,previous)
+        if data.context_id and result.get("status")=="solved" and result.get("numeric"):
+            try:rational(result["answer"])
+            except ValueError:
+                result["context_saved"]=False
+                return result
+            try:result["context_revision"]=context_results.write(user["id"],data.context_id,result["answer"],revision)
+            except ContextConflict:raise HTTPException(409,"Context changed; retry")
+            except LookupError:raise HTTPException(404,"Context unavailable")
+            result["context_saved"]=True
+        return result
 
     @router.get("/benchmark")
     def run_benchmark(request: Request,user=Depends(current_user)):

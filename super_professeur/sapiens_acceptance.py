@@ -9,6 +9,7 @@ from .providers import ModelRouter,ProviderError
 from .sapiens_cpu import CPUModel,MODELS
 from .sapiens_planner import propose_plan,parse_plan
 from .sapiens import execute_plan
+from .sapiens_grading import grade_task
 
 def tasks(seed):
     rng=random.Random(seed)
@@ -29,7 +30,8 @@ async def assess(model,knowledge,seed):
         try:
             r=await model.generate(ModelRequest(prompt,24))
             actual=r.text.strip().casefold()
-            rows.append({"category":group,"passed":actual==expected.casefold(),"actual":actual[:256],"expected":expected,"seconds":round(time.monotonic()-start,3),"inference_completed":True})
+            grades=grade_task(prompt,actual,expected)
+            rows.append({"category":group,"passed":grades["strict"],"normalized_passed":grades["normalized"],"actual":actual[:256],"expected":expected,"seconds":round(time.monotonic()-start,3),"inference_completed":True})
         except ProviderError:
             rows.append({"category":group,"passed":False,"inference_completed":False,"error":"provider_error"})
     plans=[]
@@ -52,7 +54,7 @@ async def assess(model,knowledge,seed):
         except ProviderError:
             plans.append({"goal":goal,"expected":expected,"status":"provider_error","passed":False})
     return {"seed":seed,"answers":rows,"plans":plans,"answers_passed":sum(x["passed"] for x in rows),"answers_total":len(rows),
-            "plans_passed":sum(x["passed"] for x in plans),"plans_total":len(plans),
+            "normalized_answers_passed":sum(x.get("normalized_passed",False) for x in rows),"plans_passed":sum(x["passed"] for x in plans),"plans_total":len(plans),
             "inference_completed":sum(x["inference_completed"] for x in rows),
             "scope":"generated internal diagnostic, not independently held-out",
             "general_intelligence_certified":False}

@@ -25,6 +25,7 @@ jobs:
       - run: python -m pytest -q
       - run: python -m compileall -q super_professeur
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_benchmark
+      - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_hybrid_benchmark
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 10
