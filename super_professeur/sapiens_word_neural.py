@@ -24,7 +24,7 @@ PROMPT=('Translate the math word problem into arithmetic. Return ONLY JSON. '
 def grounded_numbers(question):
     numbers=set()
     # Avoid splitting a formatted thousands group or decimal into smaller literals.
-    pattern=r"(?<![\w.])[-+]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,30})(?:\.[0-9]{1,12})?(?![\w]|\.[0-9])"
+    pattern=r"(?<![\w.,])[-+]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,30})(?:\.[0-9]{1,12})?(?![\w]|[.,][0-9])"
     for match in re.finditer(pattern,question):
         try:numbers.add(rational(match[0].replace(",","")))
         except ValueError:continue
