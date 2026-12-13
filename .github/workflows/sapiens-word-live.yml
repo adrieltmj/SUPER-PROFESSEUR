@@ -2,9 +2,10 @@ name: SAPIENS grounded word problem evaluation
 on:
   workflow_dispatch:
   push:
-    branches: ['sapiens/v0.12']
+    branches: ['sapiens/v0.12.1']
     paths:
       - 'super_professeur/sapiens_word_live.py'
+      - 'super_professeur/sapiens_word_neural.py'
       - '.github/workflows/sapiens-word-live.yml'
 permissions:
   contents: read
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   inference:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

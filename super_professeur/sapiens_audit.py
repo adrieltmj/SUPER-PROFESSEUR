@@ -6,10 +6,10 @@ GATES=(
  ("04","Multidisciplinary reasoning","bounded_software_validated","Math, logic, fixed scientific models and retrieval."),
  ("05","Mathematics","bounded_software_validated","Exact rational operations, equations and descriptive statistics."),
  ("06","Logic","bounded_software_validated","Propositional entailment; not general theorem proving."),
- ("07","Decomposition","open","Live general semantic decomposition not validated."),
+ ("07","Decomposition","open","V0.12 GSM8K candidate diagnostic 0/12; 11 malformed proposals and one ungrounded proposal."),
  ("08","Planning","open","Unassisted sequence plans 2/4 per model; scaffolded Qwen planning 3/3. General planning open."),
  ("09","Multi-model coordination","live_controlled_recovery_confirmed","V0.10 actual Qwen fallback succeeded 2/2 injected failure scenarios; natural failure rates unmeasured."),
- ("10","Evaluation","open","Pinned public GSM8K diagnostic implemented; score and independent pedagogical evaluation pending."),
+ ("10","Evaluation","open","External public GSM8K candidate sample 0/12; direct baseline pending; independent pedagogical evaluation pending."),
 )
 
 def report():

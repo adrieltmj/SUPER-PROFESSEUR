@@ -4,6 +4,7 @@ import asyncio
 import json
 import random
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from .sapiens_gsm8k import URL,SHA256,MODEL,REVISION,load,extract
 from .sapiens_cpu import CPUModel
@@ -23,6 +24,9 @@ async def evaluate(model,rows,count=12,seed=20261217):
     return {"dataset":"GSM8K test","dataset_sha256":SHA256,"source":URL,"seed":seed,"sample_size":count,
             "passed":sum(r["passed"] for r in records),"candidate_count":sum(r["candidate_available"] for r in records),
             "model_calls":sum(r["model_calls"] for r in records),
+            "failure_categories":dict(Counter(t["status"] for r in records for t in r["trials"])),
+            "attempt_categories":dict(Counter(a["status"] for r in records for t in r["trials"] for a in t.get("attempts",[]))),
+            "quality_gate_passed":False,
             "provider_errors":sum(t["status"]=="provider_unavailable" for r in records for t in r["trials"]),
             "records":records,"training_contamination_ruled_out":False,
             "scope":"same public sample as direct baseline; no semantic correctness certification"}
@@ -44,6 +48,7 @@ def main():
     r.update(model=MODEL,revision=REVISION)
     args.output.write_text(json.dumps(r,indent=2),encoding="utf-8")
     print(json.dumps(r,indent=2))
+    # This exit status means the diagnostic ran, not that quality passed.
     return 0 if r["provider_errors"]==0 and r["model_calls"]>0 else 1
 
 if __name__=="__main__":raise SystemExit(main())
