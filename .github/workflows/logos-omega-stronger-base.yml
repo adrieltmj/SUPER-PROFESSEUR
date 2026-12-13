@@ -1,4 +1,4 @@
-name: LOGOS OMEGA G3 stronger base
+name: LOGOS OMEGA G3 final math candidate
 on:
   push:
     branches: [integration/logos-runpod-pilot]
@@ -30,12 +30,12 @@ jobs:
           python -m pytest -q tests/test_logos_omega_stronger_base.py
           python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install transformers==4.48.3 huggingface-hub==0.28.1 safetensors==0.5.3
-      - name: Evaluate stronger pretrained candidate without training
-        run: timeout --signal=TERM --kill-after=10s 8m python -m super_professeur.logos_omega_stronger_base --confirm-evaluation --output /tmp/omega-g3
+      - name: Evaluate final math candidate without training
+        run: timeout --signal=TERM --kill-after=10s 8m python -m super_professeur.logos_omega_stronger_base --confirm-evaluation --candidate math --output /tmp/omega-g3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: omega-g3-stronger-base
+          name: omega-g3-final-math
           path: /tmp/omega-g3/
           if-no-files-found: warn
           retention-days: 14
