@@ -1,0 +1,100 @@
+"""G7 offline examiner kit for externally supplied, hash-committed exams.
+
+No real private exam is generated here. Never import this module in training.
+The examiner retains the answer key offline, and independently checks that
+questions match their declared mathematical parameters and are genuinely unseen.
+Declared evaluation mode and examiner identity are not authenticated by this code.
+"""
+import hashlib
+import json
+from pathlib import Path
+import re
+from .logos_omega_foundation import DOMAINS,LANGS,parse,wilson,digest
+from .logos_omega_data import dataset,protected_keys,problem_key,recompute
+from .logos_omega_reasoning import solve
+
+MIN_CELL=100
+MAX_CASES=6000
+MAX_BYTES=16*1024*1024
+MODES=("neural_only","tool_assisted","symbolic_reference")
+
+def read_committed(path,sha):
+    p=Path(path)
+    if not isinstance(sha,str) or not re.fullmatch("[0-9a-f]{64}",sha):
+        raise ValueError("Pinned SHA-256 required")
+    if p.is_symlink() or not p.is_file() or not 1<=p.stat().st_size<=MAX_BYTES:
+        raise ValueError("Invalid exam file")
+    data=p.read_bytes()
+    if len(data)>MAX_BYTES or hashlib.sha256(data).hexdigest()!=sha:
+        raise ValueError("Exam commitment mismatch")
+    return json.loads(data)
+
+def validate_questions(rows):
+    if type(rows) is not list or not MIN_CELL*len(DOMAINS)*len(LANGS)<=len(rows)<=MAX_CASES:
+        raise ValueError("Exam size out of bounds")
+    excluded=protected_keys()|{r["canonical_problem_id"] for r in dataset()}
+    cells={d+":"+l:0 for d in DOMAINS for l in LANGS}
+    ids=set();problems=set();prompts=set()
+    for row in rows:
+        if type(row) is not dict or set(row)!={"id","domain","language","prompt","parameters"}:
+            raise ValueError("Invalid question schema")
+        d=row["domain"];l=row["language"];p=row["parameters"]
+        if d not in DOMAINS or l not in LANGS or type(p) is not list:
+            raise ValueError("Invalid exam domain, language or parameters")
+        if type(row["prompt"]) is not str or not 1<=len(row["prompt"])<=2048 or not row["prompt"].strip():
+            raise ValueError("Invalid exam prompt")
+        # The declared parameter contract is ax+b=c for equations.
+        solve(d,p)
+        key=problem_key(d,p)
+        identity=digest({"domain":d,"language":l,"prompt":row["prompt"],"parameters":p})
+        normalized=" ".join(row["prompt"].casefold().split())
+        if row["id"]!=identity or identity in ids or normalized in prompts:
+            raise ValueError("Invalid or duplicate question identity")
+        if key in excluded or key in problems:
+            raise ValueError("Duplicate or previously used mathematical problem")
+        ids.add(identity);problems.add(key);prompts.add(normalized);cells[d+":"+l]+=1
+    if min(cells.values())<MIN_CELL:
+        raise ValueError("Insufficient questions in a domain/language cell")
+    return {"cases":len(rows),"cells":cells,"canonical_problem_overlap":0,
+            "question_sha256":digest(rows),"independence_verified":False,
+            "requires_examiner_review":True}
+
+def grade(rows,key,predictions,*,mode):
+    manifest=validate_questions(rows)
+    if mode not in MODES:
+        raise ValueError("Explicit mode required")
+    ids={r["id"] for r in rows}
+    if type(key) is not dict or set(key)!=ids or type(predictions) is not dict or set(predictions)!=ids:
+        raise ValueError("Complete answer key and prediction coverage required")
+    if any(type(x) is not str or len(x)>4096 for m in (key,predictions) for x in m.values()):
+        raise ValueError("Invalid answer record")
+    counts={k:{"total":n,"correct":0,"format_valid":0} for k,n in manifest["cells"].items()}
+    for row in rows:
+        ident=row["id"];d=row["domain"];l=row["language"]
+        target=parse(key[ident],d)
+        declared=solve(d,row["parameters"])["answer"]
+        independent=recompute({"topic":d,"parameters":row["parameters"]})
+        if target is None or target!=parse(declared,d) or target!=parse(independent,d):
+            raise ValueError("Answer key does not match declared arithmetic")
+        v=parse(predictions[ident],d)
+        c=counts[d+":"+l]
+        c["correct"]+=int(v is not None and v==target)
+        c["format_valid"]+=int(v is not None)
+    for c in counts.values():
+        c["accuracy"]=c["correct"]/c["total"]
+        c["wilson_95"]=wilson(c["correct"],c["total"])
+    target_pass=all(c["accuracy"]>=.90 and c["wilson_95"][0]>=.80 for c in counts.values())
+    return {"manifest":manifest,"mode":mode,"mode_independently_verified":False,
+            "cells":counts,"correct":sum(c["correct"] for c in counts.values()),
+            "accuracy":sum(c["correct"] for c in counts.values())/len(rows),
+            "numeric_threshold_passed":target_pass,"retention_measured":False,
+            "external_gate_passed":False,"automatic_promotion":False,
+            "candidate_predictions_sha256":digest(predictions)}
+
+def grade_committed(questions_path,key_path,predictions_path,*,questions_sha256,key_sha256,predictions_sha256,mode):
+    rows=read_committed(questions_path,questions_sha256)
+    key=read_committed(key_path,key_sha256)
+    predictions=read_committed(predictions_path,predictions_sha256)
+    report=grade(rows,key,predictions,mode=mode)
+    report["file_commitments"]={"questions":questions_sha256,"key":key_sha256,"predictions":predictions_sha256}
+    return report
