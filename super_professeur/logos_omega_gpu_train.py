@@ -16,6 +16,7 @@ from .logos_omega_pretrained_pilot import partitions,prompt,append_record
 from .logos_omega_gpu_compare import compare
 from .logos_omega_neural import parameter_digest
 from .sapiens_training import encode
+from .logos_omega_gpu_balanced import balanced_selection,recipe_config,RECIPE
 
 def authorize(review,report_sha,approved_sha,confirm,admit_failed_gate):
     if confirm is not True or approved_sha!=report_sha:
@@ -49,16 +50,17 @@ def save_adapter(model,root,step):
     finally:os.close(fd)
     return path,files
 
-def train_steps(model,tokenizer,rows,root,progress,*,device):
+def train_steps(model,tokenizer,rows,root,progress,*,device,learning_rate=.0001):
     """Shared exact training loop for real GPU pilot and tiny CPU regression test."""
     import torch
+    if learning_rate not in (1e-4,2e-5):raise ValueError("Unapproved learning rate")
     params={n:p for n,p in model.named_parameters() if p.requires_grad}
     if not params or any("lora_" not in n for n in params):
         raise RuntimeError("Unexpected trainable weights")
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
     model.config.use_cache=False
-    optimizer=torch.optim.AdamW(list(params.values()),lr=.0001)
+    optimizer=torch.optim.AdamW(list(params.values()),lr=learning_rate)
     model.train()
     losses=[]
     for step,row in enumerate(rows,1):
@@ -79,11 +81,13 @@ def train_steps(model,tokenizer,rows,root,progress,*,device):
     model.eval()
     return losses,path,files
 
-def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit_failed_gate=False):
+def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit_failed_gate=False,recipe="original-v1"):
     raw,rsha=read(predictions);rep,psha=read(report_path)
     records=[json.loads(l) for l in raw.splitlines() if l.strip()]
     report=json.loads(rep);proposal=prepare(records,report)
     authorize(proposal["review"],psha,approved_sha,confirm_training,admit_failed_gate)
+    config=recipe_config(recipe)
+    selection=balanced_selection() if recipe==RECIPE else proposal["selection"]
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
     progress=root/"progress.jsonl"
     start=time.monotonic()
@@ -98,8 +102,8 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
         raise RuntimeError("Insufficient free GPU memory")
     opts={"revision":REVISION,"local_files_only":True,"trust_remote_code":False,"token":False}
     tokenizer=AutoTokenizer.from_pretrained(MODEL,**opts)
-    plan=preflight(records,report,tokenizer)
-    if plan["reference_completion_tolerant_correct"]!=plan["examples"]:
+    plan=preflight(records,report,tokenizer,recipe=recipe)
+    if plan["curriculum_sha256"]!=selection["curriculum_sha256"] or plan["reference_completion_tolerant_correct"]!=plan["examples"]:
         raise ValueError("Reference completion review failed")
     write_json(root/"plan.json",{"plan":plan,"source_sha256":{"predictions":rsha,"report":psha},
         "original_gate_passed":proposal["review"]["original_gate_passed"],"exception_admitted":admit_failed_gate})
@@ -116,7 +120,7 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
         raise RuntimeError("Unexpected trainable weights")
     base_before=parameter_digest(frozen)
     adapter_before=parameter_digest(get_peft_model_state_dict(model))
-    losses,path,files=train_steps(model,tokenizer,proposal["selection"]["rows"],root,progress,device="cuda:0")
+    losses,path,files=train_steps(model,tokenizer,selection["rows"],root,progress,device="cuda:0",learning_rate=config["learning_rate"])
     model.eval()
     base_after=parameter_digest(frozen)
     adapter_after=parameter_digest(get_peft_model_state_dict(model))
@@ -150,7 +154,7 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
                      "generated_tokens":int(out.numel()),"hit_token_cap":int(out.numel())>=MAX_OUTPUT}
                 append_record(root/"predictions.jsonl",rec);after.append(rec)
     result=compare(records,report,after)
-    result.update(adapter_identity_verified=True,training_performed=True,seconds=time.monotonic()-start,
+    result.update(recipe=recipe,curriculum_sha256=selection["curriculum_sha256"],adapter_identity_verified=True,training_performed=True,seconds=time.monotonic()-start,
                   checkpoint=path.name,adapter_sha256=adapter_after,automatic_promotion=False)
     write_json(root/"report.json",result)
     return result
@@ -163,8 +167,9 @@ def main():
     p.add_argument("--approved-report-sha256",required=True)
     p.add_argument("--confirm-training",action="store_true")
     p.add_argument("--admit-failed-gate",action="store_true")
+    p.add_argument("--recipe",choices=("original-v1",RECIPE),default="original-v1")
     a=p.parse_args()
     print(json.dumps(run(a.predictions,a.report,a.output,approved_sha=a.approved_report_sha256,
-                         confirm_training=a.confirm_training,admit_failed_gate=a.admit_failed_gate),indent=2))
+                         confirm_training=a.confirm_training,admit_failed_gate=a.admit_failed_gate,recipe=a.recipe),indent=2))
 
 if __name__=="__main__":main()
