@@ -18,7 +18,7 @@ async def staged_plan(providers,goal):
         op=inputs["operation"];left,right=inputs["a"],inputs["b"]
         task={"add":f"add {left} and {right}","subtract":f"subtract {right} from {left}","multiply":f"multiply {left} by {right}","divide":f"divide {left} by {right}"}[op]
         matched=False
-        for provider in providers:
+        for index,provider in enumerate(providers):
             calls+=1
             try:
                 p=await propose_compact(provider,task)
@@ -28,9 +28,9 @@ async def staged_plan(providers,goal):
                     expected=Step("s1","arithmetic",inputs)
                     proposed=Step("s1","arithmetic",candidate)
                     ok=fingerprint([expected])==fingerprint([proposed])
-                trials.append({"step":step.id,"provider":p.get("provider"),"status":"matched" if ok else "rejected"})
+                trials.append({"step":step.id,"provider_index":index,"provider":p.get("provider"),"status":"matched" if ok else "rejected"})
                 if ok:matched=True;break
-            except (ProviderError,ReasoningError):trials.append({"step":step.id,"status":"provider_or_validation_error"})
+            except (ProviderError,ReasoningError):trials.append({"step":step.id,"provider_index":index,"status":"provider_or_validation_error"})
         if not matched:return {"status":"no_matching_proposal","model_calls":calls,"trials":trials,"steps":[],"verified":False,"executed":False,"scaffolded":True}
         r=execute_plan([Step("s1","arithmetic",inputs)],None)
         if r["status"]!="completed":return {"status":"invalid_calculation","model_calls":calls,"trials":trials,"steps":[],"verified":False,"executed":False,"scaffolded":True}

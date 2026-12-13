@@ -98,7 +98,10 @@ def quadratic(a,b,c):
         return {"kind":"double_root" if len(roots)==1 else "two_rational_roots","roots":[str(x) for x in roots],"discriminant":str(d),"verified":True,"method":"substitution_and_vieta"}
     # Exact radical form center +/- sqrt(radius_squared), no floating approximation.
     radius_squared=d/(4*a*a)
-    return {"kind":"two_irrational_real_roots","center":str(center),"radius_squared":str(radius_squared),"discriminant":str(d),"verified":equal(mul(pair(str(radius_squared)),mul((4,1),mul(pa,pa))),pair(str(d))),"method":"discriminant_and_completed_square","representation":"center ± sqrt(radius_squared)"}
+    pcen,prad=pair(str(center)),pair(str(radius_squared))
+    ok=equal(mul(mul((2,1),pa),pcen),neg(pb)) and equal(mul(pa,add(mul(pcen,pcen),neg(prad))),pc)
+    if not ok:raise RuntimeError("Completed square cross-check failed")
+    return {"kind":"two_irrational_real_roots","center":str(center),"radius_squared":str(radius_squared),"discriminant":str(d),"verified":True,"method":"discriminant_and_completed_square","representation":"center ± sqrt(radius_squared)"}
 
 def equation_state(values):
     if not isinstance(values,list) or len(values)!=3:raise ValueError("Equation state is [a,b,c] for ax+b=c")
