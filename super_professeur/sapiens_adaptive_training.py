@@ -39,6 +39,14 @@ PATTERNS=(
    "A factory produces {0} batches of {1} parts and discards {2} batches of {3} parts. Find the usable count.",
    "Une usine produit {0} lots de {1} pièces et rejette {2} lots de {3} pièces. Combien de pièces restent ?"))
 )
+COMPOSITION=(
+ ("(N1*N2+N3)/N4",lambda a,b,c,d:Fraction(a*b+c,d),
+  ("Combine {0} boxes of {1} beads each with {2} loose beads. Share among {3} people. How many per person?",
+   "On réunit {0} boîtes de {1} perles et {2} perles isolées. On partage entre {3} personnes. Combien par personne ?")),
+ ("N1*(N2+N3)",lambda a,b,c:a*(b+c),
+  ("There are {0} kits, each containing {1} red and {2} blue beads. Count all beads.",
+   "Il y a {0} kits contenant chacun {1} perles rouges et {2} bleues. Combien de perles en tout ?"))
+)
 FRESH=(
  ("(N1-N2)*N3",lambda a,b,c:(a-b)*c,
   ("A shop has {0} packets, sells {1}, and each remaining packet contains {2} seeds. Count the seeds left.",
@@ -148,11 +156,15 @@ def main():
     verify_historical(historical,sets)
     before={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
     replay=generate()["train"]
-    replay_rows=rows+replay
+    composition=build_group(COMPOSITION,8,3,30,SEED+2,"train")
+    replay_rows=rows+composition+replay[:160]
+    if {r["chosen"] for r in composition}&{r["chosen"] for group in sets.values() for r in group}:
+        raise ValueError("Composition structure leakage")
     if len(replay_rows)>512 or {r["id"] for r in replay_rows}&{r["id"] for group in sets.values() for r in group}:
         raise ValueError("Replay budget or evaluation leakage")
     adapters,training=train(cpu,replay_rows,epochs=1,lr=0.0001,initial=adapters)
-    training["replay_examples"]=len(replay)
+    training["replay_examples"]=160
+    training["composition_examples"]=len(composition)
     training["effective_corpus_sha256"]=digest(replay_rows)
     after={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
     result=quality(before,after,historical)
