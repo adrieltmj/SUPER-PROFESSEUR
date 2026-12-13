@@ -71,14 +71,60 @@ LINKS = (
     ("astro-parallax", "astro-orbits", "Approfondissement pédagogique"),
     ("astro-redshift", "astro-spectra", "Approfondissement pédagogique"),
     ("astro-exoplanet", "astro-orbits", "Approfondissement pédagogique"),
+    ("math-mean-value", "math-derivative", "Approfondissement pédagogique"),
+    ("math-fundamental-calculus", "math-integral", "Approfondissement pédagogique"),
+    ("math-newton-method", "math-chain", "Approfondissement pédagogique"),
+    ("math-average-function", "math-integral", "Approfondissement pédagogique"),
+    ("physics-first-law", "physics-energy", "Approfondissement pédagogique"),
+    ("physics-second-law", "physics-first-law", "Approfondissement pédagogique"),
+    ("physics-entropy", "physics-second-law", "Approfondissement pédagogique"),
+    ("physics-heat-engine", "physics-first-law", "Approfondissement pédagogique"),
+    ("python-tuples", "python-lists", "Approfondissement pédagogique"),
+    ("python-sets", "python-dictionaries", "Approfondissement pédagogique"),
+    ("python-comprehension", "python-loops", "Approfondissement pédagogique"),
+    ("python-inheritance", "python-classes", "Approfondissement pédagogique"),
+    ("research-data-provenance", "research-transparency", "Approfondissement pédagogique"),
+    ("research-error-budget", "research-uncertainty", "Approfondissement pédagogique"),
+    ("research-negative-results", "research-preregistration", "Approfondissement pédagogique"),
+    ("research-model-scope", "science-method", "Approfondissement pédagogique"),
+    ("stats-conditional", "stats-independence", "Approfondissement pédagogique"),
+    ("stats-sample-design", "stats-sampling", "Approfondissement pédagogique"),
+    ("stats-error-metric", "stats-variance", "Approfondissement pédagogique"),
+    ("stats-baseline", "stats-sample-design", "Approfondissement pédagogique"),
+    ("chem-redox", "chem-atom", "Approfondissement pédagogique"),
+    ("chem-galvanic", "chem-redox", "Approfondissement pédagogique"),
+    ("chem-cell-potential", "chem-galvanic", "Approfondissement pédagogique"),
+    ("chem-stoichiometry", "chem-mole", "Approfondissement pédagogique"),
+    ("bio-mendel", "bio-meiosis", "Approfondissement pédagogique"),
+    ("bio-replication", "bio-dna", "Approfondissement pédagogique"),
+    ("bio-mutation", "bio-replication", "Approfondissement pédagogique"),
+    ("bio-regulation", "bio-dna", "Approfondissement pédagogique"),
+    ("astro-spectrum", "astro-spectra", "Approfondissement pédagogique"),
+    ("astro-infrared", "astro-spectrum", "Approfondissement pédagogique"),
+    ("astro-multiwavelength", "astro-spectrum", "Approfondissement pédagogique"),
+    ("astro-observation-limit", "astro-multiwavelength", "Approfondissement pédagogique"),
+    ("earth-plates", "physics-force", "Approfondissement pédagogique"),
+    ("earth-rocks", "earth-plates", "Approfondissement pédagogique"),
+    ("earth-water-cycle", "physics-first-law", "Approfondissement pédagogique"),
+    ("earth-aquifer", "earth-water-cycle", "Approfondissement pédagogique"),
+    ("ai-linear-model", "stats-error-metric", "Approfondissement pédagogique"),
+    ("ai-classification", "stats-conditional", "Approfondissement pédagogique"),
+    ("ai-overfitting", "stats-sample-design", "Approfondissement pédagogique"),
+    ("ai-dataset-splits", "ai-overfitting", "Approfondissement pédagogique"),
+    ("logic-deduction", "science-method", "Approfondissement pédagogique"),
+    ("logic-induction", "logic-deduction", "Approfondissement pédagogique"),
+    ("logic-abduction", "research-controls", "Approfondissement pédagogique"),
+    ("logic-fallacies", "logic-deduction", "Approfondissement pédagogique"),
 )
-MAX_NODES = 100
+MAX_NODES = 120
 
-def concept_map(knowledge, domain=None):
+def concept_map(knowledge, domain=None, offset=0, limit=MAX_NODES):
+    if not 0 <= offset <= 1000 or not 1 <= limit <= MAX_NODES:
+        raise ValueError("Invalid map page")
     docs = [d for d in knowledge.latest() if d.status == "curated_reference"]
     selected = sorted((d for d in docs if not domain or d.domain == domain),
                       key=lambda d: (d.domain, d.title, d.id))
-    visible = selected[:MAX_NODES]
+    visible = selected[offset:offset+limit]
     ids = {d.id for d in visible}
     return {
         "scope": "local_curated_corpus",
@@ -86,7 +132,9 @@ def concept_map(knowledge, domain=None):
         "independently_validated": False,
         "domains": sorted({d.domain for d in docs}),
         "total": len(selected),
-        "truncated": len(selected) > MAX_NODES,
+        "truncated": offset > 0 or offset + len(visible) < len(selected),
+        "offset": offset,
+        "next_offset": offset + len(visible) if offset + len(visible) < len(selected) else None,
         "nodes": [{"id": d.id, "title": d.title, "domain": d.domain,
                    "revision": d.revision, "sha256": d.digest} for d in visible],
         "edges": [{"source": a, "target": b, "label": label, "type": "editorial_suggestion"}

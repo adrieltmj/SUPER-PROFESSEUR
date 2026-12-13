@@ -1,0 +1,48 @@
+# Advanced Knowledge II
+
+44 nouvelles fiches, quatre dans chacune des onze disciplines. Résumés originaux assistés par IA. Sources de référence : OpenStax, documentation Python, National Academies, USGS, NASA et Google Machine Learning Crash Course. Certaines sections sont des références générales plutôt que des preuves spécifiques de chaque phrase. Aucune revue indépendante ni acquisition automatique. L'API expose une pagination bornée, sans modifier le moteur de recherche existant.
+
+- math-mean-value — Théorème des accroissements finis : https://openstax.org/books/calculus-volume-1/pages/4-4-the-mean-value-theorem
+- math-fundamental-calculus — Théorème fondamental de l'analyse : https://openstax.org/books/calculus-volume-1/pages/5-3-the-fundamental-theorem-of-calculus
+- math-newton-method — Méthode numérique de Newton : https://openstax.org/books/calculus-volume-1/pages/4-key-terms
+- math-average-function — Valeur moyenne intégrale : https://openstax.org/books/calculus-volume-1/pages/5-key-equations
+- physics-first-law — Premier principe de thermodynamique : https://openstax.org/books/university-physics-volume-2/pages/3-3-first-law-of-thermodynamics
+- physics-second-law — Second principe de thermodynamique : https://openstax.org/books/university-physics-volume-2/pages/4-4-statements-of-the-second-law-of-thermodynamics
+- physics-entropy — Entropie thermodynamique : https://openstax.org/books/university-physics-volume-2/pages/4-6-entropy
+- physics-heat-engine — Machine thermique et rendement : https://openstax.org/books/university-physics-volume-2/pages/4-2-heat-engines
+- python-tuples — Tuples et immutabilité Python : https://docs.python.org/3/tutorial/datastructures.html
+- python-sets — Ensembles Python : https://docs.python.org/3/tutorial/datastructures.html
+- python-comprehension — Compréhensions de listes Python : https://docs.python.org/3/tutorial/datastructures.html
+- python-inheritance — Héritage et méthodes Python : https://docs.python.org/3/tutorial/classes.html
+- research-data-provenance — Provenance des données scientifiques : https://www.nationalacademies.org/read/25303/chapter/1
+- research-error-budget — Budget d'incertitude expérimentale : https://www.nationalacademies.org/read/25303/chapter/1
+- research-negative-results — Résultats négatifs et biais de publication : https://www.nationalacademies.org/read/25303/chapter/1
+- research-model-scope — Domaine de validité d'un modèle : https://www.nationalacademies.org/read/25303/chapter/1
+- stats-conditional — Probabilité conditionnelle : https://openstax.org/books/introductory-statistics-2e/pages/3-2-independent-and-mutually-exclusive-events
+- stats-sample-design — Séparation des échantillons d'évaluation : https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets
+- stats-error-metric — Erreur quadratique moyenne : https://developers.google.com/machine-learning/crash-course/linear-regression
+- stats-baseline — Modèle de référence et comparaison : https://developers.google.com/machine-learning/crash-course/overfitting
+- chem-redox — Oxydation et réduction : https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions
+- chem-galvanic — Pile galvanique et énergie chimique : https://openstax.org/books/chemistry-2e/pages/17-2-galvanic-cells
+- chem-cell-potential — Potentiel électrique de cellule : https://openstax.org/books/chemistry-2e/pages/17-3-electrode-and-cell-potentials
+- chem-stoichiometry — Conservation et stœchiométrie : https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions
+- bio-mendel — Ségrégation mendélienne : https://openstax.org/books/biology-2e/pages/12-3-laws-of-inheritance
+- bio-replication — Réplication semi-conservative de l'ADN : https://openstax.org/books/biology-2e/pages/14-3-basics-of-dna-replication
+- bio-mutation — Mutation et réparation de l'ADN : https://openstax.org/books/biology-2e/pages/14-6-dna-repair
+- bio-regulation — Régulation de l'expression des gènes : https://openstax.org/books/biology-2e/pages/16-1-regulation-of-gene-expression
+- astro-spectrum — Spectre électromagnétique astronomique : https://science.nasa.gov/asset/webb/the-electromagnetic-spectrum/
+- astro-infrared — Observation astronomique infrarouge : https://science.nasa.gov/mission/webb/science-overview/science-explainers/infrared-astronomy/
+- astro-multiwavelength — Astronomie multi-longueurs d'onde : https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/wavelengths/
+- astro-observation-limit — Limites d'une observation astronomique : https://science.nasa.gov/mission/hubble/science/science-behind-the-discoveries/wavelengths/
+- earth-plates — Tectonique des plaques : https://pubs.usgs.gov/gip/dynamic/understanding.html
+- earth-rocks — Trois familles de roches : https://pubs.usgs.gov/gip/collect1/collectgip.html
+- earth-water-cycle — Cycle hydrologique : https://www.usgs.gov/special-topics/water-science-school/water-cycle
+- earth-aquifer — Aquifères et recharge : https://www.usgs.gov/water-science-school/science/aquifers-and-groundwater
+- ai-linear-model — Régression linéaire en apprentissage automatique : https://developers.google.com/machine-learning/crash-course/linear-regression
+- ai-classification — Classification automatique : https://developers.google.com/machine-learning/crash-course/classification/
+- ai-overfitting — Surapprentissage et généralisation : https://developers.google.com/machine-learning/crash-course/overfitting/overfitting
+- ai-dataset-splits — Entraînement, validation et test indépendant : https://developers.google.com/machine-learning/crash-course/overfitting/dividing-datasets
+- logic-deduction — Déduction et validité logique : https://openstax.org/books/introduction-philosophy/pages/5-4-types-of-inferences
+- logic-induction — Induction et incertitude : https://openstax.org/books/introduction-philosophy/pages/5-4-types-of-inferences
+- logic-abduction — Abduction et explication : https://openstax.org/books/introduction-philosophy/pages/5-4-types-of-inferences
+- logic-fallacies — Sophismes et erreurs d'argumentation : https://openstax.org/books/introduction-philosophy/pages/5-5-informal-fallacies

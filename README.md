@@ -52,3 +52,6 @@ Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour 
 
 ### Advanced Knowledge I (candidate)
 66 notions dans huit disciplines ; 67 suggestions de relations éditoriales. 24 nouvelles fiches, avec exemples, conditions et limites. Les références sont des points de départ documentaires et non une validation indépendante. Les seuils neuronaux SAPIENS restent inchangés.
+
+### Advanced Knowledge II (candidate)
+110 notions en onze disciplines, dont sciences de la Terre, intelligence artificielle et logique ; 111 liens éditoriaux. L’atlas est paginé (40 fiches par page dans l’interface) et les filtres par discipline restent accessibles. Les sources sont des références documentaires, pas une certification indépendante ni un entraînement neuronal.

@@ -16,11 +16,11 @@ def corpus(tmp_path):
 
 def test_expanded_catalog(corpus):
     docs=corpus.latest()
-    assert len(ROWS)==32 and len(docs)==66
-    assert len({d.id for d in docs})==66
-    assert len({d.domain for d in docs})==8
+    assert len(ROWS)==32 and len(docs)==110
+    assert len({d.id for d in docs})==110
+    assert len({d.domain for d in docs})==11
     assert all(d.source.startswith("https://") and len(d.digest)==64 for d in docs)
-    assert len(LINKS)==67
+    assert len(LINKS)==111
     ids={d.id for d in docs}
     assert all(a in ids and b in ids for a,b,_ in LINKS)
 
@@ -45,7 +45,7 @@ def test_migration_preserves_editorial_rejection(corpus):
     doc=next(d for d in SEEDS if d.id=="math-logarithm")
     corpus.add([replace(doc,revision=2,status="rejected")])
     corpus.initialize()
-    assert len(corpus.latest())==66
+    assert len(corpus.latest())==110
     assert not any(d.id==doc.id for d in corpus.search("logarithme"))
     assert next(d for d in corpus.latest() if d.id==doc.id).revision==2
 
@@ -65,3 +65,31 @@ def test_advanced_retrieval(corpus,query,domain,expected):
     answer=teach(corpus,query,domain)
     assert answer["references"][0]["id"]==expected
     assert answer["mastery"]=="not_yet_verified"
+
+
+@pytest.mark.parametrize("query,domain,expected",[
+    ("accroissements finis", "mathématiques", "math-mean-value"),
+    ("entropie thermodynamique", "physique", "physics-entropy"),
+    ("tuples immutabilité", "informatique", "python-tuples"),
+    ("biais publication résultats négatifs", "recherche", "research-negative-results"),
+    ("erreur quadratique moyenne", "statistiques", "stats-error-metric"),
+    ("pile galvanique énergie chimique", "chimie", "chem-galvanic"),
+    ("réplication semi-conservative", "biologie", "bio-replication"),
+    ("observation astronomique infrarouge", "astronomie", "astro-infrared"),
+    ("aquifères recharge", "sciences de la Terre", "earth-aquifer"),
+    ("surapprentissage généralisation", "intelligence artificielle", "ai-overfitting"),
+    ("abduction explication", "logique", "logic-abduction"),
+])
+def test_multidisciplinary_retrieval(corpus,query,domain,expected):
+    assert corpus.search(query,domain)[0].id==expected
+    assert teach(corpus,query,domain)["references"][0]["id"]==expected
+
+
+def test_map_pagination(corpus):
+    from super_professeur.academy_knowledge import concept_map
+    first=concept_map(corpus,limit=40)
+    second=concept_map(corpus,offset=first["next_offset"],limit=40)
+    third=concept_map(corpus,offset=second["next_offset"],limit=40)
+    assert [len(x["nodes"]) for x in (first,second,third)]==[40,40,30]
+    assert third["next_offset"] is None
+    assert len({n["id"] for page in (first,second,third) for n in page["nodes"]})==110

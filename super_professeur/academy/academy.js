@@ -196,8 +196,8 @@
   });});
 
 
-  let mapEpoch=0,detailEpoch=0;
-  function resetMap(){mapEpoch++;detailEpoch++;$("knowledge-map").replaceChildren();$("map-visual").replaceChildren();$("map-detail").replaceChildren();$("map-summary").textContent="";$("map-domain").replaceChildren(new Option("Toutes les disciplines",""));}
+  let mapEpoch=0,detailEpoch=0,mapOffset=0,mapNext=null;
+  function resetMap(){mapEpoch++;detailEpoch++;mapOffset=0;mapNext=null;$("map-prev").disabled=true;$("map-next").disabled=true;$("knowledge-map").replaceChildren();$("map-visual").replaceChildren();$("map-detail").replaceChildren();$("map-summary").textContent="";$("map-domain").replaceChildren(new Option("Toutes les disciplines",""));}
   function drawMap(data){
     const visual=$("map-visual");visual.replaceChildren();
     // Larger corpora use the equally accessible grouped list rather than crowded graphics.
@@ -212,13 +212,14 @@
     for(const p of pos.values()){const title=p.node.title, max=Math.max(12,Math.floor((col-23)/6.8));const short=title.length>max?title.slice(0,max-1)+"…":title;const box=svgNode("g",{});box.append(svgNode("title",{},title),svgNode("rect",{x:p.x-col/2+12,y:p.y-15,width:col-24,height:30,rx:5,class:"node"}),svgNode("text",{x:p.x,y:p.y+4,"text-anchor":"middle"},short));graph.append(box);}
     visual.append(graph);
   }
-  async function loadMap(){
+  async function loadMap(offset=0){
     if(!requireSession())return;
-    const epoch=++mapEpoch;detailEpoch++;const filter=$("map-domain").value;$("map-detail").replaceChildren();$("knowledge-map").replaceChildren();$("map-visual").replaceChildren();$("map-summary").textContent="Chargement du corpus…";
+    const epoch=++mapEpoch;detailEpoch++;$("map-prev").disabled=true;$("map-next").disabled=true;const filter=$("map-domain").value;$("map-detail").replaceChildren();$("knowledge-map").replaceChildren();$("map-visual").replaceChildren();$("map-summary").textContent="Chargement du corpus…";
     try{
-      const data=await api("/v1/knowledge/map"+(filter?"?domain="+encodeURIComponent(filter):""),{auth:true});if(epoch!==mapEpoch)return;
+      const data=await api("/v1/knowledge/map?limit=40&offset="+offset+(filter?"&domain="+encodeURIComponent(filter):""),{auth:true});if(epoch!==mapEpoch)return;
       const select=$("map-domain");select.replaceChildren(new Option("Toutes les disciplines",""));for(const d of data.domains)select.append(new Option(d,d));select.value=filter;
-      $("map-summary").textContent=data.nodes.length+" concept(s) affiché(s) sur "+data.total+" · "+data.edges.length+" lien(s) éditorial(aux)"+(data.truncated?" · Affichage limité, choisissez une discipline.":"");
+      mapOffset=data.offset;mapNext=data.next_offset;$("map-prev").disabled=mapOffset===0;$("map-next").disabled=mapNext===null;
+      $("map-summary").textContent=(data.nodes.length?String(mapOffset+1)+"–"+String(mapOffset+data.nodes.length):"0")+" sur "+data.total+" concept(s) · "+data.edges.length+" lien(s) dans cette page";
       drawMap(data);
       const groups=new Map();for(const node of data.nodes){if(!groups.has(node.domain)){const group=element("section",undefined,"map-domain");group.append(element("h3",node.domain));groups.set(node.domain,group);$("knowledge-map").append(group);}const button=element("button",undefined,"concept");button.type="button";button.dataset.concept=node.id;button.setAttribute("aria-pressed","false");button.append(element("strong",node.title),element("small","Version "+node.revision));button.addEventListener("click",()=>loadConcept(node.id));groups.get(node.domain).append(button);}
       if(!data.nodes.length)$("knowledge-map").append(element("p","Aucun concept disponible."));
@@ -234,8 +235,10 @@
       if(data.related.length){card.append(element("h3","Concepts associés"));const list=element("div",undefined,"related-list");for(const item of data.related){const button=element("button");button.type="button";button.append(element("strong",item.title),element("small",item.label));button.addEventListener("click",()=>loadConcept(item.id));list.append(button);}card.append(list);}
     }catch(err){if(epoch===detailEpoch){target.replaceChildren();notice(err.message);}}
   }
-  $("map-load").addEventListener("click",loadMap);
-  $("map-domain").addEventListener("change",loadMap);
+  $("map-load").addEventListener("click",()=>loadMap());
+  $("map-domain").addEventListener("change",()=>loadMap());
+  $("map-prev").addEventListener("click",()=>loadMap(Math.max(0,mapOffset-40)));
+  $("map-next").addEventListener("click",()=>{if(mapNext!==null)loadMap(mapNext);});
 
 
 
