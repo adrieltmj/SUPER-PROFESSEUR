@@ -1,0 +1,7 @@
+# Knowledge Intelligence VII — controlled correction journal
+
+VI passed run 49105065779: 602 passed, one skipped, one warning, four successful jobs including browser smoke.
+
+VII adds a bounded, persistent SQLite correction journal (256 proposals). Proposals are quarantined separately from the knowledge corpus, tied to the exact current document digest, and validated using the existing Document schema. Reviews and applications are distinct append-only records with integrity checks. An explicit review and explicit application are required, using distinct case-normalized operator labels. These labels are NOT identity authentication or proof of independent review; only trusted local operators may invoke this module. No HTTP route, no automatic acceptance, no external acquisition, no neural training. Approval does not mutate the corpus. Application checks the current revision, status and digest inside the same immediate transaction as the appended corpus revision and application record. Rejected, stale or corrupted proposals cannot be applied. Previous revisions remain present. A checksum detects accidental inconsistency, not an attacker with database write access. No claim of scientific truth or independent validation. Existing SAPIENS gates unchanged.
+
+Tests use isolated SQLite databases, verify quarantine, explicit review/application, versioning, rejection, stale references, replay prevention, input checks and persistence. No actual editorial reference was changed by this commit.
