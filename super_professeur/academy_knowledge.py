@@ -1,7 +1,7 @@
 """Bounded, editorial concept map over the current curated corpus.
 
 Links are suggested learning paths, not discovered causal relationships.
-No new corpus content, retrieval ranking or SAPIENS training is introduced.
+These are editorial links, not automatic discovery or SAPIENS training.
 """
 LINKS = (
     ("math-equations", "math-proportions", "Comparaison de relations algébriques"),
@@ -15,6 +15,38 @@ LINKS = (
     ("python-variables", "python-loops", "État et itération"),
     ("python-functions", "python-loops", "Structuration des programmes"),
     ("python-functions", "science-method", "Calcul reproductible"),
+    ("math-exponential", "math-proportions", "Parcours pédagogique associé"),
+    ("math-logarithm", "math-exponential", "Parcours pédagogique associé"),
+    ("math-limit", "math-derivative", "Parcours pédagogique associé"),
+    ("math-integral", "math-derivative", "Parcours pédagogique associé"),
+    ("physics-momentum", "physics-force", "Parcours pédagogique associé"),
+    ("physics-gravitation", "physics-force", "Parcours pédagogique associé"),
+    ("physics-current", "physics-energy", "Parcours pédagogique associé"),
+    ("physics-waves", "physics-speed", "Parcours pédagogique associé"),
+    ("python-lists", "python-variables", "Parcours pédagogique associé"),
+    ("python-dictionaries", "python-lists", "Parcours pédagogique associé"),
+    ("python-exceptions", "python-functions", "Parcours pédagogique associé"),
+    ("python-modules", "python-functions", "Parcours pédagogique associé"),
+    ("research-controls", "science-method", "Parcours pédagogique associé"),
+    ("research-reproducibility", "science-method", "Parcours pédagogique associé"),
+    ("research-uncertainty", "science-method", "Parcours pédagogique associé"),
+    ("research-confounding", "research-controls", "Parcours pédagogique associé"),
+    ("stats-sampling", "research-controls", "Parcours pédagogique associé"),
+    ("stats-probability", "stats-sampling", "Parcours pédagogique associé"),
+    ("stats-mean", "stats-sampling", "Parcours pédagogique associé"),
+    ("stats-confidence", "stats-sampling", "Parcours pédagogique associé"),
+    ("chem-atom", "physics-current", "Parcours pédagogique associé"),
+    ("chem-bond", "chem-atom", "Parcours pédagogique associé"),
+    ("chem-mole", "math-proportions", "Parcours pédagogique associé"),
+    ("chem-equilibrium", "chem-bond", "Parcours pédagogique associé"),
+    ("bio-cell", "science-method", "Parcours pédagogique associé"),
+    ("bio-dna", "bio-cell", "Parcours pédagogique associé"),
+    ("bio-evolution", "bio-dna", "Parcours pédagogique associé"),
+    ("bio-photosynthesis", "bio-cell", "Parcours pédagogique associé"),
+    ("astro-orbits", "physics-gravitation", "Parcours pédagogique associé"),
+    ("astro-stars", "chem-atom", "Parcours pédagogique associé"),
+    ("astro-galaxies", "astro-stars", "Parcours pédagogique associé"),
+    ("astro-spectra", "physics-waves", "Parcours pédagogique associé"),
 )
 MAX_NODES = 60
 

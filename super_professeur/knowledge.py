@@ -62,6 +62,10 @@ SEEDS = (
     Document("science-method","Hypothèse et preuve scientifique","recherche","Une hypothèse est une proposition à examiner. Une simulation peut tester les conséquences d'un modèle, mais elle ne constitue pas à elle seule une validation du monde physique. Consigner les conditions, les données et les incertitudes permet la reproduction.","https://www.nationalacademies.org/read/25303/chapter/1","curated_reference",reviewer="foundation-editor"),
 )
 
+from .knowledge_foundations import ROWS
+
+SEEDS = SEEDS + tuple(Document(*row, status="curated_reference", reviewer="ai-assisted-editorial-v1") for row in ROWS)
+
 class Knowledge:
     def __init__(self, store):
         self.store = store
@@ -70,7 +74,12 @@ class Knowledge:
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("CREATE TABLE IF NOT EXISTS knowledge (id TEXT NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY(id,revision))")
-            for doc in SEEDS:
+            existing = {row[0] for row in db.execute("SELECT DISTINCT id FROM knowledge")}
+            count = db.execute("SELECT count(*) FROM knowledge").fetchone()[0]
+            missing = [doc for doc in SEEDS if doc.id not in existing]
+            if count + len(missing) > MAX_DOCUMENTS:
+                raise ValueError("Corpus limit reached during seed migration")
+            for doc in missing:
                 db.execute("INSERT OR IGNORE INTO knowledge VALUES(?,?,?,?)",(doc.id,doc.revision,json.dumps(asdict(doc),ensure_ascii=False),doc.digest))
 
     def add(self, docs):

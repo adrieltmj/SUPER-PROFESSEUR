@@ -1,0 +1,50 @@
+from dataclasses import replace
+import pytest
+from super_professeur.knowledge import Knowledge, SEEDS
+from super_professeur.knowledge_foundations import ROWS
+from super_professeur.storage import Store
+from super_professeur.academy_knowledge import LINKS
+from super_professeur.intelligence import teach
+
+@pytest.fixture
+def corpus(tmp_path):
+    store=Store(str(tmp_path/"expanded.sqlite3"))
+    store.initialize()
+    knowledge=Knowledge(store)
+    knowledge.initialize()
+    return knowledge
+
+def test_expanded_catalog(corpus):
+    docs=corpus.latest()
+    assert len(ROWS)==32 and len(docs)==42
+    assert len({d.id for d in docs})==42
+    assert len({d.domain for d in docs})==8
+    assert all(d.source.startswith("https://") and len(d.digest)==64 for d in docs)
+    assert len(LINKS)==43
+    ids={d.id for d in docs}
+    assert all(a in ids and b in ids for a,b,_ in LINKS)
+
+@pytest.mark.parametrize("query,domain,expected",[
+    ("logarithme","mathématiques","math-logarithm"),
+    ("gravitation newtonienne","physique","physics-gravitation"),
+    ("dictionnaires Python","informatique","python-dictionaries"),
+    ("reproductibilité réplication","recherche","research-reproducibility"),
+    ("intervalle de confiance","statistiques","stats-confidence"),
+    ("mole quantité matière","chimie","chem-mole"),
+    ("photosynthèse","biologie","bio-photosynthesis"),
+    ("orbites lois Kepler","astronomie","astro-orbits"),
+])
+def test_new_retrieval(corpus,query,domain,expected):
+    assert corpus.search(query,domain)[0].id==expected
+    result=teach(corpus,query,domain)
+    assert result["references"][0]["id"]==expected
+    assert result["references"][0]["sha256"]
+    assert result["mastery"]=="not_yet_verified"
+
+def test_migration_preserves_editorial_rejection(corpus):
+    doc=next(d for d in SEEDS if d.id=="math-logarithm")
+    corpus.add([replace(doc,revision=2,status="rejected")])
+    corpus.initialize()
+    assert len(corpus.latest())==42
+    assert not any(d.id==doc.id for d in corpus.search("logarithme"))
+    assert next(d for d in corpus.latest() if d.id==doc.id).revision==2

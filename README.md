@@ -46,3 +46,6 @@ Academy VII : navigation mobile repliable, liens internes par fragment, retour n
 
 ### Qualification Academy
 Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour les résultats de référence, les instructions de démarrage et les limites. Les nouveaux changements restent soumis aux validations CI.
+
+### Bibliothèque fondamentale V1 (candidate)
+42 notions au total, huit disciplines, 43 liens éditoriaux. Les 32 nouvelles fiches sont des résumés originaux préparés avec assistance IA ; les références pointent vers des manuels ou sections identifiables, sans prétendre à une relecture scientifique indépendante. L’enrichissement ne constitue ni entraînement neuronal, ni validation d’ALEXANDRIA. Voir docs/KNOWLEDGE_FOUNDATIONS.md.
