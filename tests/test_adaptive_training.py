@@ -48,6 +48,31 @@ def test_composition_holdout(data):
     heldout=sum(sets.values(),[])
     assert not {r["chosen"] for r in extra}&{r["chosen"] for r in heldout}
     assert not {r["question"] for r in extra}&{r["question"] for r in train+heldout}
-    effective=train+extra+generate()["train"][:160]
+    from super_professeur.sapiens_adaptive_training import effective_training
+    effective,replay,composition=effective_training(train,sets)
+    assert composition==extra
+    from collections import Counter
+    counts=Counter((r["family"],r["language"]) for r in replay)
+    assert len(counts)==12 and min(counts.values())==13 and max(counts.values())==14
+    assert sum(r["language"]=="fr" for r in replay)==80
+    assert len({r["id"] for r in replay})==160
+    assert sum(bool(r.get("rejected")) for r in effective)==352
     assert len(effective)==512
     assert not {r["id"] for r in effective}&{r["id"] for r in heldout}
+
+
+def test_replay_rejects_heldout(data):
+    from super_professeur.sapiens_adaptive_training import balanced_replay
+    with pytest.raises(ValueError):balanced_replay(data[1]["validation"],1)
+
+def test_completion_logprob():
+    torch=pytest.importorskip("torch")
+    from super_professeur.sapiens_training import completion_logprob
+    logits=torch.tensor([[[0.,0.],[0.,0.],[0.,3.],[0.,0.]]],requires_grad=True)
+    labels=torch.tensor([[-100,-100,-100,1]])
+    value=completion_logprob(torch,logits,labels)
+    assert value.shape==(1,)
+    assert value.item()>-0.1
+    value.sum().backward()
+    assert logits.grad[0,2,1]>0
+    assert logits.grad[0,0].abs().sum()==0
