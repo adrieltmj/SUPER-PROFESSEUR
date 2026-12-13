@@ -18,6 +18,7 @@
   <nav aria-label="Navigation principale">
     <button type="button" data-page="home" aria-current="page"><span aria-hidden="true">◫</span> Vue d'ensemble</button>
     <button type="button" data-page="tutor"><span aria-hidden="true">◇</span> Professeur</button>
+    <button type="button" data-page="dialogue"><span aria-hidden="true">◉</span> Dialogue</button>
     <button type="button" data-page="library"><span aria-hidden="true">▤</span> Bibliothèque</button>
     <button type="button" data-page="lessons"><span aria-hidden="true">▱</span> Apprentissage</button>
     <button type="button" data-page="research"><span aria-hidden="true">⌕</span> Recherche</button>
@@ -32,7 +33,7 @@
   <p id="notice" role="status" aria-live="polite" hidden></p>
   <section data-view="home">
     <div class="hero">
-      <div class="hero-text"><p class="eyebrow">SCIENCE · MÉTHODE · TRANSMISSION</p><h1>Comprendre le monde.<br><em>Dépasser le savoir.</em></h1><p>Explorez les connaissances, interrogez les méthodes et construisez votre autonomie intellectuelle.</p><button class="primary" data-go="tutor" type="button">Interroger le professeur <span aria-hidden="true">→</span></button></div>
+      <div class="hero-text"><p class="eyebrow">SCIENCE · MÉTHODE · TRANSMISSION</p><h1>Comprendre le monde.<br><em>Dépasser le savoir.</em></h1><p>Explorez les connaissances, interrogez les méthodes et construisez votre autonomie intellectuelle.</p><button class="primary" data-go="dialogue" type="button">Interroger le professeur <span aria-hidden="true">→</span></button></div>
       <svg class="orbital" viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor"><circle cx="155" cy="120" r="83" opacity=".35"/><circle cx="155" cy="120" r="107" opacity=".22"/><ellipse cx="155" cy="120" rx="135" ry="47" transform="rotate(-35 155 120)"/><ellipse cx="155" cy="120" rx="135" ry="47" transform="rotate(35 155 120)"/><ellipse cx="155" cy="120" rx="135" ry="47" transform="rotate(90 155 120)" opacity=".65"/><path d="M25 120H285M155 7V233" stroke-dasharray="2 7" opacity=".35"/></g><g fill="currentColor"><circle cx="155" cy="120" r="6"/><circle cx="240" cy="67" r="4"/><circle cx="80" cy="68" r="3"/><circle cx="155" cy="214" r="3"/></g></svg>
     </div>
     <div class="section-head"><div><p class="eyebrow">EXPLORER</p><h2>Les espaces de connaissance</h2></div></div>
@@ -52,6 +53,20 @@
     <div id="tutor-result" class="result" aria-live="polite"></div>
     <article class="panel"><p class="eyebrow">SAPIENS · CALCUL CONTRÔLÉ</p><h2>Résoudre et comprendre</h2><p>Soumettez un problème mathématique ou logique. Les étapes et les contrôles du moteur sont affichés ; les questions hors de son périmètre sont refusées.</p>
     <form id="reason-form"><label for="reason-question">Problème à résoudre</label><textarea id="reason-question" required maxlength="300" rows="3" placeholder="additionne 2 et 3 puis multiplie le résultat par 4"></textarea><button class="primary" type="submit">Analyser le problème →</button></form><div id="reason-result" class="result" aria-live="polite"></div></article>
+  </section>
+  <section data-view="dialogue" hidden>
+    <div class="page-intro"><p class="eyebrow">ENTRETIEN PÉDAGOGIQUE</p><h1>Dialoguer et comprendre.</h1><p>Explorez une notion, résolvez un problème ou demandez des questions d'entraînement. Chaque réponse indique sa nature et ses limites.</p></div>
+    <article class="panel dialogue-panel">
+      <div class="map-heading"><div><p class="eyebrow">SESSION LOCALE</p><h2>Votre entretien</h2></div><button type="button" id="dialogue-reset" class="outline">Nouvel entretien</button></div>
+      <p class="dialogue-note">Historique limité à 20 échanges en mémoire de la page, effacé à la déconnexion ou au rechargement. Le contexte mathématique est facultatif et conservé par le serveur dans votre compte jusqu'à sa suppression.</p>
+      <div id="dialogue-thread" role="log" aria-label="Historique des échanges" aria-live="polite" aria-relevant="additions"></div>
+      <form id="dialogue-form">
+        <label for="dialogue-mode">Méthode de réponse</label><select id="dialogue-mode"><option value="documented">Comprendre avec les sources</option><option value="calculate">Raisonner et calculer</option><option value="draft">Questions pédagogiques — modèle local facultatif</option></select>
+        <label class="check"><input type="checkbox" id="dialogue-context"> Continuer un calcul précédent (contexte privé)</label>
+        <label for="dialogue-question">Votre question</label><textarea id="dialogue-question" minlength="2" maxlength="300" rows="3" required placeholder="Quelle notion voulez-vous comprendre ?"></textarea>
+        <div class="actions"><button class="primary" type="submit">Envoyer au professeur →</button><button type="button" class="outline" id="dialogue-reuse" disabled>Reprendre la dernière question</button></div>
+      </form><p id="dialogue-status" role="status"></p>
+    </article>
   </section>
   <section data-view="library" hidden>
     <div class="page-intro"><p class="eyebrow">CORPUS LOCAL</p><h1>Bibliothèque</h1><p>Consultez les documents disponibles, leurs sources et leurs versions. Aucun accès Internet automatique.</p></div>

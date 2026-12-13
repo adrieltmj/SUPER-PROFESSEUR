@@ -116,3 +116,24 @@ def test_academy_knowledge_map_contract(tmp_path):
         assert client.get("/v1/knowledge/concepts/hidden-hypothesis",headers=headers).status_code == 404
         assert client.get("/v1/knowledge/concepts/missing",headers=headers).status_code == 404
         assert 'id="knowledge-map"' in client.get("/academy").text
+
+
+def test_academy_dialogue_contract(tmp_path):
+    with TestClient(create_app(Settings(database=str(tmp_path / "dialogue.sqlite3")))) as client:
+        html = client.get("/academy").text
+        for ident in ("dialogue-thread", "dialogue-form", "dialogue-mode", "dialogue-reset"):
+            assert f'id="{ident}"' in html
+        account = {"username":"dialogue-test","password":"a-long-test-password"}
+        assert client.post("/auth/register",json=account).status_code == 201
+        headers = {"Authorization":"Bearer " + client.post("/auth/login",json=account).json()["access_token"]}
+        response = client.post("/v1/tutor",headers=headers,json={"topic":"équations"})
+        assert response.json()["status"] == "curated_reference"
+        assert client.post("/v1/model/draft",headers=headers,json={"topic":"équations"}).status_code == 503
+        context = client.post("/v1/sapiens/contexts",headers=headers,json={"topic":"Entretien mathématique"})
+        assert context.status_code == 201
+        ident = context.json()["id"]
+        answer = client.post("/v1/sapiens/ask",headers=headers,json={"question":"additionne 2 et 3 puis multiplie le résultat par 4","context_id":ident})
+        assert answer.json()["answer"] == "20"
+        assert answer.json()["context_saved"]
+        assert client.delete("/v1/sapiens/contexts/"+ident,headers=headers).status_code == 200
+        assert client.get("/v1/sapiens/contexts/"+ident,headers=headers).status_code == 404

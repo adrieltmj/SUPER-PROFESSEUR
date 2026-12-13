@@ -1,11 +1,11 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const pages = {home:"Vue d'ensemble",tutor:"Professeur",library:"Bibliothèque",lessons:"Apprentissage",research:"Recherche",lab:"Laboratoire",progress:"Mon parcours"};
+  const pages = {home:"Vue d'ensemble",tutor:"Professeur",dialogue:"Dialogue",library:"Bibliothèque",lessons:"Apprentissage",research:"Recherche",lab:"Laboratoire",progress:"Mon parcours"};
   let token = null, username = null, activeLesson = null, hintIndex = 0, hintCount = 0, lessonRequest = 0;
   const notice = message => { $("notice").textContent = message || ""; $("notice").hidden = !message; };
   function element(tag, text, cls) { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; }
-  function clearSession() { resetMap(); resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
+  function clearSession() { resetDialogue(); resetMap(); resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
   async function api(path,{method="GET",body,auth=false}={}) {
     if(auth && !token) throw new Error("Connectez-vous pour accéder à cet espace.");
     const headers={Accept:"application/json"};
@@ -48,7 +48,7 @@
   }
   function showResult(target,title,text){target.replaceChildren();const card=element("article");card.append(element("h2",title));if(text)card.append(element("p",text));target.append(card);return card;}
   async function submit(form,callback){if(!requireSession())return;busy(form,true);notice("");try{await callback();}catch(e){notice(e.message);}finally{busy(form,false);}}
-  $("account").addEventListener("click",async()=>{if(!token){$("auth-message").textContent="";$("auth-dialog").showModal();return;}try{await api("/auth/logout",{method:"POST",auth:true});clearSession();notice("Vous êtes déconnecté.");}catch(e){clearSession();notice("Session locale effacée ; déconnexion serveur non confirmée.");}});
+  $("account").addEventListener("click",async()=>{if(!token){$("auth-message").textContent="";$("auth-dialog").showModal();return;}try{const contextRemoved=await closeDialogueContext();await api("/auth/logout",{method:"POST",auth:true});clearSession();notice(contextRemoved?"Vous êtes déconnecté.":"Déconnecté ; suppression du contexte serveur non confirmée.");}catch(e){clearSession();notice("Session locale effacée ; déconnexion serveur non confirmée.");}});
   $("close-dialog").addEventListener("click",()=>$("auth-dialog").close());
   $("auth-dialog").addEventListener("close",()=>{$("password").value="";});
   $("auth-form").addEventListener("submit",async e=>{
@@ -200,6 +200,70 @@
   }
   $("map-load").addEventListener("click",loadMap);
   $("map-domain").addEventListener("change",loadMap);
+
+
+  let dialogueEpoch=0, dialogueContext=null, dialoguePending=false, lastQuestion="";
+  function appendTurn(role,title,content){
+    const thread=$("dialogue-thread"),turn=element("article",undefined,"dialogue-turn "+role);
+    turn.append(element("h3",title));if(content)turn.append(element("p",content));thread.append(turn);
+    while(thread.children.length>40)thread.firstElementChild.remove();
+    thread.scrollTop=thread.scrollHeight;return turn;
+  }
+  function resetDialogue(){
+    dialogueEpoch++;dialogueContext=null;dialoguePending=false;lastQuestion="";$("dialogue-reset").disabled=false;$("dialogue-mode").value="documented";$("dialogue-context").disabled=true;
+    $("dialogue-thread").replaceChildren();$("dialogue-question").value="";$("dialogue-reuse").disabled=true;$("dialogue-context").checked=false;$("dialogue-status").textContent="";busy($("dialogue-form"),false);$("dialogue-reuse").disabled=true;
+    appendTurn("professor","SUPER PROFESSEUR","Bienvenue. Choisissez une méthode : références documentées, calcul contrôlé ou questions pédagogiques proposées par un modèle local.");
+  }
+  async function closeDialogueContext(){
+    const id=dialogueContext;if(!id)return true;
+    try{await api("/v1/sapiens/contexts/"+encodeURIComponent(id),{method:"DELETE",auth:true});dialogueContext=null;return true;}
+    catch(err){$("dialogue-status").textContent="Suppression du contexte serveur non confirmée : "+err.message;return false;}
+  }
+  $("dialogue-reset").addEventListener("click",async()=>{
+    if(dialoguePending)return;
+    if(dialogueContext && !await closeDialogueContext())return;
+    resetDialogue();
+  });
+  $("dialogue-reuse").addEventListener("click",()=>{$("dialogue-question").value=lastQuestion;$("dialogue-question").focus();});
+  $("dialogue-mode").addEventListener("change",()=>{$("dialogue-context").disabled=$("dialogue-mode").value!=="calculate";});
+  $("dialogue-context").disabled=true;
+  $("dialogue-form").addEventListener("submit",async e=>{
+    e.preventDefault();if(dialoguePending||!requireSession())return;
+    const question=$("dialogue-question").value.trim();if(question.length<2||question.length>300)return;
+    const mode=$("dialogue-mode").value,useContext=mode==="calculate"&&$("dialogue-context").checked;
+    if(!["documented","calculate","draft"].includes(mode))return;
+    const epoch=dialogueEpoch;dialoguePending=true;busy(e.currentTarget,true);$("dialogue-reset").disabled=true;
+    lastQuestion=question;appendTurn("learner","Vous",question);$("dialogue-question").value="";$("dialogue-status").textContent="Recherche ou calcul en cours…";
+    try{
+      let data;
+      if(mode==="calculate"){
+        if(useContext&&!dialogueContext){
+          const created=await api("/v1/sapiens/contexts",{method:"POST",auth:true,body:{topic:"Entretien mathématique"}});
+          if(epoch!==dialogueEpoch)return;dialogueContext=created.id;
+        }
+        data=await api("/v1/sapiens/ask",{method:"POST",auth:true,body:{question,context_id:useContext?dialogueContext:null}});
+      }else{
+        data=await api(mode==="draft"?"/v1/model/draft":"/v1/tutor",{method:"POST",auth:true,body:{topic:question}});
+      }
+      if(epoch!==dialogueEpoch)return;
+      const turn=appendTurn("professor","SUPER PROFESSEUR");
+      if(mode==="documented"&&data.status==="curated_reference"){
+        turn.append(element("span","Référence éditoriale · non indépendante","tag"));
+        for(const exp of data.explanations||[])turn.append(element("p",exp.text+" ["+exp.citation+"]"));
+        renderReferences(turn,data.references);if(data.activity)turn.append(element("h3","À vous de réfléchir"),element("p",data.activity));
+      }else if(mode==="calculate"&&data.status==="solved"){
+        turn.append(element("span","Calcul dans un périmètre contrôlé","tag"),element("p",typeof data.answer==="object"?JSON.stringify(data.answer):String(data.answer)));
+        if(data.trace){const details=element("details");details.append(element("summary","Étapes et contrôles"),element("pre",JSON.stringify(data.trace,null,2)));turn.append(details);}
+        turn.append(element("p","Ce calcul ne certifie pas une intelligence générale."));
+      }else if(mode==="draft"&&data.status==="unverified_model_draft"){
+        turn.append(element("span","Brouillon neuronal non vérifié","tag"),element("p",data.draft));renderReferences(turn,data.references);
+      }else{turn.append(element("p",data.message||data.reason||"Références ou capacités insuffisantes pour répondre à cette demande."));}
+      $("dialogue-thread").scrollTop=$("dialogue-thread").scrollHeight;
+      $("dialogue-status").textContent="Échange terminé.";
+    }catch(err){if(epoch===dialogueEpoch){appendTurn("professor","Service indisponible",err.message);$("dialogue-status").textContent="La demande n'a pas abouti."}}
+    finally{if(epoch===dialogueEpoch){dialoguePending=false;busy($("dialogue-form"),false);$("dialogue-reuse").disabled=!lastQuestion;$("dialogue-reset").disabled=false;}}
+  });
+  resetDialogue();
 
   api("/health").then(data=>{$("system").textContent="Système local · v"+data.version;}).catch(()=>{$("system").textContent="Système indisponible";});
   api("/engines").then(rows=>{const target=$("engines");const status={implemented:"Implémenté",prototype:"Prototype",contract_only:"Contrat uniquement",planned:"Planifié"};for(const row of rows){const item=element("div",undefined,"engine");item.append(element("strong",row.name+" · "+(status[row.status]||row.status)),element("p",row.mission));target.append(item);}}).catch(()=>{$("engines").textContent="État des moteurs indisponible.";});

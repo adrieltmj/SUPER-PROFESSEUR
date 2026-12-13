@@ -37,3 +37,5 @@ Academy II ajoute un laboratoire de quatre modèles, la réexécution des calcul
 Academy III : courbes SVG interactives des quatre protocoles, lecture des valeurs en tableau accessible et prévisualisation locale approximative séparée des résultats exacts enregistrés par le serveur. Aucun service graphique externe.
 
 Academy IV : atlas du corpus éditorial existant, filtrage par discipline, liens pédagogiques explicites, provenance et accès direct au professeur. Aucun nouveau contenu ni validation scientifique indépendante ; cette interface ne valide pas ALEXANDRIA.
+
+Academy V : entretien pédagogique à trois modes (corpus, calcul contrôlé, brouillon local non vérifié). Historique éphémère limité à 20 échanges ; contexte mathématique explicite et privé, suppression sur nouvel entretien ou déconnexion lorsque le serveur répond. Aucun dialogue général autonome ni mémoire permanente de conversation revendiqués.
