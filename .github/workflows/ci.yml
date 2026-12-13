@@ -24,6 +24,9 @@ jobs:
       - run: python -m pip install '.[test]'
       - run: python -m pytest -q
       - run: python -m compileall -q super_professeur
+      - name: Experimental knowledge retrieval comparison
+        if: ${{ matrix.python == '3.12' }}
+        run: python -m super_professeur.knowledge_retrieval_benchmark
       - run: node --check super_professeur/academy/academy.js
         if: ${{ matrix.python == '3.12' }}
       - run: node --test tests/test_academy_charts.cjs tests/test_academy_voice.cjs
