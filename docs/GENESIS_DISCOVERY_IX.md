@@ -1,0 +1,10 @@
+# GENESIS IX — separate mathematical certificate verification
+
+GENESIS VIII Foundation run 49111221399: 758 passed, three skipped, one warning; all four jobs successful, retrieval gates and browser smoke passed. Main and neural qualification gates unchanged.
+
+IX adds a standard-library-only certificate verifier that does not import or rerun the generating optimization or falsification modules. It recomputes rational polynomial values and interval bounds using a separate implementation, verifies witness membership and constraints, reconstructs complete binary box subdivisions from the declared domain (including degenerate axes), rejects missing or duplicate leaves, validates infeasibility and pruning conditions, and recomputes natural optimum bounds, gap and conclusion. For counterexample reports, it verifies the witness only, not the incomplete search partition. For inconclusive falsification, it checks the partition without promoting the conclusion to proof. It checks request and report SHA-256, rejects duplicate JSON keys and nonfinite constants in the CLI, and tests forged mathematical certificates even after hashes have been recomputed. Hashes are not signatures or evidence of authorship. Search counters and narrative fields are not fully audited; the verification scope is the mathematical conclusion. Separate implementation by the same project is not independent external peer review or experimental replication. No physical validity, empirical claim or discovery certification. No network, neural training, new endpoint or production integration.
+
+Usage: python -m super_professeur.genesis_optimization benchmarks/genesis_optimization_example.json --output optimization-report.json
+Then: python -m super_professeur.genesis_certificates optimization-report.json --output verification.json
+
+Tests include exact/inexact extrema, infeasibility, absent witnesses, conditional proofs and counterexamples, degenerate domains, malformed JSON and rehashed tampering (partition, bounds, pruning, gap, incumbent, claim and flags). CI pending. Next: human-facing scientific learning and reproduction workflow.
