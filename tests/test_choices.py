@@ -56,3 +56,16 @@ def test_coverage_not_accuracy():
 def test_wrong_choice_not_verified():
     r=asyncio.run(propose(Fake("C1"),Q))
     assert r["status"]=="candidate" and not r["verified"]
+
+
+def test_api_disabled_and_authenticated(tmp_path):
+    from fastapi.testclient import TestClient
+    from super_professeur.main import create_app
+    from super_professeur.config import Settings
+    with TestClient(create_app(Settings(database=str(tmp_path/"api.sqlite3")))) as c:
+        path="/v1/sapiens/select-plan"
+        assert c.post(path,json={"question":Q}).status_code==401
+        creds={"username":"student","password":"long-test-password"}
+        assert c.post("/auth/register",json=creds).status_code==201
+        h={"Authorization":"Bearer "+c.post("/auth/login",json=creds).json()["access_token"]}
+        assert c.post(path,json={"question":Q},headers=h).status_code==503
