@@ -61,11 +61,13 @@ def bundle(commit,parent_zip):
         raise ValueError("Oversized pilot bundle")
     return result
 
-def remote(command):
+def remote(command, *, pod_id=POD):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",pod_id):
+        raise ValueError("Invalid pod id")
     key=os.environ.get("RUNPOD_API_KEY")
     if not key:
         raise RuntimeError("Operator API key required")
-    req=Request(BASE+POD+"/exec",method="POST",
+    req=Request(BASE+pod_id+"/exec",method="POST",
                 data=json.dumps({"command":command,"timeoutSeconds":20}).encode(),
                 headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
     with urlopen(req,timeout=30) as response:
@@ -74,10 +76,11 @@ def remote(command):
         raise RuntimeError("Remote command unsuccessful; inspect persistent workspace")
     return result["stdout"]
 
-def ready(until):
+def ready(until, *, call=None):
+    call=call or remote
     while time.monotonic()<until:
         try:
-            remote(["python","-c","print('ready')"])
+            call(["python","-c","print('ready')"])
             return
         except HTTPError as exc:
             if exc.code not in (409,503,429):
@@ -85,8 +88,9 @@ def ready(until):
             time.sleep(3)
     raise RuntimeError("Pod startup exceeded local deadline")
 
-def send(data,root,until):
-    remote(["mkdir","-m","700",root])
+def send(data,root,until, *, call=None):
+    call=call or remote
+    call(["mkdir","-m","700",root])
     for start in range(0,len(data),CHUNK):
         if time.monotonic()>=until:
             raise RuntimeError("Transfer deadline exceeded")
@@ -94,17 +98,17 @@ def send(data,root,until):
         args=[payload[i:i+3000] for i in range(0,len(payload),3000)]
         # No shell interpolation. Each offset is written only once.
         code="import base64,sys; f=open(sys.argv[1],'ab'); assert f.tell()==int(sys.argv[2]); f.write(base64.b64decode(''.join(sys.argv[3:]),validate=True)); f.close()"
-        remote(["python","-c",code,root+"/bundle.tar.gz",str(start),*args])
+        call(["python","-c",code,root+"/bundle.tar.gz",str(start),*args])
     digest=hashlib.sha256(data).hexdigest()
     code="import hashlib,pathlib,sys,tarfile; p=pathlib.Path(sys.argv[1]); f=p/'bundle.tar.gz'; assert hashlib.sha256(f.read_bytes()).hexdigest()==sys.argv[2]; tarfile.open(f).extractall(p,filter='data'); (p/'source').mkdir(); tarfile.open(p/'source.tar.gz').extractall(p/'source',filter='data')"
-    remote(["python","-c",code,root,digest])
+    call(["python","-c",code,root,digest])
 
-def stop_with_retry():
+def stop_with_retry(pod_id=POD):
     last=None
     until=time.monotonic()+60
     while time.monotonic()<until:
         try:
-            return stop_verified(POD)
+            return stop_verified(pod_id)
         except Exception as exc:
             last=exc
             time.sleep(3)
