@@ -1,0 +1,108 @@
+{
+  "experiment": {
+    "variables": 1,
+    "degree": 2,
+    "max_terms": 2,
+    "tolerance": "0",
+    "observations": {
+      "train": [
+        {
+          "x": [
+            "-5"
+          ],
+          "y": "26"
+        },
+        {
+          "x": [
+            "-4"
+          ],
+          "y": "17"
+        },
+        {
+          "x": [
+            "-3"
+          ],
+          "y": "10"
+        },
+        {
+          "x": [
+            "-2"
+          ],
+          "y": "5"
+        },
+        {
+          "x": [
+            "-1"
+          ],
+          "y": "2"
+        },
+        {
+          "x": [
+            "0"
+          ],
+          "y": "1"
+        }
+      ],
+      "validation": [
+        {
+          "x": [
+            "1"
+          ],
+          "y": "2"
+        },
+        {
+          "x": [
+            "2"
+          ],
+          "y": "5"
+        }
+      ],
+      "test": [
+        {
+          "x": [
+            "3"
+          ],
+          "y": "10"
+        },
+        {
+          "x": [
+            "4"
+          ],
+          "y": "17"
+        }
+      ]
+    }
+  },
+  "domain": [
+    [
+      "-1",
+      "1"
+    ]
+  ],
+  "assumptions": [],
+  "relation": "ge",
+  "threshold": "0",
+  "optimization_sense": "minimize",
+  "optimization_tolerance": "0",
+  "candidates": [
+    {
+      "id": "left",
+      "x": [
+        "-1/2"
+      ],
+      "measurement_error": "0",
+      "cost": 1
+    },
+    {
+      "id": "right",
+      "x": [
+        "1/2"
+      ],
+      "measurement_error": "0",
+      "cost": 1
+    }
+  ],
+  "budget": 1,
+  "max_measurements": 1,
+  "model_uncertainty": "0"
+}
