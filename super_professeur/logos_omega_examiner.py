@@ -98,3 +98,38 @@ def grade_committed(questions_path,key_path,predictions_path,*,questions_sha256,
     report=grade(rows,key,predictions,mode=mode)
     report["file_commitments"]={"questions":questions_sha256,"key":key_sha256,"predictions":predictions_sha256}
     return report
+
+def grade_paired(rows,key,base,candidate,*,mode):
+    """Keep fixed 90%/Wilson gates and add paired retention across all cells."""
+    before=grade(rows,key,base,mode=mode)
+    after=grade(rows,key,candidate,mode=mode)
+    cells={k:{"before":v["correct"],"after":after["cells"][k]["correct"],
+              "lost":0,"gained":0,"total":v["total"]} for k,v in before["cells"].items()}
+    for r in rows:
+        ident=r["id"];d=r["domain"];target=parse(key[ident],d)
+        b=parse(base[ident],d)==target
+        a=parse(candidate[ident],d)==target
+        c=cells[d+":"+r["language"]]
+        c["lost"]+=int(b and not a)
+        c["gained"]+=int(a and not b)
+    for c in cells.values():
+        c["retention"]=(c["before"]-c["lost"])/c["before"] if c["before"] else None
+    lost=sum(c["lost"] for c in cells.values())
+    retained=(before["correct"]-lost)/before["correct"] if before["correct"] else None
+    checks={"accuracy_and_wilson":after["numeric_threshold_passed"],
+            "retention_at_least_95":retained is not None and retained>=.95,
+            "no_cell_regression":all(c["after"]>=c["before"] for c in cells.values())}
+    return {"before":before,"after":after,"paired_cells":cells,"lost":lost,
+            "gained":sum(c["gained"] for c in cells.values()),"retention":retained,
+            "checks":checks,"numeric_paired_gate_passed":all(checks.values()),
+            "external_gate_passed":False,"automatic_promotion":False}
+
+def grade_paired_committed(questions_path,key_path,base_path,candidate_path,*,questions_sha256,key_sha256,base_sha256,candidate_sha256,mode):
+    rows=read_committed(questions_path,questions_sha256)
+    key=read_committed(key_path,key_sha256)
+    base=read_committed(base_path,base_sha256)
+    candidate=read_committed(candidate_path,candidate_sha256)
+    report=grade_paired(rows,key,base,candidate,mode=mode)
+    report["file_commitments"]={"questions":questions_sha256,"key":key_sha256,
+                                "base":base_sha256,"candidate":candidate_sha256}
+    return report
