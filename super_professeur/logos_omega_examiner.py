@@ -133,3 +133,25 @@ def grade_paired_committed(questions_path,key_path,base_path,candidate_path,*,qu
     report["file_commitments"]={"questions":questions_sha256,"key":key_sha256,
                                 "base":base_sha256,"candidate":candidate_sha256}
     return report
+
+
+def main():
+    import argparse
+    p=argparse.ArgumentParser(description="Offline paired grading; never send the answer key to GPU.")
+    for name in ("questions","key","base","candidate"):
+        p.add_argument("--"+name,type=Path,required=True)
+        p.add_argument("--"+name+"-sha256",required=True)
+    p.add_argument("--mode",choices=MODES,required=True)
+    p.add_argument("--output",type=Path,required=True)
+    args=p.parse_args()
+    report=grade_paired_committed(args.questions,args.key,args.base,args.candidate,
+        questions_sha256=args.questions_sha256,key_sha256=args.key_sha256,
+        base_sha256=args.base_sha256,candidate_sha256=args.candidate_sha256,mode=args.mode)
+    with args.output.open("x",encoding="utf-8") as f:
+        json.dump(report,f,ensure_ascii=False,indent=2)
+    print(json.dumps({"cases":report["after"]["manifest"]["cases"],
+        "before":report["before"]["accuracy"],"after":report["after"]["accuracy"],
+        "retention":report["retention"],"checks":report["checks"],
+        "external_gate_passed":False},indent=2))
+
+if __name__=="__main__":main()
