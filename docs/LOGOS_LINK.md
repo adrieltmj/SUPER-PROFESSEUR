@@ -18,3 +18,6 @@ The decoder outputs content IDs and quarantined records. Deduplication is exact,
 6. Optional teacher-student interface with authorized model APIs and verified examples. No access to ChatGPT's internal weights or logits is assumed. Do not treat model-generated answers as ground truth.
 
 The prototype uses only the Python standard library and requires no GPU. No remote service or training has been launched.
+
+## Offline teacher bridge
+Run `python -m super_professeur.logos_export /path/to/new-directory` on CPU. Generates 192 training, 48 validation, 48 transfer examples across four arithmetic/physics topics and two languages. A final manifest marks a complete export and records both JSONL and wire hashes. The verifier admits only exact locally generated templates; validation and transfer are explicitly ineligible for training. The examples have disjoint parameter ranges but shared templates: this is a narrow controlled diagnostic, not evidence of broad generalization. No model weights are changed by export. RunPod ingestion, retrieval and actual fine-tuning remain separate integration gates.
