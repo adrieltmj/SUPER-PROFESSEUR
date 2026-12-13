@@ -44,3 +44,14 @@ def test_balanced_v2_preflight_matches_frozen_recipe():
     assert r["reference_completion_tolerant_correct"]==72
     assert not r["ready_to_train"]
     with pytest.raises(ValueError):preflight(rows,report,Tokenizer(),recipe="unapproved")
+
+def test_anchored_v3_preflight_matches_final_recipe():
+    from super_professeur.logos_omega_gpu_anchored import anchored_selection
+    rows,report=evidence()
+    r=preflight(rows,report,Tokenizer(),recipe="anchored-v3")
+    s=anchored_selection()
+    assert r["examples"]==144 and r["input_tokens"]==864
+    assert r["supervised_tokens"]==432 and r["kl_weight"]==1.0
+    assert r["reference_completion_tolerant_correct"]==144
+    assert r["curriculum_sha256"]==s["curriculum_sha256"]
+    assert not r["ready_to_train"]
