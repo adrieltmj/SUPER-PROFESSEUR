@@ -28,6 +28,11 @@ class AskInput(BaseModel):
 class WordProblemInput(BaseModel):
     question: str=Field(min_length=1,max_length=2000)
 
+class DimensionInput(BaseModel):
+    quantities: list[dict[str,str]]=Field(min_length=1,max_length=32)
+    expression: str=Field(min_length=1,max_length=300)
+    target_unit: str=Field(min_length=1,max_length=16)
+
 class PolynomialInput(BaseModel):
     operation: Literal["add","multiply","derivative","identity"]
     left: list[str]=Field(min_length=1,max_length=13)
@@ -146,6 +151,20 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
     def proof(data: ProofInput,request: Request,user=Depends(current_user)):
         limit(request,"sapiens-symbolic")
         try:return linear_proof(data.initial,data.steps)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/dimensions/extract")
+    def dimensions_extract(data: WordProblemInput,request: Request,user=Depends(current_user)):
+        from .sapiens_dimensions import extract_quantities
+        limit(request,"sapiens-dimensions")
+        try:return extract_quantities(data.question)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/dimensions/calculate")
+    def dimensions_calculate(data: DimensionInput,request: Request,user=Depends(current_user)):
+        from .sapiens_dimensions import calculate
+        limit(request,"sapiens-dimensions")
+        try:return calculate(data.quantities,data.expression,data.target_unit)
         except ValueError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/indexed-plan")
