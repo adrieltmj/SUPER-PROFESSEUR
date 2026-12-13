@@ -1,0 +1,21 @@
+{
+  "run_id": 49107317178,
+  "commit": "f3dd3c6d87ce34ea922a05a8ad9c5c6056ab529b",
+  "artifact_id": 16673064683,
+  "archive_sha256": "594569a5c4e38715c3de6e99015e892c49576d47db902d9b52bbb13f2641b232",
+  "adapter_sha256": "ba620cd860dd0231daaea6cd1321f858077b6c1d299adbc6d76e4fc7c9eb7666",
+  "frozen_base_sha256": "76542aea9ec22adddae3ec4b86fcb5450bf0879e2c2dbbe398d4f511bd635daf",
+  "optimizer_steps": 85,
+  "technical_status": "completed",
+  "quality_status": "rejected",
+  "raw_both_correct": {"base":[0,0,0],"adapter":[0,1,0],"lexical":[17,23,13],"dense":[26,27,23]},
+  "symmetrized_correct": {"base":[11,10,16],"adapter":[3,7,7],"lexical":[17,23,13],"dense":[26,27,23]},
+  "mean_first_10_losses": 0.895677238702774,
+  "mean_last_10_losses": 0.6944489121437073,
+  "mean_base_common_offsets": [1.92509,2.50377,2.89274],
+  "mean_adapter_common_offsets": [0.31030,0.47806,0.45385],
+  "mean_base_content_margins": [0.03153,0.01657,0.04442],
+  "mean_adapter_content_margins": [0.00723,0.01670,0.01416],
+  "production_eligible": false,
+  "independent_validation": false
+}
