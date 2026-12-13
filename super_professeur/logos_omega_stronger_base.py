@@ -14,6 +14,7 @@ from .logos_omega_foundation import digest,parse,expected
 from .logos_omega_rescore import tolerant
 
 MODEL="Qwen/Qwen2.5-1.5B-Instruct"
+MATH_MODEL="Qwen/Qwen2.5-Math-1.5B-Instruct"
 MIN_DIAGNOSTIC=3
 MIN_RESERVED=3
 
@@ -42,6 +43,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--confirm-evaluation",action="store_true")
+    p.add_argument("--candidate",choices=("general","math"),default="general")
     a=p.parse_args()
     if not a.confirm_evaluation or a.output.exists():
         p.error("Explicit permission and new output required")
@@ -49,20 +51,21 @@ def main():
     root.mkdir(parents=True)
     start=time.monotonic()
     from huggingface_hub import HfApi
-    info=HfApi().model_info(MODEL,token=False)
+    model=MODEL if a.candidate=="general" else MATH_MODEL
+    info=HfApi().model_info(model,token=False)
     revision=info.sha
     license=getattr(info.card_data,"license",None)
     if not isinstance(revision,str) or not re.fullmatch("[0-9a-f]{40}",revision) or license not in ("apache-2.0","mit"):
         raise ValueError("Checkpoint and license review required")
     groups=partitions()
-    result={"model":MODEL,"revision":revision,"license":license,"partition_sha256":digest(groups),
+    result={"model":model,"revision":revision,"license":license,"partition_sha256":digest(groups),
             "max_output_tokens":MAX_OUTPUT,"mode":"neural_only",
             "protocol":"omega-g3-stronger-base-v1","minimum_diagnostic":MIN_DIAGNOSTIC,
             "minimum_reserved":MIN_RESERVED,"training_performed":False,
             "external_validation":False,"automatic_promotion":False}
     append_record(root/"progress.jsonl",{"stage":"loading",**result})
     from .sapiens_cpu import CPUModel
-    student=CPUModel(MODEL,revision,True,device="cpu")
+    student=CPUModel(model,revision,True,device="cpu")
     append_record(root/"progress.jsonl",{"stage":"loaded","seconds":time.monotonic()-start})
     records=asyncio.run(probe(student,{"diagnostic":groups["diagnostic"]},"base",root/"predictions.jsonl"))
     d=score(groups["diagnostic"],records["diagnostic"])
