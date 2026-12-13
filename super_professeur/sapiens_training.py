@@ -152,16 +152,25 @@ def main():
     cpu=CPUModel(MODEL,REVISION,True,device=args.device)
     before={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     adapters,training=train(cpu,splits["train"])
+    args.output.mkdir(parents=True,exist_ok=True)
+    # Save the unapproved adapter before potentially expensive evaluation.
+    tmp=args.output/"experimental_adapter.tmp"
+    save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
+              str(tmp),
+              metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
+    tmp.replace(args.output/"experimental_adapter.safetensors")
+    pending=args.output/"training_pending_evaluation.json"
+    pending.write_text(json.dumps({"model":MODEL,"revision":REVISION,"training":training,
+                                  "automatic_promotion":False,"device":args.device},indent=2),encoding="utf-8")
     after={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     quality=compare(before,after)
-    args.output.mkdir(parents=True,exist_ok=True)
-    save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
-              str(args.output/"experimental_adapter.safetensors"),
-              metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     report={"model":MODEL,"revision":REVISION,"corpus_sha256":CORPUS,"training":training,
             "before":before,"after":after,"quality":quality,"training_performed":True,"device":args.device,
             "scope":"small synthetic pilot; no external benchmark or independent semantic review"}
-    (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+    tmp_report=args.output/"report.json.tmp"
+    tmp_report.write_text(json.dumps(report,indent=2),encoding="utf-8")
+    tmp_report.replace(args.output/"report.json")
+    pending.unlink()
     print(json.dumps({"training":{k:v for k,v in training.items() if k!="losses"},
                       "before":{k:{n:v for n,v in r.items() if n!="records"} for k,r in before.items()},
                       "after":{k:{n:v for n,v in r.items() if n!="records"} for k,r in after.items()},
