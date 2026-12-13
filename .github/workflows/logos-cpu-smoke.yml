@@ -1,0 +1,44 @@
+name: LOGOS one-shot CPU checkpoint smoke
+on:
+  push:
+    branches: [integration/logos-runpod-pilot]
+    paths: ['.github/workflows/logos-cpu-smoke.yml']
+permissions:
+  contents: read
+concurrency:
+  group: logos-checkpoint-smoke
+  cancel-in-progress: true
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install bounded CPU environment
+        run: |
+          python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check '.[test]' transformers==4.48.3 huggingface-hub==0.28.1 safetensors==0.5.3
+      - name: Verify actual gradient and serialization
+        run: |
+          python -c 'import torch, safetensors; assert not torch.cuda.is_available()'
+          python -m pytest -q tests/test_logos_real_cpu.py tests/test_training_device.py -k 'not cuda'
+      - name: Run small pinned pretrained checkpoint pilot
+        run: timeout --signal=TERM --kill-after=10s 4m python -m super_professeur.logos_checkpoint_smoke --confirm-training --allow-download --output /tmp/logos-checkpoint-smoke
+      - name: Publish experimental evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logos-cpu-experimental-evidence
+          path: /tmp/logos-checkpoint-smoke/
+          if-no-files-found: warn
+          retention-days: 7
