@@ -1,0 +1,15 @@
+# LOGOS final integration audit — experimental pilot
+
+Sources: LOGOS 6efa069ba3ac43c304cd0bd582a1b4ce16a5e6bd and CUDA c855104fff3dc678e2dad4ec97459cda0d37f062. Both Foundation workflows passed separately. This integration branch includes both source sets without merging either draft into main.
+
+## Safety and cost gates
+- Run integrated CI; verify exact commit, no skipped required neural smoke checks.
+- Obtain the pinned 135M checkpoint and dependencies using authorized access. Private repository checkout requires separately configured credentials; never commit keys. The bootstrap uses bounded test and training inputs, but installation/download time is not covered by the process training timeout.
+- Verify a real provider-side stopAt lease atomically with start, unlocked pod, allowed price, actual available balance and storage. The connected start tool does not accept stopAt; the operator REST controller requires a scoped key in a secure environment. Do not launch without this gate.
+- Use a fresh /workspace output and verify stop after success, failure or timeout. A shell timeout alone never stops billing.
+- Capture adapter, reports, exact token counts and actual billed runtime. First run adaptive only; uniform comparison is a separate authorized session. No automatic extension, promotion, or termination.
+- Initial pilot: SmolLM2 135M, 32 examples, 16,384 input-token limit, one epoch, 10 minute process timeout. Proposed 15 minute provider lease includes startup; it may expire before the pilot finishes. No guarantee of duration or quality.
+- The numeric verifier rejects huge exponent representations. Controller rejects an expired lease or wrong-project stop.
+
+## Remaining validation
+A successful Foundation workflow is not a live model test. Real tokenizer and forward/backward execution, CUDA, authenticated repository access, provider stop behavior, and independent evaluation remain unverified. No GPU session was started during this integration. No claim of learning gains or actual cost savings. Do not merge draft code into main or promote an adapter merely because unit tests pass.
