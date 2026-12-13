@@ -9,7 +9,7 @@ import json
 import math
 from pathlib import Path
 import re
-from .logos_omega_foundation import DOMAINS,LANGS,suite,evaluate,paired,digest
+from .logos_omega_foundation import DOMAINS,LANGS,suite,evaluate,paired,digest,parse,expected
 from .logos_omega_data import dataset,recompute,LEVELS
 from .logos_omega_retrieval import context
 from .logos_omega_knowledge import graph
@@ -22,7 +22,17 @@ MODELS={"HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instru
 
 def diagnosis(predictions):
     report=evaluate("development",predictions,mode="neural_only")
-    return {"suite_sha256":report["suite_sha256"],"cells":report["cells"],
+    cells=report["cells"]
+    rows=suite()["development"]
+    for key,cell in cells.items():
+        domain,lang=key.split(":")
+        observed=[r for r in rows if r["domain"]==domain and r["language"]==lang and r["id"] in predictions]
+        n=len(observed)
+        correct=sum(parse(predictions[r["id"]],domain)==expected(domain,r["parameters"]) for r in observed)
+        cell.update(observed=n,unobserved=cell["total"]-n,observed_correct=correct,
+                    observed_accuracy=correct/n if n else None,
+                    learning_priority=(n-correct+1)/(n+2))
+    return {"suite_sha256":report["suite_sha256"],"cells":cells,
             "worst_cell":report["worst_cell"],"selection_uses_audit":False}
 
 def select(predictions,*,budget=108,replay_ids=()):
@@ -45,7 +55,7 @@ def select(predictions,*,budget=108,replay_ids=()):
     keys=sorted(groups)
     quota={k:1 for k in keys}
     for _ in range(budget-len(replay)-len(keys)):
-        k=max(keys,key=lambda k:((1-d["cells"][k[0]+":"+k[1]]["accuracy"]+.1)/(quota[k]+1),-keys.index(k)))
+        k=max(keys,key=lambda k:((d["cells"][k[0]+":"+k[1]]["learning_priority"]+.1)/(quota[k]+1),-keys.index(k)))
         quota[k]+=1
     new=[]
     for k in keys:
