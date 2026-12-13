@@ -58,3 +58,6 @@ Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour 
 
 ### Advanced Knowledge III (candidate)
 146 notions, seize disciplines et 147 liens éditoriaux. 36 nouvelles fiches en neurosciences, économie, ingénierie, algorithmique, mathématiques et sciences environnementales. Les tests couvrent la pagination au-delà de 120 entrées. Aucun entraînement neuronal ni validation indépendante.
+
+### Advanced Knowledge IV (candidate)
+176 notions, 22 disciplines et 177 liens éditoriaux. 30 nouvelles fiches de physique moderne, électronique, robotique, psychologie cognitive et histoire des sciences. Les résumés ont des références documentaires mais pas de revue indépendante ; aucun entraînement neuronal.

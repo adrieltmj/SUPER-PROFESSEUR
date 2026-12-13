@@ -16,11 +16,11 @@ def corpus(tmp_path):
 
 def test_expanded_catalog(corpus):
     docs=corpus.latest()
-    assert len(ROWS)==32 and len(docs)==146
-    assert len({d.id for d in docs})==146
-    assert len({d.domain for d in docs})==16
+    assert len(ROWS)==32 and len(docs)==176
+    assert len({d.id for d in docs})==176
+    assert len({d.domain for d in docs})==22
     assert all(d.source.startswith("https://") and len(d.digest)==64 for d in docs)
-    assert len(LINKS)==147
+    assert len(LINKS)==177
     ids={d.id for d in docs}
     assert all(a in ids and b in ids for a,b,_ in LINKS)
 
@@ -45,7 +45,7 @@ def test_migration_preserves_editorial_rejection(corpus):
     doc=next(d for d in SEEDS if d.id=="math-logarithm")
     corpus.add([replace(doc,revision=2,status="rejected")])
     corpus.initialize()
-    assert len(corpus.latest())==146
+    assert len(corpus.latest())==176
     assert not any(d.id==doc.id for d in corpus.search("logarithme"))
     assert next(d for d in corpus.latest() if d.id==doc.id).revision==2
 
@@ -91,9 +91,10 @@ def test_map_pagination(corpus):
     second=concept_map(corpus,offset=first["next_offset"],limit=40)
     third=concept_map(corpus,offset=second["next_offset"],limit=40)
     fourth=concept_map(corpus,offset=third["next_offset"],limit=40)
-    assert [len(x["nodes"]) for x in (first,second,third,fourth)]==[40,40,40,26]
-    assert fourth["next_offset"] is None
-    assert len({n["id"] for page in (first,second,third,fourth) for n in page["nodes"]})==146
+    fifth=concept_map(corpus,offset=fourth["next_offset"],limit=40)
+    assert [len(x["nodes"]) for x in (first,second,third,fourth,fifth)]==[40,40,40,40,16]
+    assert fifth["next_offset"] is None
+    assert len({n["id"] for page in (first,second,third,fourth,fifth) for n in page["nodes"]})==176
 
 
 @pytest.mark.parametrize("query,domain,expected",[
@@ -105,6 +106,21 @@ def test_map_pagination(corpus):
     ("cycle biogéochimique phosphore", "sciences environnementales", "env-phosphorus"),
 ])
 def test_applied_retrieval(corpus,query,domain,expected):
+    assert corpus.search(query,domain)[0].id==expected
+    result=teach(corpus,query,domain)
+    assert result["references"][0]["id"]==expected
+    assert result["mastery"]=="not_yet_verified"
+
+
+@pytest.mark.parametrize("query,domain,expected",[
+    ("incertitude Heisenberg", "physique quantique", "quant-uncertainty"),
+    ("dilatation temps propre", "relativité", "rel-time"),
+    ("lois Kirchhoff circuits", "électronique", "elec-kirchhoff"),
+    ("cinématique inverse manipulateur", "robotique", "robot-inverse"),
+    ("mémoire sémantique épisodique", "psychologie cognitive", "cog-semantic"),
+    ("observations télescopiques Galilée", "histoire des sciences", "hist-galileo"),
+])
+def test_modern_retrieval(corpus,query,domain,expected):
     assert corpus.search(query,domain)[0].id==expected
     result=teach(corpus,query,domain)
     assert result["references"][0]["id"]==expected

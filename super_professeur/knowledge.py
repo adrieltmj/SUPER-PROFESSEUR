@@ -66,8 +66,9 @@ from .knowledge_foundations import ROWS
 from .knowledge_advanced import ROWS as ADVANCED_ROWS
 from .knowledge_multidisciplinary import ROWS as MULTIDISCIPLINARY_ROWS
 from .knowledge_applied import ROWS as APPLIED_ROWS
+from .knowledge_modern import ROWS as MODERN_ROWS
 
-SEEDS = SEEDS + tuple(Document(*row, status="curated_reference", reviewer="ai-assisted-editorial-v1") for row in ROWS + ADVANCED_ROWS + MULTIDISCIPLINARY_ROWS + APPLIED_ROWS)
+SEEDS = SEEDS + tuple(Document(*row, status="curated_reference", reviewer="ai-assisted-editorial-v1") for row in ROWS + ADVANCED_ROWS + MULTIDISCIPLINARY_ROWS + APPLIED_ROWS + MODERN_ROWS)
 
 class Knowledge:
     def __init__(self, store):
