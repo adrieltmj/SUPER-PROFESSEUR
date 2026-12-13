@@ -1,7 +1,7 @@
 name: SAPIENS structural diagnostic
 on:
   push:
-    branches: ['sapiens/v0.27']
+    branches: ['sapiens/v0.28']
     paths:
       - '.github/workflows/sapiens-structural-diagnostic.yml'
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - run: python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install . 'transformers>=4.48,<5' 'huggingface-hub>=0.28,<1' safetensors 'pytest>=8,<10'
       - run: python -m pytest -q tests/test_structural_search.py
-      - run: python -m super_professeur.sapiens_structural_diagnostic --historical historical --allow-download --output diagnostic/report.json
+      - run: python -m super_professeur.sapiens_structural_diagnostic --historical historical --allow-download --calibrated --output diagnostic/report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
