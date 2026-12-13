@@ -147,7 +147,13 @@ def main():
     adapters,historical=restore(cpu,args.historical)
     verify_historical(historical,sets)
     before={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
-    adapters,training=train(cpu,rows,epochs=1,lr=0.0001,initial=adapters)
+    replay=generate()["train"]
+    replay_rows=rows+replay
+    if len(replay_rows)>512 or {r["id"] for r in replay_rows}&{r["id"] for group in sets.values() for r in group}:
+        raise ValueError("Replay budget or evaluation leakage")
+    adapters,training=train(cpu,replay_rows,epochs=1,lr=0.0001,initial=adapters)
+    training["replay_examples"]=len(replay)
+    training["effective_corpus_sha256"]=digest(replay_rows)
     after={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
     result=quality(before,after,historical)
     args.output.mkdir(parents=True,exist_ok=True)
