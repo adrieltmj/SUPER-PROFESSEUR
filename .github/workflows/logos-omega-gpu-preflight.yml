@@ -19,7 +19,7 @@ jobs:
       - name: Offline validation only
         run: |
           python -m pip install '.[test]'
-          python -m pytest -q tests/test_logos_omega_gpu_diagnostic.py
+          python -m pytest -q tests/test_logos_omega_gpu_diagnostic.py tests/test_runpod_guard.py tests/test_runpod_operator.py tests/test_runpod_omega_operator.py
           bash -n scripts/runpod_omega_gpu_worker.sh
           python - <<'PY'
           import hashlib,subprocess
