@@ -8,10 +8,12 @@ from .logos_omega_data import protected_keys,recompute
 from .logos_omega_foundation import digest,parse
 from .logos_omega_rescore import tolerant
 from .sapiens_training import encode
+from .logos_omega_gpu_balanced import balanced_selection,recipe_config,RECIPE
 
-def preflight(records,report,tokenizer):
+def preflight(records,report,tokenizer,*,recipe="original-v1"):
     proposal=prepare(records,report)
-    selection=proposal["selection"]
+    config=recipe_config(recipe)
+    selection=balanced_selection() if recipe==RECIPE else proposal["selection"]
     rows=selection["rows"]
     if len(rows)!=72 or digest(rows)!=selection["curriculum_sha256"]:
         raise ValueError("Unexpected curriculum")
@@ -35,7 +37,7 @@ def preflight(records,report,tokenizer):
     total=sum(r["tokens"] for r in stats)
     if total>32768:raise ValueError("Pilot token budget exceeded")
     return {"model":MODEL,"revision":REVISION,"curriculum_sha256":selection["curriculum_sha256"],
-            "examples":len(rows),"rank":8,"alpha":16,"epochs":1,"learning_rate":0.0001,
+            "examples":len(rows),"recipe":recipe,"rank":config["rank"],"alpha":2*config["rank"],"epochs":config["epochs"],"learning_rate":config["learning_rate"],
             "proposed_microbatch":1,"optimizer_steps_if_no_accumulation":len(rows),
             "input_tokens":total,"supervised_tokens":sum(r["supervised_tokens"] for r in stats),
             "max_sequence_tokens":max(r["tokens"] for r in stats),
@@ -49,11 +51,12 @@ def main():
     p.add_argument("--predictions",type=Path,required=True)
     p.add_argument("--report",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
+    p.add_argument("--recipe",choices=("original-v1",RECIPE),default="original-v1")
     a=p.parse_args()
     raw,rsha=read(a.predictions);rep,psha=read(a.report)
     from transformers import AutoTokenizer
     t=AutoTokenizer.from_pretrained(MODEL,revision=REVISION,local_files_only=True,trust_remote_code=False,token=False)
-    result=preflight([json.loads(l) for l in raw.splitlines() if l.strip()],json.loads(rep),t)
+    result=preflight([json.loads(l) for l in raw.splitlines() if l.strip()],json.loads(rep),t,recipe=a.recipe)
     result["source_sha256"]={"predictions":rsha,"report":psha}
     with a.output.open("x",encoding="utf-8") as f:json.dump(result,f,indent=2)
     print(json.dumps({k:v for k,v in result.items() if k!="examples_tokenized"},indent=2))
