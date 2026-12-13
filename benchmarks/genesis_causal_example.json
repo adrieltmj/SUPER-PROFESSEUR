@@ -1,0 +1,94 @@
+{
+  "nodes": [
+    "Z",
+    "X",
+    "Y"
+  ],
+  "edges": [
+    [
+      "Z",
+      "X"
+    ],
+    [
+      "Z",
+      "Y"
+    ],
+    [
+      "X",
+      "Y"
+    ]
+  ],
+  "measured": [
+    "Z",
+    "X",
+    "Y"
+  ],
+  "treatment": "X",
+  "outcome": "Y",
+  "observations": [
+    {
+      "values": {
+        "Z": false,
+        "X": false,
+        "Y": false
+      },
+      "count": 9
+    },
+    {
+      "values": {
+        "Z": false,
+        "X": false,
+        "Y": true
+      },
+      "count": 1
+    },
+    {
+      "values": {
+        "Z": false,
+        "X": true,
+        "Y": false
+      },
+      "count": 80
+    },
+    {
+      "values": {
+        "Z": false,
+        "X": true,
+        "Y": true
+      },
+      "count": 20
+    },
+    {
+      "values": {
+        "Z": true,
+        "X": false,
+        "Y": false
+      },
+      "count": 20
+    },
+    {
+      "values": {
+        "Z": true,
+        "X": false,
+        "Y": true
+      },
+      "count": 80
+    },
+    {
+      "values": {
+        "Z": true,
+        "X": true,
+        "Y": false
+      },
+      "count": 1
+    },
+    {
+      "values": {
+        "Z": true,
+        "X": true,
+        "Y": true
+      },
+      "count": 9
+    }
+  ]
+}
