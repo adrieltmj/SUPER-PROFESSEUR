@@ -1,0 +1,48 @@
+{
+  "initial": [
+    "1",
+    "0"
+  ],
+  "field": [
+    [
+      {
+        "powers": [
+          0,
+          1
+        ],
+        "coefficient": "1"
+      }
+    ],
+    [
+      {
+        "powers": [
+          1,
+          0
+        ],
+        "coefficient": "-1"
+      }
+    ]
+  ],
+  "duration": "1",
+  "steps": 32,
+  "agreement_tolerance": "1/1000",
+  "invariants": [
+    [
+      {
+        "powers": [
+          2,
+          0
+        ],
+        "coefficient": "1"
+      },
+      {
+        "powers": [
+          0,
+          2
+        ],
+        "coefficient": "1"
+      }
+    ]
+  ],
+  "invariant_tolerance": "1/100000"
+}
