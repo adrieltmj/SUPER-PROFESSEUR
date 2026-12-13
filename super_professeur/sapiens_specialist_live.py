@@ -24,10 +24,11 @@ def extract_specialist(text):
     match=re.search(r"\\boxed\{([^{}]+)\}\s*\.?\s*$",text.strip())
     return parse_number(match[1]) if match else None
 
-async def evaluate(model,rows,count=12,seed=20261217):
-    if not 1<=count<=32 or len(rows)<count:raise ValueError("Invalid sample")
+async def evaluate(model,rows,count=12,seed=20261217,excluded=()):
+    pool=[i for i in range(len(rows)) if i not in set(excluded)]
+    if not 1<=count<=32 or len(pool)<count:raise ValueError("Invalid sample")
     records=[]
-    for i in sorted(random.Random(seed).sample(range(len(rows)),count)):
+    for i in sorted(random.Random(seed).sample(pool,count)):
         item=rows[i];question=item["question"];expected=extract("#### "+item["answer"].rsplit("####",1)[1].strip())
         if expected is None:raise ValueError("Invalid reference answer")
         try:
@@ -43,7 +44,7 @@ async def evaluate(model,rows,count=12,seed=20261217):
     return {"dataset":"GSM8K test","source":URL,"dataset_sha256":SHA256,"seed":seed,"sample_size":count,
             "direct_passed":sum(r["direct_passed"] for r in records),"indexed_passed":sum(r["indexed_passed"] for r in records),
             "direct_completed":sum(r["direct_completed"] for r in records),"indexed_statuses":dict(Counter(r["indexed_status"] for r in records)),
-            "records":records,"development_sample_reused":True,"training_contamination_ruled_out":False,
+            "records":records,"development_sample_reused":not bool(excluded),"excluded_indices":sorted(excluded),"training_contamination_ruled_out":False,
             "semantic_certification":False,"quality_gate_passed":False}
 
 def main():

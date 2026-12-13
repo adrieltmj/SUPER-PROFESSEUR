@@ -56,3 +56,8 @@ def test_api(tmp_path):
         assert c.post(path,json=body,headers=h).json()["answer"]=="100"
         body["target_unit"]="kg"
         assert c.post(path,json=body,headers=h).status_code==422
+
+
+def test_generated_dimensions():
+    from super_professeur.sapiens_dimensions_benchmark import run
+    r=run();assert r['passed']==r['total']==200,r['failures']
