@@ -39,12 +39,44 @@ def candidates(question):
         if result["status"]=="candidate":valid.append(expression)
     return valid
 
-def rank(question,scorer,*,min_margin=0.02):
+def canonical_expression(expression):
+    """Remove redundant parentheses without changing the ordered operation tree."""
+    import ast
+    ops={ast.Add:("+",1),ast.Sub:("-",1),ast.Mult:("*",2),ast.Div:("/",2)}
+    def render(node):
+        if isinstance(node,ast.Name):return node.id,3
+        if isinstance(node,ast.Constant) and type(node.value) is int:return str(node.value),3
+        if not isinstance(node,ast.BinOp) or type(node.op) not in ops:
+            raise ValueError("Unsupported expression tree")
+        op,level=ops[type(node.op)]
+        left,lp=render(node.left)
+        right,rp=render(node.right)
+        if lp<level:left="("+left+")"
+        if rp<=level:right="("+right+")"
+        return left+op+right,level
+    return render(ast.parse(expression,mode="eval").body)[0]
+
+def calibrated_candidates(question):
+    return list(dict.fromkeys(canonical_expression(s) for s in candidates(question)))
+
+def contrast_scores(question,options,scorer,*,prior_weight=0.5):
+    """Subtract a bounded question-free expression prior, not a correctness label."""
+    if not math.isfinite(prior_weight) or not 0<=prior_weight<=1:
+        raise ValueError("Invalid prior weight")
+    actual=list(scorer(question,options,neutral=False))
+    prior=list(scorer(question,options,neutral=True))
+    if len(actual)!=len(options) or len(prior)!=len(options):
+        raise ValueError("Invalid calibration length")
+    if any(not math.isfinite(x) for x in actual+prior):
+        raise ValueError("Invalid calibration scores")
+    return [a-prior_weight*b for a,b in zip(actual,prior)]
+
+def rank(question,scorer,*,min_margin=0.02,canonical=False):
     """The scorer receives only the question and expressions, never labels/answers."""
     if not math.isfinite(min_margin) or min_margin<0:raise ValueError("Invalid margin")
-    options=candidates(question)
+    options=calibrated_candidates(question) if canonical else candidates(question)
     base={"semantic_verified":False,"eligible_for_teaching_as_fact":False,
-          "method":"bounded_hybrid_search","candidate_count":len(options)}
+          "method":"calibrated_hybrid_search" if canonical else "bounded_hybrid_search","candidate_count":len(options)}
     if not options:return {**base,"status":"unsupported_search_scope"}
     scores=list(scorer(question,tuple(options)))
     if len(scores)!=len(options) or any(not math.isfinite(x) for x in scores):
@@ -59,14 +91,16 @@ def rank(question,scorer,*,min_margin=0.02):
     return {**base,"status":"candidate","expression":best,"answer":checked["answer"],
             "arithmetic_checked":True,"margin":margin,"trace":checked["trace"]}
 
-def neural_scorer(cpu,question,options):
+def neural_scorer(cpu,question,options,*,neutral=False):
     """Batched, bounded CPU likelihood ranking using the existing model contract."""
     import json
     from .sapiens_indexed import PROMPT
     from .sapiens_training import encode,completion_logprob
     if not 1<=len(options)<=MAX_CANDIDATES:raise ValueError("Invalid search size")
     torch=cpu.torch
-    prompt=PROMPT+json.dumps({"question":question,"quantities":quantities(question)},ensure_ascii=False)
+    rows=quantities(question)
+    # Keep the labels and numerical values fixed; remove semantic context only.
+    prompt=PROMPT+json.dumps({"question":"Arithmetic task." if neutral else question,"quantities":rows},ensure_ascii=False)
     pad=cpu.tokenizer.pad_token_id
     if pad is None:pad=cpu.tokenizer.eos_token_id
     scores=[]
