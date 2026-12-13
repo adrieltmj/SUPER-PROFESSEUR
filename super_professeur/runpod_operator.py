@@ -41,7 +41,7 @@ def bundle(commit,parent_zip):
     if hashlib.sha256(previous).hexdigest()!=PARENT_ZIP_SHA:
         raise ValueError("V3 archive digest mismatch")
     with zipfile.ZipFile(io.BytesIO(previous)) as z:
-        if set(z.namelist())!={"report.json","experimental_adapter.safetensors"}:
+        if set(z.namelist())!={"report.json","experimental_adapter.safetensors","training.json"}:
             raise ValueError("Unexpected V3 archive members")
         if sum(i.file_size for i in z.infolist())>MAX_BUNDLE:
             raise ValueError("Expanded parent archive too large")
@@ -116,8 +116,9 @@ def execute(data,out):
     until=time.monotonic()+(LEASE_MINUTES-2)*60
     started=False
     try:
-        lease=start_guarded(POD,LEASE_MINUTES)
+        # Dedicated pod: no other operator may start it during this operation.
         started=True
+        lease=start_guarded(POD,LEASE_MINUTES)
         print("Provider stop lease:",lease["stopAt"],flush=True)
         ready(min(until,time.monotonic()+120))
         send(data,root,until)
@@ -138,7 +139,8 @@ def execute(data,out):
                 parsed=json.loads(report)
                 if parsed.get("device")!="cuda":
                     raise RuntimeError("CUDA report identity mismatch")
-                out.write_text(report,encoding="utf-8")
+                with out.open("x",encoding="utf-8") as f:
+                    f.write(report)
                 return parsed
             time.sleep(5)
         raise RuntimeError("Local pilot deadline exceeded; no restart")
