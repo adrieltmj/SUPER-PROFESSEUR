@@ -99,10 +99,15 @@ def serialized(model):
 def model_key(model):
     return (len(model),max(sum(p) for p,_ in model),tuple((p,str(c)) for p,c in model))
 
-def fit_candidates(train,validation,n,degree,max_terms):
+def fit_candidates(train,validation,n,degree,max_terms,*,allowed_powers=None):
     candidates={};attempted=singular=0
+    powers_list=basis(n,degree)
+    if allowed_powers is not None:
+        allowed=set(allowed_powers)
+        if not allowed<=set(powers_list):raise ValueError("Invalid restricted basis")
+        powers_list=[p for p in powers_list if p in allowed]
     for size in range(1,max_terms+1):
-        for powers in combinations(basis(n,degree),size):
+        for powers in combinations(powers_list,size):
             attempted+=1
             if attempted>MAX_CANDIDATES:raise RuntimeError("Search budget exceeded")
             model=fit(powers,train)
@@ -110,7 +115,7 @@ def fit_candidates(train,validation,n,degree,max_terms):
                 singular+=1;continue
             if model not in candidates:
                 candidates[model]=(mse(model,validation),mse(model,train))
-    if not candidates:raise RuntimeError("No candidate models")
+    if not candidates and allowed_powers is None:raise RuntimeError("No candidate models")
     ranked=sorted(candidates,key=lambda m:(candidates[m][0],model_key(m),candidates[m][1]))
     return ranked,candidates,attempted,singular
 
