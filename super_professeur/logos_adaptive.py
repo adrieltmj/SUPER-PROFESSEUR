@@ -1,6 +1,7 @@
 """Bounded adaptive teacher: development probes only; never expose final evaluation to training."""
 from collections import defaultdict
 from fractions import Fraction
+import re
 from .logos_teacher import TOPICS, LANGUAGES, pack_curriculum, verified_examples
 
 def _answer(value, topic):
@@ -11,6 +12,9 @@ def _answer(value, topic):
         if not text.endswith(" J"):
             return None
         text=text[:-2]
+    # Reject exponent notation and other unbounded numeric representations.
+    if not re.fullmatch(r'[+-]?(?:[0-9]{1,32}(?:\.[0-9]{1,32})?|[0-9]{1,32}/[0-9]{1,32})', text):
+        return None
     try:
         return Fraction(text)
     except (ValueError, ZeroDivisionError, OverflowError):
