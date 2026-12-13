@@ -5,7 +5,7 @@ import sqlite3
 import unicodedata
 from contextlib import closing
 from .logos_link import decode, record_id
-from .logos_teacher import verified_examples
+from .logos_teacher import pack_curriculum, verified_examples
 
 MAX_ROWS = 20000
 MAX_QUERY = 256
@@ -89,6 +89,7 @@ class Memory:
                 sql += " AND "+field+"=?"
                 args.append(value)
         matches=[]
+        trusted={r['id']:r for r in verified_examples(pack_curriculum()['train'],'train')}
         with closing(self._connect()) as db:
             for row in db.execute(sql+" ORDER BY id LIMIT ?", (*args,MAX_ROWS)):
                 r=json.loads(row["record"])
@@ -96,9 +97,8 @@ class Memory:
                     raise ValueError("Stored record integrity mismatch")
                 # Recheck the stored record against current deterministic verifier.
                 # Never trust the cached lesson or SQL status alone.
-                from .logos_link import encode
-                lesson=verified_examples(encode([r]),"train")[0]
-                if lesson!=json.loads(row["lesson"]):
+                lesson=trusted.get(row['id'])
+                if lesson is None or lesson!=json.loads(row["lesson"]):
                     raise ValueError("Stored lesson integrity mismatch")
                 words=_tokens(lesson["prompt"]+" "+lesson["chosen"]+" "+lesson["topic"])
                 score=len(terms & words)
