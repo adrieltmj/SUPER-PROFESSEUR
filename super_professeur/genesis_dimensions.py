@@ -23,9 +23,16 @@ def required_dimension(power,input_dimensions,output_dimension):
     return tuple(output_dimension[j]-sum(p*d[j] for p,d in zip(power,input_dimensions)) for j in range(3))
 
 def discover_dimensioned(request):
+    return _discover(request,multivariate=False)
+
+def _discover(request,*,multivariate):
     if not isinstance(request,dict) or set(request)!={"experiment","input_units","output_unit","coefficient_units"}:
         raise ValueError("Explicit input, output and coefficient units required")
-    n,degree,max_terms,tolerance,groups=parse(request["experiment"])
+    if multivariate:
+        from .genesis_multivariate import parse as parse_multi, search, next_measurement
+        n,degree,max_terms,tolerance,groups=parse_multi(request["experiment"])
+    else:
+        n,degree,max_terms,tolerance,groups=parse(request["experiment"])
     units=request["input_units"];allowed=request["coefficient_units"]
     if not isinstance(units,list) or len(units)!=n:
         raise ValueError("One unit per input variable required")
@@ -49,8 +56,13 @@ def discover_dimensioned(request):
         raise ValueError("Converted quantity exceeds resource bounds")
     tolerance_si=tolerance*out_factor
     train,validation,test=(normalized[k] for k in PARTS)
-    ranked,metrics,attempted,singular=fit_candidates(train,validation,n,degree,max_terms,allowed_powers=eligible)
-    report={"protocol":VERSION,"request":request,"request_sha256":digest(request),
+    if multivariate:
+        ranked,raw_metrics,stats=search(train,validation,n,degree,max_terms,allowed_powers=eligible)
+        metrics={m:(v[1],v[0]) for m,v in raw_metrics.items()}
+        attempted,singular=stats["attempted_supports"],stats["singular_supports"]
+    else:
+        ranked,metrics,attempted,singular=fit_candidates(train,validation,n,degree,max_terms,allowed_powers=eligible)
+    report={"protocol":"genesis-dimensional-multivariate-v1" if multivariate else VERSION,"request":request,"request_sha256":digest(request),
             "dimensions_order":["length","mass","time"],"input_dimensions":[list(d) for d in input_dims],
             "output_dimension":list(out_dim),"coefficient_unit_policy":"caller_declared_dimensions_only",
             "basis":[{"powers":list(p),"required_coefficient_dimension":list(required[p]),
@@ -72,6 +84,10 @@ def discover_dimensioned(request):
                                   "Fit on training observations and compare on validation observations.",
                                   "Evaluate the chosen model on reserved test observations and reproduce with original units.",
                                   "Check assumptions and carry out independent experiments before teaching a relation as a law."]}
+    if multivariate:
+        report["search"].update(stats)
+        report["limitations"].append("Three or four variables; a heuristic beam may miss better admissible supports.")
+        report["method_for_learner"].insert(3,"For a large admissible basis, expand supports using training error only and rank evaluated models by validation error.")
     def encode_model(model):
         result=[]
         for p,c in model:
@@ -110,7 +126,7 @@ def discover_dimensioned(request):
         if len(ranked)>1:
             alternative=ranked[1]
             report["alternative"]={"model":encode_model(alternative),"validation_mse_si_squared":str(metrics[alternative][0])}
-            point=discriminating_point(best,alternative,train+validation)
+            point=next_measurement(best,alternative,normalized) if multivariate else discriminating_point(best,alternative,train+validation)
             if point is not None:
                 x=tuple(Fraction(v) for v in point["x"])
                 report["proposed_experiment"]={"x":[str(v/f) for v,(f,_) in zip(x,input_specs)],

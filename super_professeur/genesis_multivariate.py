@@ -50,8 +50,12 @@ def parse(request):
     if len(seen)>MAX_POINTS:raise ValueError("Total observation budget exceeded")
     return n,degree,terms,tolerance,parsed
 
-def search(train,validation,n,degree,terms):
+def search(train,validation,n,degree,terms,*,allowed_powers=None):
     powers=basis(n,degree)
+    if allowed_powers is not None:
+        allowed=set(allowed_powers)
+        if not allowed<=set(powers):raise ValueError("Invalid restricted basis")
+        powers=[p for p in powers if p in allowed]
     total=sum(comb(len(powers),k) for k in range(1,terms+1))
     attempted=set();singular=0;models={}
     def evaluate(support):
@@ -79,7 +83,7 @@ def search(train,validation,n,degree,terms):
             beam=sorted(results)[:BEAM_WIDTH]
             frontier=sorted({tuple(sorted((*s,i))) for _,_,s in beam for i in range(len(powers)) if i not in s})
             if not frontier:break
-    if not models:raise RuntimeError("No identifiable candidate")
+    if not models and allowed_powers is None:raise RuntimeError("No identifiable candidate")
     ranked=sorted(models,key=lambda m:(models[m][1],model_key(m),models[m][0]))
     stats={"strategy":"exhaustive" if exhaustive else "training_error_beam",
            "exhaustive":exhaustive,"beam_width":None if exhaustive else BEAM_WIDTH,
