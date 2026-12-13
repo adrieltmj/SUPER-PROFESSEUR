@@ -13,7 +13,7 @@ from .logos_omega_rescore import tolerant
 from .logos_omega_stronger_base import score
 
 MODEL="Qwen/Qwen2.5-7B-Instruct"
-REVISION="605f1116cfdfd9f5d5eb7d3f9ee2c546d1b1a0e3"
+REVISION="a09a35458c702b33eeacc393d103063234e8bc28"
 MAX_OUTPUT=384
 
 def gate(metrics):
