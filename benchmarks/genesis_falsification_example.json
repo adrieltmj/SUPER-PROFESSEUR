@@ -1,0 +1,26 @@
+{
+  "domain": [
+    [
+      "-2",
+      "2"
+    ]
+  ],
+  "assumptions": [],
+  "claim": {
+    "relation": "ge",
+    "terms": [
+      {
+        "powers": [
+          2
+        ],
+        "coefficient": "1"
+      },
+      {
+        "powers": [
+          0
+        ],
+        "coefficient": "-1"
+      }
+    ]
+  }
+}

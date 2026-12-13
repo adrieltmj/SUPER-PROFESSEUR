@@ -1,0 +1,9 @@
+# GENESIS VI — critical reasoning and bounded falsification
+
+GENESIS V Foundation run 49110294493: 705 passed, three skipped, one warning, all four jobs successful, retrieval gates and browser smoke passed. Main and neural qualification gates remain unchanged.
+
+VI extends existing propositional and polynomial identity checks to conditional polynomial inequalities and equalities on closed rational boxes. One to four variables, total degree at most four, up to 24 input terms per relation and four assumptions. Canonicalize repeated monomials, exact rational arithmetic, check witnesses by two evaluation paths. Enclose polynomial values with conservative interval arithmetic, subdivide at the widest coordinate midpoint, and keep at most 255 visited boxes and depth seven. A valid witness must satisfy all assumptions and violate the claim. A complete partition of boxes excluded by assumptions or certified by interval bounds is a conditional mathematical proof on the declared domain; distinguish infeasible assumptions and missing feasible witnesses. Incomplete searches report inconclusive rather than claiming truth. Certificates record rational boxes and bounds; reproduction checks report integrity and reruns the same implementation, not independent verification. No proof of physical validity or discovery. No arbitrary executable expressions, training, external API, paid resources or production merge.
+
+CLI: python -m super_professeur.genesis_falsification benchmarks/genesis_falsification_example.json --output falsification-report.json
+
+Tests exercise exact counterexamples, squared powers, cancellation, multivariate interval containment, constraints, vacuity, missing feasibility, successful subdivision, budget-limited uncertainty, malformed inputs and tampering. CI pending. Next: bounded design of discriminating experiments with declared measurement uncertainty.
