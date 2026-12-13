@@ -17,7 +17,10 @@ def grade_answer(actual,expected):
 
 def grade_task(prompt,actual,expected):
     base=grade_answer(actual,expected)
-    if base["normalized"]:return base
+    if base["normalized"]:
+        if re.fullmatch(r"-?[0-9]+",expected) and re.search(r"[a-z]",actual.casefold()) and "meters" not in prompt.casefold():
+            base["normalized"]=False
+        return base
     # Accept equation form only if the entire expression reproduces the requested operands and operator.
     task=re.fullmatch(r"Answer only the integer: ([0-9]+) ([+*]) ([0-9]+)",prompt)
     result=re.fullmatch(r"([0-9]+)\s*([+*])\s*([0-9]+)\s*=\s*(-?[0-9]+)\.?",actual.strip())

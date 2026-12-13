@@ -4,7 +4,7 @@ import threading
 from .contracts import ModelRequest,ModelResponse
 from .providers import ProviderError
 
-MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct")
+MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-1.5B-Instruct")
 
 class CPUModel:
     def __init__(self,name,revision=None,allow_download=False):

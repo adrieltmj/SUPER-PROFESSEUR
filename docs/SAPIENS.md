@@ -31,3 +31,5 @@ POST /v1/sapiens/ask accepts question and optional context_id. A bounded bilingu
 
 ## Actual 0.5.1 model diagnostics
 Both checkpoints completed all six inference prompts, but scored 0/6 with strict output matching and 0/2 for structured plans. The 360M had four format-only mismatches (two correct equations, yes., cobalt.) and two incorrect answers; the 135M did not solve the sampled prompts. The new grader records strict and narrowly normalized results separately. No neuronal quality gate has been passed. Do not advance to ALEXANDRIA based on deterministic results alone. Real-model capability, independent evaluation and general-purpose reasoning remain open.
+
+The v0.6 neural workflow compares SmolLM2-360M against Qwen2.5-1.5B-Instruct (https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct). It records the exact loaded revisions. Tool proposals now reject duplicate JSON keys, undeclared numeric dependencies, malformed tool parameters and unsupported protocols before being exposed; a few-shot JSON example is provided. This is schema checking, not proof that a plan solves the intended task. Both live evaluation and independent quality assessment remain required.

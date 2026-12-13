@@ -2,7 +2,9 @@
 import json
 from .contracts import ModelRequest
 from .providers import ProviderError
-from .sapiens import Step,ordered_steps,ReasoningError
+from .sapiens import Step,ordered_steps,ReasoningError,logic_entailment
+from .math_tools import rational
+from .science import PROTOCOLS
 
 SCHEMA_DESCRIPTION = """Return only a JSON object with key steps, an array of 1 to 12 items.
 Each item has id (lowercase unique identifier), tool, inputs (object), dependencies (array of earlier or later step IDs).
@@ -16,13 +18,64 @@ science: protocol (one of constant-acceleration-v1, kinetic-energy-v1, ohm-law-v
 retrieve: topic, optional domain.
 References to a dependency's scalar output use {"$ref":"step.field"}.
 If the goal is outside supported tools, return {"steps":[]}. Never include code or URLs as tools.
-A plan is only a proposal and will not execute automatically."""
+A plan is only a proposal and will not execute automatically.
+Example goal: add 2 and 3. Example JSON: {"steps":[{"id":"s1","tool":"arithmetic","inputs":{"operation":"add","a":"2","b":"3"},"dependencies":[]}]}"""
+
+def reject_duplicate_keys(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise ReasoningError("Duplicate JSON key")
+        result[key]=value
+    return result
+
+def validate_step(step):
+    required={"arithmetic":{"operation","a","b"},"linear":{"a","b","c"},
+              "linear_system":{"a","b","c","d","e","f"},"statistics":{"values"},
+              "logic":{"premises","conclusion"},"science":{"protocol","inputs"},
+              "retrieve":{"topic"}}
+    data=step.inputs
+    keys=set(data)
+    if keys!=required[step.tool] and not (step.tool=="retrieve" and keys=={"topic","domain"}):
+        raise ReasoningError("Unexpected tool inputs")
+    def number(value):
+        if isinstance(value,dict):
+            if set(value)!={"$ref"} or not isinstance(value["$ref"],str):
+                raise ReasoningError("Invalid numeric reference")
+            parts=value["$ref"].split(".")
+            if len(parts)!=2 or parts[0] not in step.dependencies or not parts[1]:
+                raise ReasoningError("Undeclared dependency reference")
+        else:
+            try:rational(value)
+            except ValueError as exc:raise ReasoningError("Invalid numeric input") from exc
+    if step.tool=="arithmetic":
+        if data["operation"] not in ("add","subtract","multiply","divide"):
+            raise ReasoningError("Invalid operation")
+        number(data["a"]);number(data["b"])
+    elif step.tool in ("linear","linear_system"):
+        for value in data.values():number(value)
+    elif step.tool=="statistics":
+        values=data["values"]
+        if not isinstance(values,list) or not 1<=len(values)<=100:
+            raise ReasoningError("Invalid statistics values")
+        for value in values:number(value)
+    elif step.tool=="logic":
+        logic_entailment(data["premises"],data["conclusion"])
+    elif step.tool=="science":
+        protocol=data["protocol"]
+        if not isinstance(protocol,str) or protocol not in PROTOCOLS or not isinstance(data["inputs"],dict) or set(data["inputs"])!=set(PROTOCOLS[protocol]):
+            raise ReasoningError("Invalid laboratory protocol")
+        for value in data["inputs"].values():number(value)
+    else:
+        if not isinstance(data["topic"],str) or not data["topic"].strip() or len(data["topic"])>300:
+            raise ReasoningError("Invalid retrieval topic")
+        if "domain" in data and (not isinstance(data["domain"],str) or len(data["domain"])>80):
+            raise ReasoningError("Invalid retrieval domain")
 
 def parse_plan(text):
     if not isinstance(text,str) or len(text)>16000:
         raise ReasoningError("Invalid model plan length")
     try:
-        data=json.loads(text)
+        data=json.loads(text,object_pairs_hook=reject_duplicate_keys)
     except (ValueError,RecursionError) as exc:
         raise ReasoningError("Model did not return bounded JSON") from exc
     if not isinstance(data,dict) or set(data)!={"steps"} or not isinstance(data["steps"],list) or len(data["steps"])>12:
@@ -37,6 +90,7 @@ def parse_plan(text):
             raise ReasoningError("Invalid plan field types")
         steps.append(Step(raw["id"],raw["tool"],raw["inputs"],tuple(raw["dependencies"])))
     ordered_steps(steps)
+    for step in steps:validate_step(step)
     return steps
 
 async def propose_plan(provider,goal):

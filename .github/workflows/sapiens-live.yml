@@ -2,7 +2,7 @@ name: SAPIENS real CPU inference
 on:
   workflow_dispatch:
   push:
-    branches: ['sapiens/v0.5.1']
+    branches: ['sapiens/v0.6']
     paths:
       - 'super_professeur/sapiens_cpu.py'
       - 'super_professeur/sapiens_acceptance.py'
@@ -19,10 +19,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: ['HuggingFaceTB/SmolLM2-135M-Instruct', 'HuggingFaceTB/SmolLM2-360M-Instruct']
+        model: ['HuggingFaceTB/SmolLM2-360M-Instruct', 'Qwen/Qwen2.5-1.5B-Instruct']
         include:
-          - model: 'HuggingFaceTB/SmolLM2-135M-Instruct'
-            artifact: '135m'
+          - model: 'Qwen/Qwen2.5-1.5B-Instruct'
+            artifact: 'qwen-1.5b'
           - model: 'HuggingFaceTB/SmolLM2-360M-Instruct'
             artifact: '360m'
     steps:
