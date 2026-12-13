@@ -49,3 +49,6 @@ Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour 
 
 ### Bibliothèque fondamentale V1 (candidate)
 42 notions au total, huit disciplines, 43 liens éditoriaux. Les 32 nouvelles fiches sont des résumés originaux préparés avec assistance IA ; les références pointent vers des manuels ou sections identifiables, sans prétendre à une relecture scientifique indépendante. L’enrichissement ne constitue ni entraînement neuronal, ni validation d’ALEXANDRIA. Voir docs/KNOWLEDGE_FOUNDATIONS.md.
+
+### Advanced Knowledge I (candidate)
+66 notions dans huit disciplines ; 67 suggestions de relations éditoriales. 24 nouvelles fiches, avec exemples, conditions et limites. Les références sont des points de départ documentaires et non une validation indépendante. Les seuils neuronaux SAPIENS restent inchangés.

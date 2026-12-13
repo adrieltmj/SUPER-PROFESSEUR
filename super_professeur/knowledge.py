@@ -63,8 +63,9 @@ SEEDS = (
 )
 
 from .knowledge_foundations import ROWS
+from .knowledge_advanced import ROWS as ADVANCED_ROWS
 
-SEEDS = SEEDS + tuple(Document(*row, status="curated_reference", reviewer="ai-assisted-editorial-v1") for row in ROWS)
+SEEDS = SEEDS + tuple(Document(*row, status="curated_reference", reviewer="ai-assisted-editorial-v1") for row in ROWS + ADVANCED_ROWS)
 
 class Knowledge:
     def __init__(self, store):

@@ -16,11 +16,11 @@ def corpus(tmp_path):
 
 def test_expanded_catalog(corpus):
     docs=corpus.latest()
-    assert len(ROWS)==32 and len(docs)==42
-    assert len({d.id for d in docs})==42
+    assert len(ROWS)==32 and len(docs)==66
+    assert len({d.id for d in docs})==66
     assert len({d.domain for d in docs})==8
     assert all(d.source.startswith("https://") and len(d.digest)==64 for d in docs)
-    assert len(LINKS)==43
+    assert len(LINKS)==67
     ids={d.id for d in docs}
     assert all(a in ids and b in ids for a,b,_ in LINKS)
 
@@ -45,6 +45,23 @@ def test_migration_preserves_editorial_rejection(corpus):
     doc=next(d for d in SEEDS if d.id=="math-logarithm")
     corpus.add([replace(doc,revision=2,status="rejected")])
     corpus.initialize()
-    assert len(corpus.latest())==42
+    assert len(corpus.latest())==66
     assert not any(d.id==doc.id for d in corpus.search("logarithme"))
     assert next(d for d in corpus.latest() if d.id==doc.id).revision==2
+
+
+@pytest.mark.parametrize("query,domain,expected",[
+    ("fonctions composées", "mathématiques", "math-chain"),
+    ("moment cinétique", "physique", "physics-angular-momentum"),
+    ("générateurs yield", "informatique", "python-generators"),
+    ("plan analyse préalable", "recherche", "research-preregistration"),
+    ("valeur p test hypothèse", "statistiques", "stats-pvalue"),
+    ("pH acidité", "chimie", "chem-ph"),
+    ("méiose", "biologie", "bio-meiosis"),
+    ("parallaxe stellaire", "astronomie", "astro-parallax"),
+])
+def test_advanced_retrieval(corpus,query,domain,expected):
+    assert corpus.search(query,domain)[0].id==expected
+    answer=teach(corpus,query,domain)
+    assert answer["references"][0]["id"]==expected
+    assert answer["mastery"]=="not_yet_verified"
