@@ -1,0 +1,83 @@
+{
+  "criteria": [
+    {
+      "id": "cost",
+      "sense": "minimize",
+      "scale": [
+        "0",
+        "100"
+      ],
+      "constraint": {
+        "relation": "le",
+        "value": "70"
+      }
+    },
+    {
+      "id": "accuracy",
+      "sense": "maximize",
+      "scale": [
+        "0",
+        "100"
+      ],
+      "constraint": {
+        "relation": "ge",
+        "value": "50"
+      }
+    }
+  ],
+  "options": [
+    {
+      "id": "A",
+      "values": {
+        "cost": [
+          "20",
+          "20"
+        ],
+        "accuracy": [
+          "60",
+          "60"
+        ]
+      }
+    },
+    {
+      "id": "B",
+      "values": {
+        "cost": [
+          "50",
+          "50"
+        ],
+        "accuracy": [
+          "90",
+          "90"
+        ]
+      }
+    },
+    {
+      "id": "C",
+      "values": {
+        "cost": [
+          "60",
+          "60"
+        ],
+        "accuracy": [
+          "55",
+          "55"
+        ]
+      }
+    },
+    {
+      "id": "D",
+      "values": {
+        "cost": [
+          "75",
+          "80"
+        ],
+        "accuracy": [
+          "90",
+          "100"
+        ]
+      }
+    }
+  ],
+  "weights": null
+}
