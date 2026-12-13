@@ -1,0 +1,69 @@
+{
+  "protocol": "sapiens-publisher-model-manifest-v1",
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "configuration_sha256": "9429e7d9152b46b151e35403ecf7779e990b260c1b778624e56317e0868ad03e",
+  "files": {
+    "LICENSE": {
+      "bytes": 11343,
+      "algorithm": "git-blob-sha1",
+      "digest": "6634c8cc3133b3848ec74b9f275acaaa1ea618ab"
+    },
+    "README.md": {
+      "bytes": 8168,
+      "algorithm": "git-blob-sha1",
+      "digest": "b85879f8e465b5b02bd7ea13dd7ffaf22816bf59"
+    },
+    "config.json": {
+      "bytes": 727,
+      "algorithm": "git-blob-sha1",
+      "digest": "6988f134db143052042f2bd6e0c897bc6a605189"
+    },
+    "generation_config.json": {
+      "bytes": 238,
+      "algorithm": "git-blob-sha1",
+      "digest": "432531a002c181a19de338313d2375e9d7494d7e"
+    },
+    "merges.txt": {
+      "bytes": 1671839,
+      "algorithm": "git-blob-sha1",
+      "digest": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+    },
+    "model-00001-of-00003.safetensors": {
+      "bytes": 3957900840,
+      "algorithm": "sha256",
+      "digest": "75311d91bb08cf0b882913da464a1e722a31fb44db35208663487efb7a3d8ed6"
+    },
+    "model-00002-of-00003.safetensors": {
+      "bytes": 3987450520,
+      "algorithm": "sha256",
+      "digest": "0b48adbb1f60e901153d91907ba11ce63bd4b8b584482e730f48808d055dfba1"
+    },
+    "model-00003-of-00003.safetensors": {
+      "bytes": 99630640,
+      "algorithm": "sha256",
+      "digest": "7dd39ccca5e4de123c74c14af44c9bf2eb75df33b4614382af0134528e060d5d"
+    },
+    "model.safetensors.index.json": {
+      "bytes": 32819,
+      "algorithm": "git-blob-sha1",
+      "digest": "4747b0297d3109f14db49886972e3369c9a00b2a"
+    },
+    "tokenizer.json": {
+      "bytes": 11422654,
+      "algorithm": "sha256",
+      "digest": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+    },
+    "tokenizer_config.json": {
+      "bytes": 9377,
+      "algorithm": "git-blob-sha1",
+      "digest": "51c1be0d9192e7f6e6596de71d0f07d58fbc32ac"
+    },
+    "vocab.json": {
+      "bytes": 2776833,
+      "algorithm": "git-blob-sha1",
+      "digest": "4783fe10ac3adce15ac8f358ef5462739852c569"
+    }
+  },
+  "sha256": "a7e64ee82a1b166d22d280ee7f458fed0fee9f7d3802372de2e67b08fdd50874"
+}
