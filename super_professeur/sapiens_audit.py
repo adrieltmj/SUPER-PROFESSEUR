@@ -7,9 +7,9 @@ GATES=(
  ("05","Mathematics","bounded_software_validated","Exact rational operations, equations and descriptive statistics."),
  ("06","Logic","bounded_software_validated","Propositional entailment; not general theorem proving."),
  ("07","Decomposition","open","Live general semantic decomposition not validated."),
- ("08","Planning","open","Live full-plan generation failed; compact proposals require new evaluation."),
- ("09","Multi-model coordination","open","Comparison and fallback implemented; live routing quality not validated."),
- ("10","Evaluation","open","External independent and pedagogical evaluation pending."),
+ ("08","Planning","open","Unassisted sequence plans 2/4 per model; scaffolded Qwen planning 3/3. General planning open."),
+ ("09","Multi-model coordination","open","Both models loaded; three scaffolded tasks solved by primary, no real fallback used."),
+ ("10","Evaluation","open","External-suite runner implemented; independently supplied data and pedagogical validation pending."),
 )
 
 def report():

@@ -20,7 +20,7 @@ def account(c, username="student", password="correct-long-password"):
     return {"Authorization":"Bearer "+response.json()["access_token"]}
 
 def test_health_and_ready(client):
-    assert client.get("/health").json()["version"]=="0.9.0"
+    assert client.get("/health").json()["version"]=="0.10.0"
     assert client.get("/ready").status_code==200
     assert len(client.get("/engines").json())==15
 

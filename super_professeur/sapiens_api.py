@@ -13,6 +13,7 @@ from .hybrid import answer_question
 from .sapiens_context_results import ContextConflict
 from .math_tools import rational
 from .sapiens_symbolic import transform,polynomial_identity,quadratic,linear_proof
+from .sapiens_proofs import proof as logical_proof,consistency
 from starlette.concurrency import run_in_threadpool
 
 class ContextInput(BaseModel):
@@ -35,6 +36,13 @@ class QuadraticInput(BaseModel):
 
 class ProofInput(BaseModel):
     initial: list[str]=Field(min_length=3,max_length=3)
+    steps: list[dict[str,Any]]=Field(min_length=1,max_length=12)
+
+class PremiseInput(BaseModel):
+    premises: list[Any]=Field(max_length=12)
+
+class LogicalProofInput(PremiseInput):
+    conclusion: Any
     steps: list[dict[str,Any]]=Field(min_length=1,max_length=12)
 
 class PlanStep(BaseModel):
@@ -67,6 +75,18 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
             except LookupError:raise HTTPException(404,"Context unavailable")
             result["context_saved"]=True
         return result
+
+    @router.post("/logic/consistency")
+    def check_consistency(data: PremiseInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-logic")
+        try:return consistency(data.premises)
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/logic/proof")
+    def check_proof(data: LogicalProofInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-logic")
+        try:return logical_proof(data.premises,data.conclusion,data.steps)
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/symbolic/polynomial")
     def symbolic(data: PolynomialInput,request: Request,user=Depends(current_user)):

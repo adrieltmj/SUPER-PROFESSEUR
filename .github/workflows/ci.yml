@@ -27,6 +27,7 @@ jobs:
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_benchmark
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_hybrid_benchmark
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_sequence_benchmark
+      - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_external benchmarks/example_external.json --output /tmp/sapiens-external-example.json
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 10

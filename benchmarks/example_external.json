@@ -1,0 +1,31 @@
+{
+  "suite": "example-format-not-independent",
+  "source": "repository-authored examples",
+  "cases": [
+    {
+      "id": "math-1",
+      "kind": "question",
+      "input": "calcule (8+7)*4",
+      "expected": {
+        "status": "solved",
+        "answer": "60"
+      }
+    },
+    {
+      "id": "logic-1",
+      "kind": "logic",
+      "input": {
+        "premises": [
+          [
+            "implies",
+            "P",
+            "Q"
+          ],
+          "Q"
+        ],
+        "conclusion": "P"
+      },
+      "expected": false
+    }
+  ]
+}
