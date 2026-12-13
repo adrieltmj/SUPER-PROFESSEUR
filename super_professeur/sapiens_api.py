@@ -57,6 +57,13 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
     def acceptance(user=Depends(current_user)):
         return acceptance_report()
 
+    @router.post("/guarded-plan")
+    async def guarded_plan(data: ContextInput,request: Request,user=Depends(current_user)):
+        if provider is None:raise HTTPException(503,"Local model disabled")
+        await run_in_threadpool(limit,request,"sapiens-guarded-plan")
+        try:return await provider.guarded_plan(data.topic)
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
+
     @router.post("/compact-plan")
     async def compact_plan(data: ContextInput,request: Request,user=Depends(current_user)):
         if provider is None:raise HTTPException(503,"Local model disabled")
