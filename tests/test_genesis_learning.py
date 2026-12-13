@@ -99,3 +99,34 @@ def test_api(tmp_path):
         assert r.status_code==200 and r.json()["feedback"]["correct"]
         assert c.post(path+"/"+ident+"/attempt",headers=h,json=response).status_code==422
         assert c.get(path+"/"+ident,headers=h).json()["stages_completed"]==1
+
+def test_resume_only_current_question_and_owner(setup):
+    p,_,clock,a,b=setup
+    ident=p.issue(a)["id"]
+    assert p.active(b)["sessions"]==[]
+    assert p.active(a)["sessions"][0]["id"]==ident
+    first=p.progress(a,ident)
+    assert first["next_stage"]==1 and first["next_question"]["stage"]=="induction"
+    assert "answers" not in first and "correction" not in first
+    p.submit(a,ident,1,{"a":"2","b":"1","prediction":"11"})
+    next_stage=p.progress(a,ident)
+    assert next_stage["next_stage"]==2 and next_stage["next_question"]["stage"]=="refutation"
+    assert p.active(a)["sessions"][0]["stages_completed"]==1
+    clock[0]+=3600
+    assert p.active(a)["sessions"]==[]
+    assert p.progress(a,ident)["next_question"] is None
+
+def test_resume_api_authenticated(tmp_path):
+    with TestClient(create_app(Settings(database=str(tmp_path/"resume.sqlite3")))) as c:
+        path="/v1/science/research-practice"
+        assert c.get(path).status_code==401
+        auth={"username":"resume_test","password":"long-test-password"}
+        assert c.post("/auth/register",json=auth).status_code==201
+        h={"Authorization":"Bearer "+c.post("/auth/login",json=auth).json()["access_token"]}
+        ident=c.post(path,headers=h,json={}).json()["id"]
+        assert c.get(path,headers=h).json()["sessions"][0]["id"]==ident
+        r=c.get(path+"/"+ident,headers=h).json()
+        assert r["next_question"]["stage"]=="induction"
+        assert "answers" not in r
+        html=c.get("/academy").text
+        assert 'id="research-attempt"' in html and 'id="research-resume"' in html

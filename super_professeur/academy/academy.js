@@ -5,7 +5,7 @@
   let token = null, username = null, activeLesson = null, hintIndex = 0, hintCount = 0, lessonRequest = 0, loggingOut = false;
   const notice = message => { $("notice").textContent = message || ""; $("notice").hidden = !message; };
   function element(tag, text, cls) { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; }
-  function clearSession() { token=null; username=null; lessonRequest++; activeLesson=null; $("lesson-detail").hidden=true; $("answer").value=""; $("lesson-feedback").replaceChildren(); for(const id of ["topic","query","research-topic","reason-question","username","password"])$(id).value=""; $("domain").value=""; resetDialogue(); resetMap(); resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
+  function clearSession() { token=null; username=null; lessonRequest++; activeLesson=null; $("lesson-detail").hidden=true; $("answer").value=""; $("lesson-feedback").replaceChildren(); for(const id of ["topic","query","research-topic","reason-question","username","password"])$(id).value=""; $("domain").value=""; resetDialogue(); resetMap(); resetLab(); resetResearchPractice(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
   async function api(path,{method="GET",body,auth=false}={}) {
     if(auth && !token) throw new Error("Connectez-vous pour accéder à cet espace.");
     if(loggingOut && path!=="/auth/logout" && !(method==="DELETE" && path.startsWith("/v1/sapiens/contexts/")))throw new Error("Déconnexion en cours.");
@@ -333,6 +333,135 @@
       $("dialogue-status").textContent="Échange terminé.";
     }catch(err){if(epoch===dialogueEpoch){appendTurn("professor","Service indisponible",err.message);$("dialogue-status").textContent="La demande n'a pas abouti."}}
     finally{if(epoch===dialogueEpoch){dialoguePending=false;busy($("dialogue-form"),false);$("dialogue-reuse").disabled=!lastQuestion;$("dialogue-reset").disabled=false;}}
+  });
+
+  // GENESIS research practice. Server remains authoritative for stage and grading.
+  const practicePath="/v1/science/research-practice";
+  const stageNames={induction:"Retrouver une formule",refutation:"Réfuter une affirmation",transfer:"Transférer la méthode"};
+  const fieldNames={a:"Coefficient a",b:"Coefficient b",prediction:"Valeur prédite",x:"Contre-exemple x",value:"Valeur de x² − k",compatible:"Mesure compatible avec la tolérance ?"};
+  const checkNames={...fieldNames,inside_domain:"Dans le domaine",substitution_correct:"Substitution correcte",refutes_claim:"Réfutation correcte",example_x:"Exemple de contre-exemple"};
+  let researchEpoch=0,researchId=null,researchStage=null,researchPending=false,researchNext=null;
+  function researchButtons(){
+    $("research-start").disabled=researchPending;
+    $("research-resume").disabled=researchPending;
+    $("research-next").disabled=researchPending;
+    busy($("research-attempt"),researchPending);
+    $("research-sessions").querySelectorAll("button").forEach(b=>b.disabled=researchPending);
+  }
+  function resetResearchPractice(){
+    researchEpoch++;researchId=null;researchStage=null;researchPending=false;researchNext=null;
+    $("research-task").hidden=true;$("research-attempt").hidden=true;$("research-next").hidden=true;
+    for(const id of ["research-sessions","research-fields","research-feedback","research-observations","research-evidence"])$(id).replaceChildren();
+    $("research-question").textContent="";$("research-stage").textContent="";$("research-practice-status").textContent="";
+    researchButtons();
+  }
+  function researchEvidence(rows){
+    const target=$("research-evidence");target.replaceChildren();
+    if(!rows?.length)return;
+    target.append(element("h3","Résultats de pratique"));
+    const list=element("ul");
+    for(const row of rows)list.append(element("li",(stageNames[row.stage]||row.stage)+" : "+(row.correct?"réussie":"à retravailler")));
+    target.append(list,element("p",rows.filter(r=>r.correct).length+" / 3 étapes réussies. Ceci ne prouve ni la maîtrise ni le travail sans assistance."));
+  }
+  function researchQuestion(question,stage){
+    if(!question||!Object.hasOwn(stageNames,question.stage)||!Number.isInteger(stage)||stage<1||stage>3)throw new Error("Étape indisponible.");
+    researchStage=stage;researchNext=null;
+    $("research-task").hidden=false;$("research-attempt").hidden=false;$("research-next").hidden=true;
+    $("research-stage").textContent="Étape "+stage+" / 3 · "+stageNames[question.stage];
+    $("research-question").textContent=question.question;
+    $("research-feedback").replaceChildren();
+    const observations=$("research-observations");observations.replaceChildren();
+    if(Array.isArray(question.observations)){
+      const table=element("table",undefined,"research-table");
+      const head=element("thead"),hr=element("tr");
+      for(const title of ["x","y"]){const th=element("th",title);th.scope="col";hr.append(th);}
+      head.append(hr);table.append(head);
+      const body=element("tbody");
+      for(const row of question.observations){const tr=element("tr");tr.append(element("td",row.x),element("td",row.y));body.append(tr);}
+      table.append(body);observations.append(table);
+    }
+    if(question.k!==undefined)observations.append(element("p","k = "+question.k+" · Domaine : ["+question.domain.join(" ; ")+"]"));
+    if(question.prediction_x!==undefined)observations.append(element("p","Prédire pour x = "+question.prediction_x));
+    if(question.measurement!==undefined)observations.append(element("p","Mesure proposée : "+question.measurement+" · Tolérance absolue : "+question.absolute_tolerance));
+    const fields=$("research-fields");fields.replaceChildren();
+    for(const key of question.fields){
+      if(!Object.hasOwn(fieldNames,key))throw new Error("Champ inattendu.");
+      const id="research-field-"+key,label=element("label",fieldNames[key]);label.htmlFor=id;
+      const input=element(key==="compatible"?"select":"input");input.id=id;input.name=key;input.required=true;
+      if(key==="compatible"){for(const [value,caption] of [["","Choisir"],["true","Oui"],["false","Non"]]){const opt=element("option",caption);opt.value=value;input.append(opt);}}
+      else{input.type="text";input.maxLength=64;input.autocomplete="off";}
+      fields.append(label,input);
+    }
+    $("research-stage").focus({preventScroll:true});
+  }
+  function researchProgress(data){
+    researchId=data.id;researchNext=null;
+    $("research-task").hidden=false;$("research-next").hidden=true;
+    $("research-feedback").replaceChildren();$("research-fields").replaceChildren();$("research-observations").replaceChildren();$("research-question").textContent="";
+    researchEvidence(data.practice_evidence);
+    if(data.completed||data.expired){
+      researchStage=null;$("research-attempt").hidden=true;
+      $("research-stage").textContent=data.completed?"Parcours terminé":"Exercice expiré";
+      $("research-practice-status").textContent=data.completed?"Résultats enregistrés.":"Délai écoulé. Vous pouvez commencer un autre exercice.";
+    }else{researchQuestion(data.next_question,data.next_stage);$("research-practice-status").textContent="Étape enregistrée retrouvée.";}
+  }
+  async function researchAction(callback){
+    if(researchPending||!requireSession())return;
+    const epoch=++researchEpoch;researchPending=true;researchButtons();
+    try{await callback(epoch);}catch(err){if(epoch===researchEpoch)$("research-practice-status").textContent=err.message+" Utilisez Reprendre / actualiser si une demande a pu être enregistrée.";}
+    finally{if(epoch===researchEpoch){researchPending=false;researchButtons();}}
+  }
+  $("research-start").addEventListener("click",()=>researchAction(async epoch=>{
+    const data=await api(practicePath,{method:"POST",body:{},auth:true});
+    if(epoch!==researchEpoch)return;
+    researchId=data.id;$("research-sessions").replaceChildren();researchEvidence([]);
+    researchQuestion(data.question,data.stage_number);
+    $("research-practice-status").textContent="Exercice démarré · valable une heure.";
+  }));
+  $("research-resume").addEventListener("click",()=>researchAction(async epoch=>{
+    if(researchId){
+      const data=await api(practicePath+"/"+encodeURIComponent(researchId),{auth:true});
+      if(epoch===researchEpoch)researchProgress(data);
+      return;
+    }
+    const data=await api(practicePath,{auth:true});
+    if(epoch!==researchEpoch)return;
+    const target=$("research-sessions");target.replaceChildren();
+    if(!data.sessions.length){$("research-practice-status").textContent="Aucun exercice actif. Commencez un nouveau parcours.";return;}
+    for(const [i,session] of data.sessions.entries()){
+      const button=element("button","Reprendre l’exercice "+(i+1)+" · "+session.stages_completed+"/3 étapes","outline");button.type="button";
+      button.addEventListener("click",()=>researchAction(async current=>{
+        const progress=await api(practicePath+"/"+encodeURIComponent(session.id),{auth:true});
+        if(current!==researchEpoch)return;
+        target.replaceChildren();researchProgress(progress);
+      }));target.append(button);
+    }
+    $("research-practice-status").textContent="Choisissez un exercice actif.";
+  }));
+  $("research-attempt").addEventListener("submit",e=>{
+    e.preventDefault();
+    researchAction(async epoch=>{
+      if(!researchId||!researchStage)return;
+      const response={};
+      for(const input of $("research-fields").querySelectorAll("input,select"))response[input.name]=input.name==="compatible"?input.value==="true":input.value.trim();
+      const result=await api(practicePath+"/"+encodeURIComponent(researchId)+"/attempt",{method:"POST",auth:true,body:{stage:researchStage,response}});
+      if(epoch!==researchEpoch)return;
+      $("research-attempt").hidden=true;$("research-fields").replaceChildren();researchStage=null;
+      const target=$("research-feedback");target.replaceChildren();
+      target.append(element("h3",result.feedback.correct?"Démarche réussie":"Démarche à retravailler"));
+      for(const [key,ok] of Object.entries(result.feedback.checks))target.append(element("p",(checkNames[key]||key)+" : "+(ok?"correct":"à corriger")));
+      target.append(element("h3","Méthode de correction"),element("p",result.feedback.correction.method));
+      for(const [key,value] of Object.entries(result.feedback.correction))if(key!=="method")target.append(element("p",(checkNames[key]||key)+" : "+(typeof value==="boolean"?(value?"Oui":"Non"):value)));
+      researchEvidence(result.practice_evidence);
+      researchNext=result.completed?null:{question:result.next_question,stage:result.next_stage};
+      $("research-next").hidden=!researchNext;
+      $("research-practice-status").textContent=result.completed?"Parcours terminé. Résultats enregistrés.":"Correction disponible. Passez à l’étape suivante quand vous êtes prêt.";
+    });
+  });
+  $("research-next").addEventListener("click",()=>{
+    if(researchPending||!researchNext||!requireSession())return;
+    const next=researchNext;researchQuestion(next.question,next.stage);
+    $("research-practice-status").textContent="Nouvelle étape. Formulez votre propre réponse.";
   });
   resetDialogue();
   navigate(Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"home",false);

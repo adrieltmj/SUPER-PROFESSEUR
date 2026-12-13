@@ -126,7 +126,23 @@ class ResearchPractice:
 
     def progress(self,user_id,ident):
         with self.store.connect() as db:
-            row,_,results=self._load(db,user_id,ident)
-        return {"id":ident,"completed":row["stage"]==3,"expired":row["expires_at"]<=int(self.clock()),
+            row,task,results=self._load(db,user_id,ident)
+        expired=row["expires_at"]<=int(self.clock())
+        active=not expired and row["stage"]<3
+        return {"id":ident,"completed":row["stage"]==3,"expired":expired,
+                "next_stage":row["stage"]+1 if active else None,
+                "next_question":task["questions"][row["stage"]] if active else None,
                 "practice_evidence":results,"stages_completed":row["stage"],"mastery_verified":False,
                 "unaided_work_verified":False,"retention_verified":False}
+
+    def active(self,user_id):
+        now=int(self.clock())
+        with self.store.connect() as db:
+            db.execute("BEGIN")
+            rows=db.execute("SELECT id FROM genesis_practice WHERE user_id=? AND stage<3 AND expires_at>? ORDER BY created_at DESC,id LIMIT ?",(user_id,now,MAX_ACTIVE)).fetchall()
+            sessions=[]
+            for r in rows:
+                row,_,_=self._load(db,user_id,r["id"])
+                sessions.append({"id":row["id"],"stages_completed":row["stage"],
+                                 "expires_in":max(0,row["expires_at"]-now)})
+        return {"sessions":sessions,"mastery_verified":False}

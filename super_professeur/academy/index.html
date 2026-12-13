@@ -88,6 +88,27 @@
   </section>
   <section data-view="research" hidden>
     <div class="page-intro"><p class="eyebrow">MÉTHODE ET EXPÉRIMENTATION</p><h1>Atelier de recherche</h1><p>Construisez un plan de recherche reproductible à partir d'une question. Un plan ne constitue pas une découverte validée.</p></div>
+    <article class="panel research-practice">
+      <p class="eyebrow">GENESIS · AUTONOMIE INTELLECTUELLE</p>
+      <h2>Parcours de méthode scientifique</h2>
+      <p>Trois étapes : retrouver une formule, réfuter une affirmation, transférer la méthode. Une tentative valide par étape ; la correction apparaît après votre réponse. Exercices synthétiques, pas une mesure certifiée de maîtrise.</p>
+      <div class="actions"><button type="button" id="research-start" class="primary">Nouvel exercice</button><button type="button" id="research-resume" class="outline">Reprendre / actualiser</button></div>
+      <div id="research-sessions"></div>
+      <p id="research-practice-status" role="status" aria-live="polite"></p>
+      <article id="research-task" hidden>
+        <h3 id="research-stage" tabindex="-1"></h3>
+        <p id="research-question"></p>
+        <div id="research-observations"></div>
+        <form id="research-attempt" hidden>
+          <p>Donnez vos réponses sous forme de nombres ou fractions (ex. 3/4).</p>
+          <div id="research-fields"></div>
+          <button type="submit" class="primary">Vérifier ma démarche</button>
+        </form>
+        <div id="research-feedback" aria-live="polite"></div>
+        <button id="research-next" class="outline" type="button" hidden>Étape suivante →</button>
+        <div id="research-evidence" aria-live="polite"></div>
+      </article>
+    </article>
     <form id="research-form" class="panel"><label for="research-topic">Question de recherche</label><textarea id="research-topic" minlength="2" maxlength="300" rows="3" required placeholder="Quelle hypothèse voulez-vous examiner ?"></textarea><button class="primary" type="submit">Élaborer un plan</button></form><div id="research-result" class="result" aria-live="polite"></div>
   </section>
   <section data-view="lab" hidden>

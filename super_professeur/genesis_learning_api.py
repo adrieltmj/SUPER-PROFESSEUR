@@ -16,6 +16,10 @@ def build_research_router(practice,current_user,limit):
         try:return practice.issue(user["id"])
         except ResearchPracticeError as exc:raise HTTPException(422,str(exc))
 
+    @router.get("")
+    def active(user=Depends(current_user)):
+        return practice.active(user["id"])
+
     @router.post("/{ident}/attempt")
     def attempt(ident:str,data:ResearchAttempt,request:Request,user=Depends(current_user)):
         limit(request,"research-practice-attempt")
