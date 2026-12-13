@@ -1,0 +1,7 @@
+# Knowledge Intelligence V — structured consistency
+
+IV passed run 49104676609: 573 passed, one skipped, one warning, all four jobs successful, browser smoke on desktop/tablet/mobile.
+
+V adds exact rational interval comparison with seven physical/ratio unit representations plus minutes (eight total), explicit subject, quantity and context identifiers, and four comparison outcomes. Identical normalized intervals are equivalent; overlapping intervals are compatible; disjoint intervals with identical identifiers and compatible units are structured conflicts. Different contexts or dimensions are not comparable. Closed intervals encode supplied bounds, not statistical confidence intervals inferred by the software.
+
+Six manually encoded numerical examples from the local editorial corpus are linked to five source documents, with the same revision and content-digest guard used by the bridges module. This guard compares against the bundled seed documents for the checked-out version; it does not independently certify their accuracy. An altered or rejected live revision makes its example unavailable. The module never treats a matching claim as scientific proof. No general natural-language contradiction detector, semantic entailment or clinical validation is claimed. No production API integration, no new neural training, no automatic promotion and no change to SAPIENS gates. Tests cover equivalent units, interval boundaries, incompatible contexts, invalid input and example-level provenance.
