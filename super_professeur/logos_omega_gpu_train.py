@@ -16,7 +16,8 @@ from .logos_omega_pretrained_pilot import partitions,prompt,append_record
 from .logos_omega_gpu_compare import compare
 from .logos_omega_neural import parameter_digest
 from .sapiens_training import encode
-from .logos_omega_gpu_balanced import balanced_selection,recipe_config,RECIPE
+from .logos_omega_gpu_balanced import select_recipe,recipe_config,RECIPE,RECIPE_V3
+from .logos_omega_gpu_anchored import supervised_kl
 
 def authorize(review,report_sha,approved_sha,confirm,admit_failed_gate):
     if confirm is not True or approved_sha!=report_sha:
@@ -50,10 +51,11 @@ def save_adapter(model,root,step):
     finally:os.close(fd)
     return path,files
 
-def train_steps(model,tokenizer,rows,root,progress,*,device,learning_rate=.0001):
+def train_steps(model,tokenizer,rows,root,progress,*,device,learning_rate=.0001,kl_weight=0.0):
     """Shared exact training loop for real GPU pilot and tiny CPU regression test."""
     import torch
     if learning_rate not in (1e-4,2e-5):raise ValueError("Unapproved learning rate")
+    if kl_weight not in (0.0,1.0):raise ValueError("Unapproved KL weight")
     params={n:p for n,p in model.named_parameters() if p.requires_grad}
     if not params or any("lora_" not in n for n in params):
         raise RuntimeError("Unexpected trainable weights")
@@ -68,13 +70,23 @@ def train_steps(model,tokenizer,rows,root,progress,*,device,learning_rate=.0001)
         inputs=torch.tensor([ids],device=device)
         targets=torch.tensor([labels],device=device)
         optimizer.zero_grad(set_to_none=True)
-        loss=model(input_ids=inputs,attention_mask=torch.ones_like(inputs),labels=targets,use_cache=False).loss
+        kwargs={"input_ids":inputs,"attention_mask":torch.ones_like(inputs),"use_cache":False}
+        teacher_logits=None
+        if kl_weight:
+            model.eval()
+            with model.disable_adapter(),torch.no_grad():
+                teacher_logits=model(**kwargs).logits.detach()
+            model.train()
+        student=model(**kwargs,labels=targets)
+        ce=student.loss
+        kl=supervised_kl(student.logits,teacher_logits,targets) if kl_weight else ce.new_zeros(())
+        loss=ce+kl_weight*kl
         if not torch.isfinite(loss):raise RuntimeError("Nonfinite loss")
         loss.backward()
         torch.nn.utils.clip_grad_norm_(list(params.values()),1.0,error_if_nonfinite=True)
         optimizer.step()
         losses.append(float(loss.detach()))
-        append_record(progress,{"stage":"training","step":step,"total":len(rows),"loss":losses[-1],
+        append_record(progress,{"stage":"training","step":step,"total":len(rows),"loss":losses[-1],"cross_entropy":float(ce.detach()),"teacher_kl":float(kl.detach()),
                                 "gpu_peak_bytes":torch.cuda.max_memory_allocated() if device=="cuda:0" else None})
         if step==1 or step%12==0 or step==len(rows):
             path,files=save_adapter(model,root,step)
@@ -87,7 +99,7 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
     report=json.loads(rep);proposal=prepare(records,report)
     authorize(proposal["review"],psha,approved_sha,confirm_training,admit_failed_gate)
     config=recipe_config(recipe)
-    selection=balanced_selection() if recipe==RECIPE else proposal["selection"]
+    selection=select_recipe(recipe,proposal["selection"])
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
     progress=root/"progress.jsonl"
     start=time.monotonic()
@@ -120,7 +132,7 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
         raise RuntimeError("Unexpected trainable weights")
     base_before=parameter_digest(frozen)
     adapter_before=parameter_digest(get_peft_model_state_dict(model))
-    losses,path,files=train_steps(model,tokenizer,selection["rows"],root,progress,device="cuda:0",learning_rate=config["learning_rate"])
+    losses,path,files=train_steps(model,tokenizer,selection["rows"],root,progress,device="cuda:0",learning_rate=config["learning_rate"],kl_weight=config.get("kl_weight",0.0))
     model.eval()
     base_after=parameter_digest(frozen)
     adapter_after=parameter_digest(get_peft_model_state_dict(model))
@@ -167,7 +179,7 @@ def main():
     p.add_argument("--approved-report-sha256",required=True)
     p.add_argument("--confirm-training",action="store_true")
     p.add_argument("--admit-failed-gate",action="store_true")
-    p.add_argument("--recipe",choices=("original-v1",RECIPE),default="original-v1")
+    p.add_argument("--recipe",choices=("original-v1",RECIPE,RECIPE_V3),default="original-v1")
     a=p.parse_args()
     print(json.dumps(run(a.predictions,a.report,a.output,approved_sha=a.approved_report_sha256,
                          confirm_training=a.confirm_training,admit_failed_gate=a.admit_failed_gate,recipe=a.recipe),indent=2))
