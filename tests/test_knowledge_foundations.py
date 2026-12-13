@@ -16,11 +16,11 @@ def corpus(tmp_path):
 
 def test_expanded_catalog(corpus):
     docs=corpus.latest()
-    assert len(ROWS)==32 and len(docs)==206
-    assert len({d.id for d in docs})==206
+    assert len(ROWS)==32 and len(docs)==250
+    assert len({d.id for d in docs})==250
     assert len({d.domain for d in docs})==27
     assert all(d.source.startswith("https://") and len(d.digest)==64 for d in docs)
-    assert len(LINKS)==207
+    assert len(LINKS)==251
     ids={d.id for d in docs}
     assert all(a in ids and b in ids for a,b,_ in LINKS)
 
@@ -45,7 +45,7 @@ def test_migration_preserves_editorial_rejection(corpus):
     doc=next(d for d in SEEDS if d.id=="math-logarithm")
     corpus.add([replace(doc,revision=2,status="rejected")])
     corpus.initialize()
-    assert len(corpus.latest())==206
+    assert len(corpus.latest())==250
     assert not any(d.id==doc.id for d in corpus.search("logarithme"))
     assert next(d for d in corpus.latest() if d.id==doc.id).revision==2
 
@@ -87,15 +87,16 @@ def test_multidisciplinary_retrieval(corpus,query,domain,expected):
 
 def test_map_pagination(corpus):
     from super_professeur.academy_knowledge import concept_map
-    first=concept_map(corpus,limit=40)
-    second=concept_map(corpus,offset=first["next_offset"],limit=40)
-    third=concept_map(corpus,offset=second["next_offset"],limit=40)
-    fourth=concept_map(corpus,offset=third["next_offset"],limit=40)
-    fifth=concept_map(corpus,offset=fourth["next_offset"],limit=40)
-    sixth=concept_map(corpus,offset=fifth["next_offset"],limit=40)
-    assert [len(x["nodes"]) for x in (first,second,third,fourth,fifth,sixth)]==[40,40,40,40,40,6]
-    assert sixth["next_offset"] is None
-    assert len({n["id"] for page in (first,second,third,fourth,fifth,sixth) for n in page["nodes"]})==206
+    pages=[]
+    offset=0
+    while offset is not None:
+        page=concept_map(corpus,offset=offset,limit=40)
+        pages.append(page)
+        offset=page["next_offset"]
+        assert len(pages)<=7
+    assert [len(p["nodes"]) for p in pages]==[40,40,40,40,40,40,10]
+    assert len({n["id"] for page in pages for n in page["nodes"]})==250
+
 
 
 @pytest.mark.parametrize("query,domain,expected",[
@@ -137,6 +138,26 @@ def test_modern_retrieval(corpus,query,domain,expected):
     ("problème Gettier connaissance", "philosophie", "phil-gettier"),
 ])
 def test_interdisciplinary_retrieval(corpus,query,domain,expected):
+    assert corpus.search(query,domain)[0].id==expected
+    result=teach(corpus,query,domain)
+    assert result["references"][0]["id"]==expected
+    assert result["mastery"]=="not_yet_verified"
+
+
+@pytest.mark.parametrize("query,domain,expected",[
+    ("série géométrique convergente", "mathématiques", "math-geometric-series"),
+    ("poussée Archimède", "physique", "physics-buoyancy"),
+    ("régularisation paramètres", "intelligence artificielle", "ai-regularization"),
+    ("théorème Bayes", "statistiques", "stats-bayes"),
+    ("critère réfutation hypothèse", "recherche", "research-falsifiability"),
+    ("catalyse enzymatique", "biologie", "bio-enzymes"),
+    ("produit solubilité", "chimie", "chem-solubility"),
+    ("ondes sismiques P S", "sciences de la Terre", "earth-seismic-waves"),
+    ("tri topologique graphe orienté", "algorithmique", "algo-topological"),
+    ("modus tollens", "logique", "logic-modus-tollens"),
+    ("pragmatique contexte communicatif", "linguistique", "ling-pragmatics"),
+])
+def test_completion_retrieval(corpus,query,domain,expected):
     assert corpus.search(query,domain)[0].id==expected
     result=teach(corpus,query,domain)
     assert result["references"][0]["id"]==expected

@@ -1,0 +1,48 @@
+# Advanced Knowledge VI
+
+44 fiches originales en français, quatre pour chacun des onze domaines déjà présents. Ce lot porte le catalogue à 250 notions. Les liens proposés sont des références de départ, parfois générales ; leur pertinence et leur disponibilité doivent être vérifiées avant certification scientifique. Résumés assistés par IA sans revue indépendante. Aucun entraînement neuronal, aucune modification de main.
+
+- math-geometric-series — Série géométrique convergente : https://openstax.org/books/calculus-volume-2/pages/5-2-infinite-series
+- math-taylor — Polynôme de Taylor : https://openstax.org/books/calculus-volume-2/pages/6-3-taylor-and-maclaurin-series
+- math-integration-parts — Intégration par parties : https://openstax.org/books/calculus-volume-2/pages/3-1-integration-by-parts
+- math-separable — Équation différentielle à variables séparables : https://openstax.org/books/calculus-volume-2/pages/4-3-separable-equations
+- physics-oscillation — Oscillateur harmonique idéal : https://openstax.org/books/university-physics-volume-1/pages/15-1-simple-harmonic-motion
+- physics-damping — Amortissement d'une oscillation : https://openstax.org/books/university-physics-volume-1/pages/15-5-damped-oscillations
+- physics-buoyancy — Poussée d'Archimède : https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy
+- physics-continuity — Conservation du débit volumique : https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics
+- ai-regularization — Régularisation des paramètres : https://developers.google.com/machine-learning/crash-course/overfitting/regularization
+- ai-precision-recall — Précision et rappel en classification : https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall
+- ai-attention — Attention et pondération contextuelle : https://developers.google.com/machine-learning/crash-course/llm
+- ai-tokenization — Tokenisation du texte : https://developers.google.com/machine-learning/crash-course/llm
+- stats-bayes — Théorème de Bayes : https://openstax.org/books/introductory-statistics-2e/pages/3-key-equations
+- stats-binomial — Distribution binomiale : https://openstax.org/books/introductory-statistics-2e/pages/4-3-binomial-distribution
+- stats-normal — Distribution normale : https://openstax.org/books/introductory-statistics-2e/pages/6-1-the-standard-normal-distribution
+- stats-clt — Théorème central limite : https://openstax.org/books/introductory-statistics-2e/pages/7-introduction
+- research-operational — Définition opérationnelle d'une variable : https://www.nationalacademies.org/read/25303/chapter/1
+- research-sensitivity — Analyse de sensibilité d'un modèle : https://www.nationalacademies.org/read/25303/chapter/1
+- research-triangulation — Convergence de méthodes indépendantes : https://www.nationalacademies.org/read/25303/chapter/1
+- research-falsifiability — Critère de réfutation d'une hypothèse : https://www.nationalacademies.org/read/25303/chapter/1
+- bio-mitosis — Mitose et séparation chromosomique : https://openstax.org/books/biology-2e/pages/10-2-the-cell-cycle
+- bio-osmosis — Osmose à travers une membrane : https://openstax.org/books/biology-2e/pages/5-2-passive-transport
+- bio-enzymes — Catalyse enzymatique : https://openstax.org/books/biology-2e/pages/6-5-enzymes
+- bio-translation — Traduction du code génétique : https://openstax.org/books/biology-2e/pages/15-5-ribosomes-and-protein-synthesis
+- chem-ideal-gas — Équation des gaz parfaits : https://openstax.org/books/chemistry-2e/pages/9-2-relating-pressure-volume-amount-and-temperature-the-ideal-gas-law
+- chem-lechatelier — Principe de Le Châtelier : https://openstax.org/books/chemistry-2e/pages/13-3-shifting-equilibria-le-chateliers-principle
+- chem-catalyst — Catalyse chimique et équilibre : https://openstax.org/books/chemistry-2e/pages/12-7-catalysis
+- chem-solubility — Produit de solubilité : https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution
+- earth-seismic-waves — Ondes sismiques P et S : https://www.usgs.gov/programs/earthquake-hazards
+- earth-weathering — Altération des roches : https://www.usgs.gov/science/science-explorer
+- earth-groundwater-flow — Écoulement des eaux souterraines : https://www.usgs.gov/water-science-school/science/aquifers-and-groundwater
+- earth-infiltration — Infiltration et ruissellement : https://www.usgs.gov/special-topics/water-science-school/water-cycle
+- algo-dfs — Parcours en profondeur DFS : https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/
+- algo-topological — Tri topologique d'un graphe orienté : https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/
+- algo-dynamic — Programmation dynamique : https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/
+- algo-hash — Table de hachage et collisions : https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/pages/lecture-notes/
+- logic-modus-ponens — Modus ponens : https://openstax.org/books/introduction-philosophy/pages/5-4-types-of-inferences
+- logic-modus-tollens — Modus tollens : https://openstax.org/books/introduction-philosophy/pages/5-4-types-of-inferences
+- logic-quantifiers — Quantificateurs universel et existentiel : https://openstax.org/books/introduction-philosophy/pages/5-3-arguments
+- logic-counterexample — Contre-exemple et proposition universelle : https://openstax.org/books/introduction-philosophy/pages/5-3-arguments
+- ling-allophone — Allophonie et variantes phonétiques : https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/
+- ling-inflection — Flexion grammaticale : https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/
+- ling-pragmatics — Pragmatique et contexte communicatif : https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/
+- ling-language-change — Changement linguistique : https://ecampusontario.pressbooks.pub/essentialsoflinguistics2/

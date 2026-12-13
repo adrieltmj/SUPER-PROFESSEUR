@@ -24,7 +24,7 @@ const fs=require("node:fs");
     await nav("dialogue");await page.locator("#dialogue-question").fill("équations");await page.locator('#dialogue-form button[type="submit"]').click();
     await visible("#dialogue-status:text-is(\"Échange terminé.\")");
     assert.match(await page.locator("#dialogue-thread").innerText(),/Référence éditoriale/);
-    await nav("library");await page.locator("[data-concept]").first().waitFor();await page.locator("#map-next").click();await page.locator("#map-summary").getByText(/41–80 sur 206/).waitFor({state:"visible",timeout:8000});await page.locator("#map-prev").click();await page.locator("#map-summary").getByText(/1–40 sur 206/).waitFor({state:"visible",timeout:8000});await page.locator("[data-concept]").first().click();await visible("#map-detail .reference");await overflow();
+    await nav("library");await page.locator("[data-concept]").first().waitFor();await page.locator("#map-next").click();await page.locator("#map-summary").getByText(/41–80 sur 250/).waitFor({state:"visible",timeout:8000});await page.locator("#map-prev").click();await page.locator("#map-summary").getByText(/1–40 sur 250/).waitFor({state:"visible",timeout:8000});await page.locator("[data-concept]").first().click();await visible("#map-detail .reference");await overflow();
     await nav("lab");await page.locator("#protocol option").first().waitFor({state:"attached"});await page.locator("#protocol").selectOption("kinetic-energy-v1");await visible("#lab-chart svg");
     await page.locator("#lab-mass").fill("2");await page.locator("#lab-velocity").fill("3");await page.locator('#lab-form button[type="submit"]').click();await visible("#lab-result .metric");
     assert.equal(await page.locator("#lab-result .metric strong").first().innerText(),"9");

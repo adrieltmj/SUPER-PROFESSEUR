@@ -101,11 +101,13 @@ def test_academy_knowledge_map_contract(tmp_path):
         headers = {"Authorization":"Bearer " + client.post("/auth/login",json=account).json()["access_token"]}
         Knowledge(app.state.store).add([Document("hidden-hypothesis","Unverified idea","physique","Hypothesis","https://example.org","hypothesis")])
         result = client.get("/v1/knowledge/map",headers=headers).json()
-        assert result["total"] == 206
+        assert result["total"] == 250
         assert len(result["nodes"]) == 120 and result["next_offset"] == 120
         tail = client.get("/v1/knowledge/map?offset=120",headers=headers).json()
-        assert len(tail["nodes"]) == 86 and tail["next_offset"] is None
-        assert len({n["id"] for page in (result,tail) for n in page["nodes"]}) == 206
+        assert len(tail["nodes"]) == 120 and tail["next_offset"] == 240
+        last = client.get("/v1/knowledge/map?offset=240",headers=headers).json()
+        assert len(last["nodes"]) == 10 and last["next_offset"] is None
+        assert len({n["id"] for page in (result,tail,last) for n in page["nodes"]}) == 250
         assert all(n["id"] != "hidden-hypothesis" for n in tail["nodes"])
         assert not result["independently_validated"]
         ids = {node["id"] for node in result["nodes"]}
@@ -121,7 +123,7 @@ def test_academy_knowledge_map_contract(tmp_path):
         assert client.get("/v1/knowledge/map?limit=121",headers=headers).status_code == 422
         assert client.get("/v1/knowledge/map?offset=-1",headers=headers).status_code == 422
         filtered = client.get("/v1/knowledge/map?domain=physique",headers=headers).json()
-        assert len(filtered["nodes"]) == 14
+        assert len(filtered["nodes"]) == 18
         assert all(n["domain"] == "physique" for n in filtered["nodes"])
         concept = client.get("/v1/knowledge/concepts/physics-force",headers=headers).json()
         assert concept["document"]["sha256"]
