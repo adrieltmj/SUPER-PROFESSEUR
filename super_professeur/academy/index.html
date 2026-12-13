@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SUPER PROFESSEUR — Académie des connaissances</title>
+<link rel="stylesheet" href="/academy/assets/academy.css">
+<script defer src="/academy/assets/academy.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="shell">
+<aside class="sidebar">
+  <div class="brand"><span class="mark" aria-hidden="true">Σ</span><div><strong>SUPER<br>PROFESSEUR</strong><small>ACADÉMIE DES SAVOIRS</small></div></div>
+  <p class="section-label">ESPACE DE TRAVAIL</p>
+  <nav aria-label="Navigation principale">
+    <button type="button" data-page="home" aria-current="page"><span aria-hidden="true">◫</span> Vue d'ensemble</button>
+    <button type="button" data-page="tutor"><span aria-hidden="true">◇</span> Professeur</button>
+    <button type="button" data-page="library"><span aria-hidden="true">▤</span> Bibliothèque</button>
+    <button type="button" data-page="lessons"><span aria-hidden="true">▱</span> Apprentissage</button>
+    <button type="button" data-page="research"><span aria-hidden="true">⌕</span> Recherche</button>
+    <button type="button" data-page="progress"><span aria-hidden="true">↗</span> Mon parcours</button>
+  </nav>
+  <div class="side-note"><span class="eyebrow">NOTRE PRINCIPE</span><p>Le savoir n'est pas une réponse.<br>C'est une capacité à comprendre.</p></div>
+  <a class="api" href="/docs">Documentation API ↗</a>
+</aside>
+<main id="main" tabindex="-1">
+  <header class="topbar"><div><span class="eyebrow">INSTITUT NUMÉRIQUE</span><strong id="page-title">Vue d'ensemble</strong></div><div class="top-actions"><span id="system" role="status">Vérification du système…</span><button id="account" class="outline" type="button">Se connecter</button></div></header>
+  <p id="notice" role="status" aria-live="polite" hidden></p>
+  <section data-view="home">
+    <div class="hero">
+      <div class="hero-text"><p class="eyebrow">SCIENCE · MÉTHODE · TRANSMISSION</p><h1>Comprendre le monde.<br><em>Dépasser le savoir.</em></h1><p>Explorez les connaissances, interrogez les méthodes et construisez votre autonomie intellectuelle.</p><button class="primary" data-go="tutor" type="button">Interroger le professeur <span aria-hidden="true">→</span></button></div>
+      <svg class="orbital" viewBox="0 0 300 240" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor"><circle cx="155" cy="120" r="83" opacity=".35"/><circle cx="155" cy="120" r="107" opacity=".22"/><ellipse cx="155" cy="120" rx="135" ry="47" transform="rotate(-35 155 120)"/><ellipse cx="155" cy="120" rx="135" ry="47" transform="rotate(35 155 120)"/><ellipse cx="155" cy="120" rx="135" ry="47" transform="rotate(90 155 120)" opacity=".65"/><path d="M25 120H285M155 7V233" stroke-dasharray="2 7" opacity=".35"/></g><g fill="currentColor"><circle cx="155" cy="120" r="6"/><circle cx="240" cy="67" r="4"/><circle cx="80" cy="68" r="3"/><circle cx="155" cy="214" r="3"/></g></svg>
+    </div>
+    <div class="section-head"><div><p class="eyebrow">EXPLORER</p><h2>Les espaces de connaissance</h2></div></div>
+    <div class="disciplines">
+      <button class="discipline" data-topic="équations" data-domain="mathématiques" type="button"><span class="symbol">∫</span><strong>Mathématiques</strong><small>Raisonnement et démonstration</small><span class="arrow">→</span></button>
+      <button class="discipline" data-topic="force" data-domain="physique" type="button"><span class="symbol">λ</span><strong>Physique</strong><small>Lois et modèles du monde</small><span class="arrow">→</span></button>
+      <button class="discipline" data-topic="Python" data-domain="informatique" type="button"><span class="symbol">&lt;/&gt;</span><strong>Informatique</strong><small>Algorithmes et logique</small><span class="arrow">→</span></button>
+      <button class="discipline" data-topic="hypothèse" data-domain="recherche" type="button"><span class="symbol">Δ</span><strong>Méthode scientifique</strong><small>Hypothèses et preuves</small><span class="arrow">→</span></button>
+    </div>
+    <div class="section-head"><div><p class="eyebrow">RIGUEUR ET TRANSPARENCE</p><h2>Une science qui se vérifie</h2></div></div>
+    <div class="principles"><article><h3>01 / Sources</h3><p>Chaque référence affiche sa provenance et son statut éditorial.</p></article><article><h3>02 / Méthode</h3><p>Le parcours encourage la reformulation et la vérification des résultats.</p></article><article><h3>03 / Limites</h3><p>Une hypothèse ou un calcul n'est pas une preuve indépendante.</p></article></div>
+    <details class="systems"><summary>État réel des moteurs scientifiques</summary><div id="engines"></div></details>
+  </section>
+  <section data-view="tutor" hidden>
+    <div class="page-intro"><p class="eyebrow">ESPACE PÉDAGOGIQUE</p><h1>Le professeur</h1><p>Posez une question au corpus de connaissances local. Les explications sont des références éditoriales, pas une conversation générale validée.</p></div>
+    <form id="tutor-form" class="panel"><label for="topic">Quelle notion souhaitez-vous comprendre ?</label><textarea id="topic" name="topic" minlength="2" maxlength="300" rows="3" required placeholder="Ex. Comment fonctionne une équation linéaire ?"></textarea><label for="domain">Discipline</label><select id="domain"><option value="">Toutes les disciplines</option><option>mathématiques</option><option>physique</option><option>informatique</option><option>recherche</option></select><button class="primary" type="submit">Rechercher une explication →</button></form>
+    <div id="tutor-result" class="result" aria-live="polite"></div>
+  </section>
+  <section data-view="library" hidden>
+    <div class="page-intro"><p class="eyebrow">CORPUS LOCAL</p><h1>Bibliothèque</h1><p>Consultez les documents disponibles, leurs sources et leurs versions. Aucun accès Internet automatique.</p></div>
+    <form id="library-form" class="panel"><label for="query">Rechercher une notion</label><input id="query" minlength="2" maxlength="300" required placeholder="Dérivée, énergie, fonctions…"><button class="primary" type="submit">Rechercher</button></form><div id="library-result" class="result" aria-live="polite"></div>
+  </section>
+  <section data-view="lessons" hidden>
+    <div class="page-intro"><p class="eyebrow">APPRENDRE PAR LA PRATIQUE</p><h1>Apprentissage</h1><p>Découvrez les leçons de démonstration disponibles et testez votre compréhension.</p></div>
+    <div id="lesson-list" class="lesson-list" aria-live="polite"></div>
+    <article id="lesson-detail" class="panel" hidden><h2 id="lesson-title"></h2><p id="lesson-explanation"></p><h3 id="lesson-question"></h3><form id="answer-form"><label for="answer">Votre réponse</label><input id="answer" required maxlength="200"><div class="actions"><button type="submit" class="primary">Vérifier</button><button id="hint" type="button" class="outline">Un indice</button></div></form><div id="lesson-feedback" aria-live="polite"></div></article>
+  </section>
+  <section data-view="research" hidden>
+    <div class="page-intro"><p class="eyebrow">MÉTHODE ET EXPÉRIMENTATION</p><h1>Atelier de recherche</h1><p>Construisez un plan de recherche reproductible à partir d'une question. Un plan ne constitue pas une découverte validée.</p></div>
+    <form id="research-form" class="panel"><label for="research-topic">Question de recherche</label><textarea id="research-topic" minlength="2" maxlength="300" rows="3" required placeholder="Quelle hypothèse voulez-vous examiner ?"></textarea><button class="primary" type="submit">Élaborer un plan</button></form><div id="research-result" class="result" aria-live="polite"></div>
+  </section>
+  <section data-view="progress" hidden>
+    <div class="page-intro"><p class="eyebrow">AUTONOMIE INTELLECTUELLE</p><h1>Mon parcours</h1><p>Retrouvez les tentatives enregistrées dans votre compte. La réussite d'un exercice ne prouve pas la maîtrise.</p></div>
+    <button id="refresh-progress" class="primary" type="button">Actualiser mon parcours</button><div id="progress-result" class="result" aria-live="polite"></div>
+  </section>
+  <footer>SUPER PROFESSEUR <span>·</span> Apprendre. Découvrir. Transmettre. Évoluer.<span class="footer-note">Prototype scientifique local — validation indépendante non acquise.</span></footer>
+</main>
+</div>
+<dialog id="auth-dialog" aria-labelledby="auth-title">
+  <form id="auth-form">
+    <div class="dialog-head"><h2 id="auth-title">Votre espace</h2><button id="close-dialog" type="button" class="outline" aria-label="Fermer">×</button></div>
+    <p>Connectez-vous pour accéder au corpus et enregistrer votre progression.</p>
+    <label for="username">Identifiant</label><input id="username" autocomplete="username" pattern="[a-z0-9][a-z0-9_.-]+" minlength="3" maxlength="32" required>
+    <label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+    <p id="auth-message" role="status" aria-live="polite"></p><div class="actions"><button type="submit" value="login" class="primary">Connexion</button><button type="submit" value="register" class="outline">Créer un compte</button></div>
+  </form>
+</dialog>
+</body>
+</html>

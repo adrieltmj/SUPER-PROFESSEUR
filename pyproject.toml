@@ -16,3 +16,6 @@ include = ["super_professeur*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+
+[tool.setuptools.package-data]
+super_professeur = ["academy/*.html", "academy/*.css", "academy/*.js"]

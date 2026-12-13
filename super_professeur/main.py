@@ -21,6 +21,7 @@ from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
 from .science_api import build_science_router
 from .pedagogy import LESSONS, evaluate
+from .academy_ui import router as academy_router
 
 class Attempt(BaseModel):
     response: str = Field(min_length=1, max_length=200)
@@ -172,6 +173,7 @@ def create_app(settings=None):
         store.add_attempt(user["id"],lesson_id,result["correct"],int(time.time()))
         return result
 
+    app.include_router(academy_router)
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
