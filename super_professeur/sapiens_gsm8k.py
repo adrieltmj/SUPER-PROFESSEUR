@@ -19,7 +19,9 @@ MODEL="Qwen/Qwen2.5-1.5B-Instruct"
 REVISION="989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
 NUMBER=r"[+-]?(?:[0-9]{1,30}(?:\.[0-9]{1,12})?|[0-9]{1,30}/[0-9]{1,30})"
 def parse_number(text):
-    text=text.strip().replace(",","")
+    text=text.strip()
+    if "," in text and not re.fullmatch(r"[+-]?[0-9]{1,3}(?:,[0-9]{3})+(?:\\.[0-9]{1,12})?",text):return None
+    text=text.replace(",","")
     if not re.fullmatch(NUMBER,text):return None
     try:return Fraction(text)
     except (ValueError,ZeroDivisionError):return None

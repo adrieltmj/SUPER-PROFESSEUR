@@ -55,3 +55,20 @@ def test_causal_api(tmp_path):
         assert c.post(path,headers=h,json=body).json()["average_causal_effect"]=="0"
         body["equations"]={"X":"Y","Y":"X"}
         assert c.post(path,headers=h,json=body).status_code==422
+
+
+def test_competing_hypotheses():
+    from super_professeur.sapiens_causal import compare_hypotheses
+    hypotheses=[
+        {"name":"common_cause","noise":{"U":"1/2"},"equations":{"X":"U","Y":"U"}},
+        {"name":"direct_effect","noise":{"U":"1/2"},"equations":{"X":"U","Y":"X"}}]
+    r=compare_hypotheses(hypotheses,"Y","X")
+    assert r["comparisons"][0]["same_observed_pair_distribution"]
+    assert r["comparisons"][0]["distinguishing_interventions"]==[{"X":False},{"X":True}]
+    assert r["selected_hypothesis"] is None and not r["empirical_causality_verified"]
+    assert [h["average_causal_effect"] for h in r["hypotheses"]]==["0","1"]
+
+def test_competing_models_reject_duplicate():
+    from super_professeur.sapiens_causal import compare_hypotheses
+    h={"name":"same","noise":{"U":"1/2"},"equations":{"X":"U","Y":"X"}}
+    with pytest.raises(CausalError):compare_hypotheses([h,h],"Y","X")

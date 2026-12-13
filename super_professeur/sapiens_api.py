@@ -14,7 +14,7 @@ from .sapiens_context_results import ContextConflict
 from .math_tools import rational
 from .sapiens_symbolic import transform,polynomial_identity,quadratic,linear_proof
 from .sapiens_proofs import proof as logical_proof,consistency
-from .sapiens_causal import CausalModel,compare as compare_causal
+from .sapiens_causal import CausalModel,compare as compare_causal,compare_hypotheses
 from starlette.concurrency import run_in_threadpool
 
 class ContextInput(BaseModel):
@@ -59,6 +59,11 @@ class CausalQuery(CausalInput):
 class CausalCompare(CausalInput):
     treatment: str=Field(min_length=1,max_length=16)
 
+class HypothesesInput(BaseModel):
+    hypotheses: list[dict[str,Any]]=Field(min_length=2,max_length=4)
+    outcome: str=Field(min_length=1,max_length=16)
+    treatment: str=Field(min_length=1,max_length=16)
+
 class PlanStep(BaseModel):
     id: str=Field(min_length=1,max_length=40)
     tool: Literal["arithmetic","linear","linear_system","statistics","logic","science","retrieve"]
@@ -89,6 +94,12 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
             except LookupError:raise HTTPException(404,"Context unavailable")
             result["context_saved"]=True
         return result
+
+    @router.post("/causal/hypotheses")
+    def causal_hypotheses(data: HypothesesInput,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-causal")
+        try:return compare_hypotheses(data.hypotheses,data.outcome,data.treatment)
+        except ValueError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/causal/query")
     def causal_query(data: CausalQuery,request: Request,user=Depends(current_user)):

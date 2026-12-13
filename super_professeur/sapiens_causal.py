@@ -100,3 +100,35 @@ def compare(noise,equations,outcome,treatment):
             "intervention_treated":treated,"intervention_control":control,
             "observational_difference":association,"average_causal_effect":str(effect),
             "empirical_causality_verified":False}
+
+
+def compare_hypotheses(hypotheses,outcome,treatment):
+    """Compare models observationally and experimentally without selecting a truth."""
+    if not isinstance(hypotheses,list) or not 2<=len(hypotheses)<=4:
+        raise CausalError("Provide two to four competing hypotheses")
+    rows=[];seen=set()
+    for h in hypotheses:
+        if not isinstance(h,dict) or set(h)!={"name","noise","equations"} or not name_ok(h["name"]) or h["name"] in seen:
+            raise CausalError("Invalid or duplicate hypothesis")
+        seen.add(h["name"])
+        m=CausalModel(h["noise"],h["equations"])
+        if outcome==treatment or outcome not in m.equations or treatment not in m.equations:
+            raise CausalError("Distinct treatment and outcome required in every hypothesis")
+        joint={f"{int(x)}{int(y)}":Fraction(0) for x,y in product((False,True),repeat=2)}
+        for world,w in m.worlds():
+            env=m.resolve(world,{})
+            joint[f"{int(env[treatment])}{int(env[outcome])}"]+=w
+        interventions={str(int(v)):m.query(outcome,intervene={treatment:v})["probability"] for v in (False,True)}
+        rows.append({"name":h["name"],"observational_joint":{k:str(v) for k,v in joint.items()},
+                     "interventional_outcome":interventions,
+                     "average_causal_effect":str(Fraction(interventions["1"])-Fraction(interventions["0"]))})
+    pairs=[]
+    for i,left in enumerate(rows):
+        for right in rows[i+1:]:
+            observational=left["observational_joint"]==right["observational_joint"]
+            distinguishes=[k for k in ("0","1") if left["interventional_outcome"][k]!=right["interventional_outcome"][k]]
+            pairs.append({"models":[left["name"],right["name"]],"same_observed_pair_distribution":observational,
+                          "distinguishing_interventions":[{treatment:bool(int(k))} for k in distinguishes]})
+    return {"hypotheses":rows,"comparisons":pairs,"selected_hypothesis":None,
+            "scope":"predictions of supplied models for treatment and outcome only",
+            "empirical_causality_verified":False}

@@ -26,3 +26,7 @@ def test_provider_failure():
         async def generate(self,req):raise ProviderError("offline")
     r=asyncio.run(evaluate(Model(),[{"question":"A word problem","answer":"#### 42"}],1))
     assert r["passed"]==0 and r["inference_completed"]==0
+
+
+def test_malformed_grouping():
+    assert extract("Final answer: 1,2") is None

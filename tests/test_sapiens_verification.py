@@ -74,7 +74,7 @@ def test_comparison():
 
 def test_ledger():
     r=report()
-    assert r["total"]==10 and r["open_count"]==4 and not r["complete"]
+    assert r["total"]==10 and r["open_count"]==3 and not r["complete"]
 
 def test_independent_logic_checker():
     from super_professeur.sapiens import logic_entailment
