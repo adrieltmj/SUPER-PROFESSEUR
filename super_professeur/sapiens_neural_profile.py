@@ -51,11 +51,14 @@ def classify(response,expected):
     if response["stop_reason"]=="token_limit":return "unparsed_at_token_limit",None
     return "unparsed_before_token_limit",None
 
-async def evaluate(model,rows,count=COUNT,seed=SEED,budget=BUDGET):
+async def evaluate(model,rows,count=COUNT,seed=SEED,budget=BUDGET,indices=None):
     if type(count) is not int or not 1<=count<=32 or len(rows)<count:
         raise ValueError("Invalid sample count")
+    if indices is None:indices=sorted(random.Random(seed).sample(range(len(rows)),count))
+    if len(indices)!=count or any(type(i) is not int or not 0<=i<len(rows) for i in indices) or len(set(indices))!=count:
+        raise ValueError('Invalid evaluation indices')
     records=[]
-    for index in sorted(random.Random(seed).sample(range(len(rows)),count)):
+    for index in sorted(indices):
         item=rows[index]
         expected=extract("#### "+item["answer"].rsplit("####",1)[1].strip())
         if expected is None:raise ValueError("Invalid reference answer")
