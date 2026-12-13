@@ -1,0 +1,52 @@
+name: LOGOS RunPod bundle preflight (no GPU)
+on:
+  push:
+    branches: [integration/logos-runpod-pilot]
+    paths: ['.github/workflows/logos-runpod-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: logos-runpod-preflight
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch original V3 ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -m 700 /tmp/logos-preflight
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16683365309/zip > /tmp/logos-preflight/v3.zip
+      - name: Verify tracked source and original adapter bundle
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, os, pathlib, tarfile
+          from super_professeur.runpod_operator import bundle
+          root=pathlib.Path("/tmp/logos-preflight")
+          data=bundle(os.environ["GITHUB_SHA"],root/"v3.zip")
+          with tarfile.open(fileobj=io.BytesIO(data)) as t:
+              assert set(t.getnames())=={"source.tar.gz","parent/report.json","parent/training.json","parent/experimental_adapter.safetensors"}
+              source=t.extractfile("source.tar.gz").read()
+          with tarfile.open(fileobj=io.BytesIO(source)) as t:
+              names=t.getnames()
+              assert "scripts/runpod_v5_worker.sh" in names
+              assert "super_professeur/logos_v5.py" in names
+          result={"commit":os.environ["GITHUB_SHA"],"bundle_bytes":len(data),"bundle_sha256":hashlib.sha256(data).hexdigest(),"parent_zip_sha256":hashlib.sha256((root/"v3.zip").read_bytes()).hexdigest(),"gpu_started":False,"provider_api_contacted":False}
+          (root/"preflight.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+          bash -n scripts/runpod_v5_worker.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logos-runpod-preflight
+          path: /tmp/logos-preflight/preflight.json
+          retention-days: 7
