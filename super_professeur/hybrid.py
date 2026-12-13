@@ -153,4 +153,5 @@ def answer_question(question,knowledge,previous=None):
         return {"status":"calculation_unresolved","verified":False,"answer":None,"intent":parsed.intent,"trace":plan["steps"]}
     return {"status":"solved","verified":True,"verification_scope":"recognized mathematical or logical model only",
             "answer":value,"numeric":parsed.numeric,"intent":parsed.intent,"trace":plan["steps"],
-            "general_intelligence_certified":False,"physical_validation":False}
+            "general_intelligence_certified":False,"physical_validation":False,
+            "independent_computational_checks":all(s["verification"]["status"]=="verified" for s in plan["steps"])}

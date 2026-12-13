@@ -18,7 +18,7 @@ def sequence(question):
     """Parse explicit sequential commands; preserve operand order and dependencies."""
     q=normal(question).rstrip("?!").strip()
     parts=re.split(r"\s*(?:,\s*)?\b(?:puis|then)\b\s+",q)
-    if len(parts)<2:return None
+    if len(parts)<2 or not parts[0].strip():return None
     if len(parts)>MAX_STEPS:raise ReasoningError("Too many sequential commands")
     initial=parse_question(parts[0])
     if initial is None or initial.intent!="arithmetic":
