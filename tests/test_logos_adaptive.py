@@ -38,3 +38,10 @@ def test_full_budget():
     assert len(result["selected"])==192
     assert len({r["id"] for r in result["selected"]})==192
     assert result["held_out_used"] is False
+
+
+def test_numeric_parser_rejects_unbounded_exponents():
+    from super_professeur.logos_adaptive import _answer
+    assert _answer("1e999999999", "mean") is None
+    assert _answer("2/0", "mean") is None
+    assert _answer("3.5 J", "kinetic_energy") == 7/2
