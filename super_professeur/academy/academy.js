@@ -38,7 +38,7 @@
     for(const ref of refs){
       const item=element("div",undefined,"reference"); item.append(element("strong",ref.title||ref.id||"Référence"));
       if(ref.body)item.append(element("p",ref.body));
-      try{const url=new URL(ref.source);if(url.protocol==="https:"&&!url.username&&!url.password){const link=element("a",url.hostname);link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";item.append(element("p")).lastChild.append(link);}}catch{}
+      try{const url=new URL(ref.source);if(url.protocol==="https:"&&!url.username&&!url.password){const link=element("a",url.hostname);link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";const line=element("p");line.append(link);item.append(line);}}catch{}
       item.append(element("small","Statut : "+(ref.status||"non précisé")+" · Version : "+(ref.revision||"non précisée")));
       if(ref.sha256)item.append(element("small","SHA-256 : "+ref.sha256));
       parent.append(item);
