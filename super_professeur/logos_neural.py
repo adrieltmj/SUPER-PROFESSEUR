@@ -6,6 +6,7 @@ import asyncio
 import inspect
 import json
 import re
+import time
 from pathlib import Path
 from .contracts import ModelRequest
 from .providers import ProviderError
@@ -74,6 +75,7 @@ def run_pilot(output,*,device="cpu",allow_download=False,examples=32,token_budge
         raise ValueError("Invalid device")
     if device=="cuda" and "device" not in inspect.signature(CPUModel).parameters:
         raise RuntimeError("CUDA integration branch required; refusing CPU fallback")
+    started=time.monotonic()
     root=Path(output)
     root.mkdir(parents=True,exist_ok=False)
     kwargs={"device":device} if "device" in inspect.signature(CPUModel).parameters else {}
@@ -88,7 +90,9 @@ def run_pilot(output,*,device="cpu",allow_download=False,examples=32,token_budge
     _,transfer_before=asyncio.run(evaluate(student,"transfer"))
     if transfer_before["completed"]!=48:
         raise RuntimeError("Incomplete transfer diagnostic")
+    train_started=time.monotonic()
     adapters,stats=train(student,chosen)
+    training_seconds=time.monotonic()-train_started
     tmp=root/"adapter.tmp"
     save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},str(tmp),
               metadata={"model":MODEL,"revision":REVISION,"status":"experimental"})
@@ -99,6 +103,7 @@ def run_pilot(output,*,device="cpu",allow_download=False,examples=32,token_budge
     _,transfer_after=asyncio.run(evaluate(student,"transfer"))
     report={"model":MODEL,"revision":REVISION,"device":device,
             "manifest":manifest,"training":stats,"training_performed":True,
+            "timing":{"training_seconds":training_seconds,"pilot_seconds":time.monotonic()-started},
             "development":{"before":before,"after":after,"comparison":paired(before,after)},
             "transfer":{"before":transfer_before,"after":transfer_after,"comparison":paired(transfer_before,transfer_after)},
             "automatic_promotion":False,"external_quality_gate_passed":False,
