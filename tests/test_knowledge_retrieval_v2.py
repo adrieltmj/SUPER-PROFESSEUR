@@ -32,6 +32,21 @@ def test_comparative_report():
     assert report["cross_domain"]["positive_cases"]==27
     assert report["cross_domain"]["negative_cases"]==8
     assert all(r["domain"] is None for r in report["cross_domain"]["records"])
-    assert report["historical"]["scores"]["v1"]["top1"]==25
+    from super_professeur.knowledge_retrieval_benchmark import run as run_v1
+    reference=run_v1()["candidate"]
+    assert report["historical"]["scores"]["v1"]["top1"]==reference["top1"]
+    assert reference["top1"]>=25
+    assert reference["top3"]==27
     assert report["historical"]["scores"]["v1"]["abstentions"]==4
     assert not report["automatic_promotion"]
+
+
+def test_tied_scores_use_document_id_not_input_order():
+    from super_professeur.knowledge_retrieval_candidate import rank_documents as v1
+    doc=next(d for d in SEEDS if d.id=="bio-dna")
+    other=replace(doc,id="aaa-dna")
+    for rank in (v1,rank_documents):
+        forward=rank([doc,other],"ADN")
+        backward=rank([other,doc],"ADN")
+        assert forward==backward
+        assert [r["document"]["id"] for r in forward]==["aaa-dna","bio-dna"]

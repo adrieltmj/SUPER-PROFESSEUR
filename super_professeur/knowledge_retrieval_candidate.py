@@ -56,7 +56,7 @@ def rank_documents(docs,query,domain=None,limit=3):
         if not rare and len(literal)<2 and not (literal & title and len(q)==1):
             continue
         scores.append((score,doc,coverage,sorted(matches)))
-    scores.sort(key=lambda x:(-x[0],x[1].id))
+    scores.sort(key=lambda x:(-round(x[0],12),x[1].id))
     return [{"document":doc.public(),"score":round(score,6),"query_coverage":round(coverage,4),
              "matched_terms":matched,"independently_validated":False}
             for score,doc,coverage,matched in scores[:limit]]

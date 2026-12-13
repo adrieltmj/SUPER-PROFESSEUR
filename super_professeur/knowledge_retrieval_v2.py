@@ -1,6 +1,6 @@
 """Experimental cross-domain retrieval with phrase-aware aliases and query abstention.
 
-V1 remains unchanged for paired comparison. No API routing or neural training.
+V1 scoring is unchanged apart from stable near-tie ordering. No API routing or neural training.
 """
 from collections import Counter
 import math
@@ -90,6 +90,6 @@ def rank_documents(docs,query,domain=None,limit=3):
         if q==title:
             score*=1.5
         ranked.append((score,doc,coverage,sorted(match)))
-    ranked.sort(key=lambda r:(-r[0],r[1].id))
+    ranked.sort(key=lambda r:(-round(r[0],12),r[1].id))
     return [{"document":d.public(),"score":round(s,6),"weighted_coverage":round(c,4),
              "matched_terms":m,"independently_validated":False} for s,d,c,m in ranked[:limit]]
