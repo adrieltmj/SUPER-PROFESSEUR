@@ -14,6 +14,7 @@ from .sapiens_context_results import ContextConflict
 from .math_tools import rational
 from .sapiens_symbolic import transform,polynomial_identity,quadratic,linear_proof
 from .sapiens_proofs import proof as logical_proof,consistency
+from .sapiens_causal import CausalModel,compare as compare_causal
 from starlette.concurrency import run_in_threadpool
 
 class ContextInput(BaseModel):
@@ -45,6 +46,19 @@ class LogicalProofInput(PremiseInput):
     conclusion: Any
     steps: list[dict[str,Any]]=Field(min_length=1,max_length=12)
 
+class CausalInput(BaseModel):
+    noise: dict[str,str]
+    equations: dict[str,Any]
+    outcome: str=Field(min_length=1,max_length=16)
+
+class CausalQuery(CausalInput):
+    observe: dict[str,Any]=Field(default_factory=dict)
+    intervene: dict[str,Any]=Field(default_factory=dict)
+    mode: Literal["interventional","counterfactual"]="interventional"
+
+class CausalCompare(CausalInput):
+    treatment: str=Field(min_length=1,max_length=16)
+
 class PlanStep(BaseModel):
     id: str=Field(min_length=1,max_length=40)
     tool: Literal["arithmetic","linear","linear_system","statistics","logic","science","retrieve"]
@@ -75,6 +89,18 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
             except LookupError:raise HTTPException(404,"Context unavailable")
             result["context_saved"]=True
         return result
+
+    @router.post("/causal/query")
+    def causal_query(data: CausalQuery,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-causal")
+        try:return CausalModel(data.noise,data.equations).query(data.outcome,data.observe,data.intervene,data.mode)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+
+    @router.post("/causal/compare")
+    def causal_compare(data: CausalCompare,request: Request,user=Depends(current_user)):
+        limit(request,"sapiens-causal")
+        try:return compare_causal(data.noise,data.equations,data.outcome,data.treatment)
+        except ValueError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/logic/consistency")
     def check_consistency(data: PremiseInput,request: Request,user=Depends(current_user)):

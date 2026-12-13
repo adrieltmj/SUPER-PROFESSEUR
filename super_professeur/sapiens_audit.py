@@ -8,8 +8,8 @@ GATES=(
  ("06","Logic","bounded_software_validated","Propositional entailment; not general theorem proving."),
  ("07","Decomposition","open","Live general semantic decomposition not validated."),
  ("08","Planning","open","Unassisted sequence plans 2/4 per model; scaffolded Qwen planning 3/3. General planning open."),
- ("09","Multi-model coordination","open","Both models loaded; three scaffolded tasks solved by primary, no real fallback used."),
- ("10","Evaluation","open","External-suite runner implemented; independently supplied data and pedagogical validation pending."),
+ ("09","Multi-model coordination","live_controlled_recovery_confirmed","V0.10 actual Qwen fallback succeeded 2/2 injected failure scenarios; natural failure rates unmeasured."),
+ ("10","Evaluation","open","Pinned public GSM8K diagnostic implemented; score and independent pedagogical evaluation pending."),
 )
 
 def report():
