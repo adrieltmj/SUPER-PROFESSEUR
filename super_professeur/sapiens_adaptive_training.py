@@ -57,6 +57,9 @@ def build_group(patterns,count,lo,hi,seed,split):
             for attempt in range(1000):
                 if added==count:break
                 v=[rng.randint(lo,hi) for _ in range(n)]
+                # Construct a feasible initial volume rather than reject rare combinations.
+                if expr=="N1/N2-N3":
+                    v[0]=v[1]*(v[2]+rng.randint(1,20))
                 target=oracle(*v)
                 if target<=0:continue
                 question=template.format(*v)
