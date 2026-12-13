@@ -36,11 +36,11 @@ jobs:
           TRANSFORMERS_OFFLINE: '1'
         run: |
           python -c 'import torch; assert not torch.cuda.is_available()'
-          python -m pytest -q tests/test_logos_omega_gpu_train.py --junitxml=/tmp/qwen-smoke.xml
+          python -m pytest -q tests/test_logos_omega_gpu_train.py tests/test_logos_omega_gpu_anchored.py --junitxml=/tmp/qwen-smoke.xml
           python - <<'PY'
           import xml.etree.ElementTree as ET
           cases=ET.parse('/tmp/qwen-smoke.xml').findall('.//testcase')
-          match=[c for c in cases if c.attrib.get('name')=='test_real_qwen_pilot_loop']
-          assert len(match)==1 and not any(match[0].find(k) is not None for k in ('skipped','failure','error'))
+          match=[c for c in cases if c.attrib.get('name','').startswith('test_real_qwen_pilot_loop[') or c.attrib.get('name')=='test_frozen_teacher_kl_masks_unsupervised_and_preserves_gradient']
+          assert len(match)==3 and not any(c.find(k) is not None for c in match for k in ('skipped','failure','error'))
           print('Real tiny Qwen CPU gradients and adapter restore executed; no 7B weights or GPU.')
           PY
