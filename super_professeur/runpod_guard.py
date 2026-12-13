@@ -22,21 +22,21 @@ def deadline(minutes, now=None):
         raise ValueError("Timezone required")
     return (now + timedelta(minutes=minutes)).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
-def check_pod(pod, minutes):
+def check_pod(pod, minutes, *, gpu_id="NVIDIA A40", max_rate=MAX_RATE, max_compute=MAX_COMPUTE):
     deadline(minutes)
     if pod.get("status") != "EXITED" or pod.get("locked") is not False:
         raise ValueError("Pod must be stopped and unlocked")
     if not str(pod.get("name", "")).startswith("SUPER-PROFESSEUR-"):
         raise ValueError("Wrong project")
     gpu = pod.get("gpu") or {}
-    if gpu.get("id") != "NVIDIA A40" or gpu.get("count") != 1:
+    if gpu.get("id") != gpu_id or gpu.get("count") != 1:
         raise ValueError("Unexpected GPU")
     try:
         rate = Decimal(str(pod["cost"]))
     except (KeyError, InvalidOperation):
         raise ValueError("Unknown price") from None
     # Extra two minutes account for scheduler stop latency, not a guaranteed cap.
-    if not rate.is_finite() or not 0 < rate <= MAX_RATE or rate * (minutes+2)/60 > MAX_COMPUTE:
+    if not rate.is_finite() or not 0 < rate <= max_rate or rate * (minutes+2)/60 > max_compute:
         raise ValueError("Pilot compute estimate exceeds policy")
 
 def api(pod_id, method="GET", action=None):
@@ -63,9 +63,9 @@ def stop_verified(pod_id, request=api):
         raise RuntimeError("STOP NOT VERIFIED: inspect RunPod console immediately")
     return p
 
-def start_guarded(pod_id, minutes, request=api):
+def start_guarded(pod_id, minutes, request=api, *, policy=check_pod):
     p = request(pod_id)
-    check_pod(p, minutes)
+    policy(p, minutes)
     end = deadline(minutes)
     try:
         request(pod_id, "POST", {"action": "start", "stopAt": end})
