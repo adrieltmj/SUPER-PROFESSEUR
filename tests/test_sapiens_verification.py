@@ -75,3 +75,11 @@ def test_comparison():
 def test_ledger():
     r=report()
     assert r["total"]==10 and r["open_count"]==4 and not r["complete"]
+
+def test_independent_logic_checker():
+    from super_professeur.sapiens import logic_entailment
+    inputs={"premises":[["implies","P","Q"],"Q"],"conclusion":"P"}
+    result=logic_entailment(**inputs)
+    assert verified("logic",inputs,result)["status"]=="verified"
+    assert verified("logic",inputs,{**result,"entailed":True})["status"]=="mismatch"
+    assert verified("logic",inputs,{**result,"counterexample":{"P":True,"Q":True}})["status"]=="mismatch"

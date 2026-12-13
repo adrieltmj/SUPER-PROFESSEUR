@@ -33,6 +33,41 @@ def neg(a):return -a[0],a[1]
 def mul(a,b):return a[0]*b[0],a[1]*b[1]
 def zero(a):return a[0]==0
 
+def logic_check(inputs,output):
+    names=set();nodes=0
+    def walk(expr,depth=0):
+        nonlocal nodes
+        nodes+=1
+        if nodes>128 or depth>12:raise VerificationError("Logic bound")
+        if isinstance(expr,str):
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,15}",expr):raise VerificationError("Invalid variable")
+            names.add(expr);return
+        if not isinstance(expr,list) or not expr or expr[0] not in ("not","and","or","implies","iff") or len(expr)!=(2 if expr[0]=="not" else 3):
+            raise VerificationError("Invalid expression")
+        for child in expr[1:]:walk(child,depth+1)
+    premises=inputs["premises"];conclusion=inputs["conclusion"]
+    if not isinstance(premises,list) or len(premises)>12:raise VerificationError("Premise bound")
+    for expr in premises+[conclusion]:walk(expr)
+    if len(names)>8:raise VerificationError("Variable bound")
+    names=sorted(names);n=2**len(names);mask=(1<<n)-1
+    variables={name:sum(1<<i for i in range(n) if (i>>(len(names)-1-j))&1) for j,name in enumerate(names)}
+    def evaluate(expr):
+        if isinstance(expr,str):return variables[expr]
+        op,*args=expr;a=evaluate(args[0])
+        if op=="not":return mask^a
+        b=evaluate(args[1])
+        return {"and":a&b,"or":a|b,"implies":(mask^a)|b,"iff":mask^(a^b)}[op]
+    allowed=mask
+    for p in premises:allowed &= evaluate(p)
+    counter=allowed & (mask^evaluate(conclusion))
+    if output["entailed"] != (counter==0) or output["premises_satisfiable"] != bool(allowed) or output["satisfying_assignments"]!=allowed.bit_count() or output["assignments_checked"]!=n:
+        return False
+    witness=output["counterexample"]
+    if not counter:return witness is None
+    if not isinstance(witness,dict) or set(witness)!=set(names) or any(type(x) is not bool for x in witness.values()):return False
+    index=sum(int(witness[name])<<(len(names)-1-j) for j,name in enumerate(names))
+    return bool(counter & (1<<index))
+
 def verified(tool,inputs,output):
     """Return verified, mismatch, or not_checked; never approve unsupported claims."""
     if not isinstance(output,dict) or output.get("status") in ("failed","blocked","insufficient_evidence"):
@@ -62,6 +97,9 @@ def verified(tool,inputs,output):
                 inconsistent=(zero(a) and zero(b) and not zero(c)) or (zero(d) and zero(e) and not zero(f)) or not equal(mul(a,f),mul(c,d)) or not equal(mul(b,f),mul(c,e))
                 ok=output["kind"]==("none" if inconsistent else "infinite")
             method="two_equation_substitution_and_rank"
+        elif tool=="logic":
+            ok=logic_check(inputs,output)
+            method="bitset_truth_table_cross_check"
         elif tool=="science":
             p=inputs["protocol"];v={k:pair(x) for k,x in inputs["inputs"].items()}
             result=output["results"]
