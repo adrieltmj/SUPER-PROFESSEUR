@@ -14,9 +14,11 @@ def consistency(premises):
     # A tautology is true under all assignments. Use a variable already in
     # the input when possible, to avoid increasing the eight-variable bound.
     def first(expr):
-        if isinstance(expr,str):return expr
-        if isinstance(expr,list) and len(expr)>1:return first(expr[1])
-        return "P"
+        for _ in range(13):
+            if isinstance(expr,str):return expr
+            if not isinstance(expr,list) or len(expr)<2:break
+            expr=expr[1]
+        raise ReasoningError("Invalid or deeply nested premise")
     name=first(premises[0]) if premises else "P"
     tautology=["implies",name,name]
     result=checked_entailment(premises,tautology)
