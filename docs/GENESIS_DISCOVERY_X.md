@@ -1,0 +1,9 @@
+# GENESIS X — scientific method practice and human autonomy
+
+GENESIS IX Foundation run 49111508766: 773 passed, three skipped, one warning; four successful jobs, internal retrieval gates and browser smoke passed. The mathematical checker is a distinct implementation, not external peer review.
+
+X completes the initial ten-workstream development cycle on the experimental branch with an authenticated, persistent three-stage learner workflow. Random affine induction, admissible polynomial counterexample and distinct affine transfer with measurement tolerance. Each stage has one scored valid attempt, feedback and method only after submission; no future question or answer key is sent in advance. Exact rational scoring, Boolean uncertainty check, ownership, expiry, ordered progression, atomic SQLite writes, bounded active sessions and history, payload and result checksums. Failed attempts remain evidence; malformed answers do not consume a stage. No claim of unaided work, retention, mastery or scientific discovery. These are limited synthetic practice tasks, not an adaptive general tutor or independent learning efficacy study. No browser UI yet; authenticated experimental API:
+POST /v1/science/research-practice
+POST /v1/science/research-practice/{id}/attempt with stage and response
+GET /v1/science/research-practice/{id}
+Existing app authentication, rate limits and no-store middleware apply. Max three active exercises, 200 stored per user, one hour validity. History limit requires future deliberate retention-management feature; no silent deletion. Existing neural and external quality gates stay closed. No main merge, paid API or GPU. Tests pending CI. Before calling this cycle complete, verify all jobs and audit the integration. Next: externally designed research benchmarks and actual learner evaluation; no fabricated mastery or scientific novelty.

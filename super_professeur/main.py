@@ -20,6 +20,8 @@ from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
 from .science_api import build_science_router
+from .genesis_learning import ResearchPractice
+from .genesis_learning_api import build_research_router
 from .pedagogy import LESSONS, evaluate
 from .academy_ui import router as academy_router
 
@@ -45,6 +47,7 @@ def create_app(settings=None):
     knowledge = Knowledge(store)
     practice = Practice(store)
     science = Science(store)
+    research_practice = ResearchPractice(store)
     context = Context(store)
     context_results = ContextResults(store)
     provider = configured_provider(settings.local_model,settings.local_model_fallback)
@@ -56,6 +59,7 @@ def create_app(settings=None):
         knowledge.initialize()
         practice.initialize()
         science.initialize()
+        research_practice.initialize()
         context.initialize()
         context_results.initialize()
         yield
@@ -176,6 +180,7 @@ def create_app(settings=None):
     app.include_router(academy_router)
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
+    app.include_router(build_research_router(research_practice,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
     return app
 
