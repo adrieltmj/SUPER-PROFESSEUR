@@ -2,7 +2,7 @@ name: SAPIENS adaptive CPU LoRA
 on:
   workflow_dispatch:
   push:
-    branches: ['sapiens/v0.25']
+    branches: ['sapiens/v0.26']
     paths:
       - 'super_professeur/sapiens_adaptive_training.py'
       - '.github/workflows/sapiens-adaptive-training.yml'
