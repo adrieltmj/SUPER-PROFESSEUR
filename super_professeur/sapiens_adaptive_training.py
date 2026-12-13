@@ -147,7 +147,7 @@ def main():
     adapters,historical=restore(cpu,args.historical)
     verify_historical(historical,sets)
     before={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
-    adapters,training=train(cpu,rows,epochs=2,lr=0.0003,initial=adapters)
+    adapters,training=train(cpu,rows,epochs=1,lr=0.0001,initial=adapters)
     after={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
     result=quality(before,after,historical)
     args.output.mkdir(parents=True,exist_ok=True)
