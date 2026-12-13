@@ -98,7 +98,13 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows):
+def train(cpu,rows,*,epochs=1,lr=LR):
+    if type(epochs) is not int or not 1<=epochs<=4:
+        raise ValueError("Invalid epoch count")
+    if type(lr) not in (int,float) or not 0.00001<=lr<=0.002:
+        raise ValueError("Invalid learning rate")
+    if not 1<=len(rows)<=192:
+        raise ValueError("Invalid training size")
     torch=cpu.torch
     torch.manual_seed(SEED)
     model=cpu.model
@@ -106,32 +112,38 @@ def train(cpu,rows):
     adapters=attach(model,torch)
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
-    optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
+    optimizer=torch.optim.AdamW(list(adapters.values()),lr=lr)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
-    order=list(range(len(encoded)));random.Random(SEED).shuffle(order)
+    rng=random.Random(SEED)
+    orders=[]
+    for _ in range(epochs):
+        order=list(range(len(encoded)))
+        rng.shuffle(order)
+        orders.append(order)
     pad=cpu.tokenizer.pad_token_id
     if pad is None:pad=cpu.tokenizer.eos_token_id
     losses=[]
     model.train()
     try:
-        for start in range(0,len(order),BATCH):
-            batch=[encoded[i] for i in order[start:start+BATCH]]
-            length=max(len(x) for x,_ in batch)
-            inputs=torch.tensor([x+[pad]*(length-len(x)) for x,_ in batch],device=device)
-            labels=torch.tensor([y+[-100]*(length-len(y)) for _,y in batch],device=device)
-            attention=torch.tensor([[1]*len(x)+[0]*(length-len(x)) for x,_ in batch],device=device)
-            optimizer.zero_grad(set_to_none=True)
-            loss=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False).loss
-            if not torch.isfinite(loss):raise RuntimeError("Nonfinite training loss")
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
-            optimizer.step()
-            losses.append(float(loss.detach()))
+        for order in orders:
+            for start in range(0,len(order),BATCH):
+                batch=[encoded[i] for i in order[start:start+BATCH]]
+                length=max(len(x) for x,_ in batch)
+                inputs=torch.tensor([x+[pad]*(length-len(x)) for x,_ in batch],device=device)
+                labels=torch.tensor([y+[-100]*(length-len(y)) for _,y in batch],device=device)
+                attention=torch.tensor([[1]*len(x)+[0]*(length-len(x)) for x,_ in batch],device=device)
+                optimizer.zero_grad(set_to_none=True)
+                loss=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False).loss
+                if not torch.isfinite(loss):raise RuntimeError("Nonfinite training loss")
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
+                optimizer.step()
+                losses.append(float(loss.detach()))
     finally:model.eval()
     after=tensor_digest(adapters)
     base_after=tensor_digest(frozen)
     if before==after or base_before!=base_after:raise RuntimeError("Parameter integrity check failed")
-    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":1,
+    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":epochs,"learning_rate":lr,
                      "trainable_parameters":sum(p.numel() for p in adapters.values()),
                      "frozen_parameters":sum(p.numel() for p in frozen.values()),
                      "adapter_before_sha256":before,"adapter_after_sha256":after,
