@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/logos-omega-integrated.yml']
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: logos-omega-integrated
   cancel-in-progress: true
@@ -53,6 +54,38 @@ jobs:
           result={'data':audit(),'symbolic':{s:evaluate(s,{r['id']:solve(r['prompt'])['answer'] for r in rows},mode='symbolic_reference') for s,rows in suite().items()},'neural_accuracy_measured':False,'external_validation':False,'gpu_started':False}
           pathlib.Path('/tmp/omega-integrated/report.json').write_text(json.dumps(result,indent=2))
           print(json.dumps({'data':result['data'],'symbolic':{s:r['overall'] for s,r in result['symbolic'].items()}},indent=2))
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-pretrained-experimental-evidence
+          run-id: 49136165819
+          github-token: ${{ github.token }}
+          path: /tmp/omega-360m-evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: omega-candidate-v2-evidence
+          run-id: 49136873920
+          github-token: ${{ github.token }}
+          path: /tmp/omega-qwen-evidence
+      - name: Analyze archived neural outputs without new training
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          from super_professeur.logos_omega_pretrained_pilot import partitions
+          from super_professeur.logos_omega_diagnostics import analyze,compare
+          groups=partitions()
+          ids={r['id'] for rows in groups.values() for r in rows}
+          def load(path,stage):
+              records=[json.loads(line) for line in pathlib.Path(path).read_text().splitlines()]
+              chosen=[r for r in records if r['stage']==stage]
+              assert len(chosen)==len(ids) and {r['id'] for r in chosen}==ids
+              return {r['id']:r['raw'] for r in chosen}
+          b=load('/tmp/omega-360m-evidence/predictions.jsonl','before')
+          a=load('/tmp/omega-360m-evidence/predictions.jsonl','after')
+          q=load('/tmp/omega-qwen-evidence/predictions.jsonl','base')
+          result={'smollm2_paired':compare(b,a),'qwen_base':analyze(q),'new_training':False,'external_validation':False}
+          pathlib.Path('/tmp/omega-integrated/neural_error_audit.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({'transitions':result['smollm2_paired']['transitions'],'gains':result['smollm2_paired']['gains'],'qwen_cells':result['qwen_base']['cells']},indent=2))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
