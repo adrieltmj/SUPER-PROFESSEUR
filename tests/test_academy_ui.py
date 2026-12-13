@@ -107,6 +107,15 @@ def test_academy_knowledge_map_contract(tmp_path):
         ids = {node["id"] for node in result["nodes"]}
         assert "hidden-hypothesis" not in ids
         assert all(e["source"] in ids and e["target"] in ids for e in result["edges"])
+        first = client.get("/v1/knowledge/map?limit=40",headers=headers)
+        assert first.status_code == 200
+        first = first.json()
+        assert len(first["nodes"]) == 40 and first["next_offset"] == 40
+        second = client.get("/v1/knowledge/map?limit=40&offset=40",headers=headers).json()
+        assert len(second["nodes"]) == 40 and second["next_offset"] == 80
+        assert not ({n["id"] for n in first["nodes"]} & {n["id"] for n in second["nodes"]})
+        assert client.get("/v1/knowledge/map?limit=121",headers=headers).status_code == 422
+        assert client.get("/v1/knowledge/map?offset=-1",headers=headers).status_code == 422
         filtered = client.get("/v1/knowledge/map?domain=physique",headers=headers).json()
         assert len(filtered["nodes"]) == 14
         assert all(n["domain"] == "physique" for n in filtered["nodes"])

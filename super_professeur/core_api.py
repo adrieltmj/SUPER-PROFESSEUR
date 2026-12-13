@@ -30,9 +30,9 @@ def build_core_router(knowledge,practice,current_user,limit,provider=None):
         return {"results":[d.public() for d in knowledge.search(q,domain)],"scope":"local_curated_corpus"}
 
     @router.get("/knowledge/map")
-    def knowledge_map(request: Request,domain: str | None=Query(default=None,max_length=80),offset: int=Query(0,ge=0,le=1000),limit: int=Query(120,ge=1,le=120),user=Depends(current_user)):
+    def knowledge_map(request: Request,domain: str | None=Query(default=None,max_length=80),offset: int=Query(0,ge=0,le=1000),page_size: int=Query(120,ge=1,le=120,alias="limit"),user=Depends(current_user)):
         limit(request,"knowledge-map")
-        return concept_map(knowledge,domain,offset,limit)
+        return concept_map(knowledge,domain,offset,page_size)
 
     @router.get("/knowledge/concepts/{ident}")
     def knowledge_concept(ident: str,request: Request,user=Depends(current_user)):
