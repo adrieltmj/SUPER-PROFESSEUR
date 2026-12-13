@@ -4,6 +4,7 @@ No embedding model, external network access, documentary claim admission, or
 neural capability claim. Returns abstention for unsupported/ambiguous queries.
 """
 import math
+import json
 import re
 import unicodedata
 from collections import Counter
@@ -66,7 +67,10 @@ def search(query,*,language="fr",limit=3):
     ranks.sort(key=lambda r:(-r[0],r[1]))
     if not ranks:
         return {"status":"unsupported","matches":[],"training_eligible":False}
-    if len(ranks)>1 and ranks[0][0]-ranks[1][0]<1.0:
+    exact_ids=[r[1] for r in ranks if r[3]]
+    unrelated=any(a not in learning_path(b,nodes) and b not in learning_path(a,nodes)
+                  for i,a in enumerate(exact_ids) for b in exact_ids[i+1:])
+    if unrelated or (len(ranks)>1 and ranks[0][0]-ranks[1][0]<1.0):
         return {"status":"ambiguous","candidates":[r[1] for r in ranks[:limit]],
                 "matches":[],"training_eligible":False}
     # Return one confident scoped concept; no loosely related documents.
@@ -88,12 +92,12 @@ def context(query,*,language="fr",max_chars=1800):
         return {**result,"context":[]}
     hit=result["matches"][0]
     blocks=[]
-    used=0
+    used=2
     for p in reversed(hit["learning_path"]):
         block={"concept_id":p["concept_id"],"title":p["title"],"rule":p["rule"],
                "source":"repository-authored scoped foundational rule",
                "external_validation":False}
-        size=len(block["title"])+len(block["rule"])+len(block["source"])+len(block["concept_id"])
+        size=len(json.dumps(block,ensure_ascii=False,separators=(",",":")))+bool(blocks)
         if used+size>max_chars:
             if not blocks:
                 return {"status":"budget_exceeded","matches":[],"context":[],"training_eligible":False}
