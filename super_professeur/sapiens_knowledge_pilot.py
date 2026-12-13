@@ -13,7 +13,7 @@ import re
 from .knowledge import SEEDS, terms
 from .contracts import ModelRequest
 from .providers import ProviderError
-from .sapiens_training import MODEL, REVISION, RANK, ALPHA, train
+from .sapiens_training import MODEL, REVISION, RANK, ALPHA, train, encode
 
 SEED = "knowledge-pilot-v1"
 
@@ -145,9 +145,17 @@ def main():
     args.output.mkdir(parents=True,exist_ok=True)
     (args.output/"manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding="utf-8")
     cpu=CPUModel(MODEL,REVISION,True)
+    # Fail before baseline generation if any example exceeds the actual tokenizer budget.
+    for row in rows:
+        encode(cpu.tokenizer,row)
+    print(f'Preflight passed: {len(rows)} encoded training examples',flush=True)
     before={k:asyncio.run(evaluate_set(cpu,v)) for k,v in sets.items()}
     (args.output/"baseline.json").write_text(json.dumps(before,ensure_ascii=False,indent=2),encoding="utf-8")
-    adapters,training=train(cpu,rows,epochs=1,lr=0.0003)
+    print('Baseline saved; starting optimizer steps',flush=True)
+    adapters,training=train(cpu,rows,lr=0.0003)
+    if training['optimizer_steps']!=98 or training['learning_rate']!=0.0003:
+        raise RuntimeError('Unexpected training configuration')
+    print('Adapter training finished; starting paired evaluation',flush=True)
     # Persist experimental weights even if the later diagnostic times out.
     save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
               str(args.output/"unqualified_knowledge_adapter.safetensors"),

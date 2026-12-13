@@ -98,14 +98,16 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows):
+def train(cpu,rows,*,lr=LR):
+    if not 1<=len(rows)<=512 or not 0<lr<=0.001:
+        raise ValueError('Training budget exceeded')
     torch=cpu.torch
     torch.manual_seed(SEED)
     model=cpu.model
     adapters=attach(model,torch)
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
-    optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
+    optimizer=torch.optim.AdamW(list(adapters.values()),lr=lr)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
     order=list(range(len(encoded)));random.Random(SEED).shuffle(order)
     pad=cpu.tokenizer.pad_token_id
@@ -130,7 +132,7 @@ def train(cpu,rows):
     after=tensor_digest(adapters)
     base_after=tensor_digest(frozen)
     if before==after or base_before!=base_after:raise RuntimeError("Parameter integrity check failed")
-    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":1,
+    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":1,"learning_rate":lr,
                      "trainable_parameters":sum(p.numel() for p in adapters.values()),
                      "frozen_parameters":sum(p.numel() for p in frozen.values()),
                      "adapter_before_sha256":before,"adapter_after_sha256":after,

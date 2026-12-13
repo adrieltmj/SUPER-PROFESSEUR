@@ -26,9 +26,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install '.[test]'
-      - run: python -m pytest -q tests/test_knowledge_pilot.py
       - run: python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install 'transformers>=4.48,<5' 'huggingface-hub>=0.28,<1' safetensors
+      - name: Preflight dataset and real CPU optimizer
+        run: python -m pytest -q tests/test_knowledge_pilot.py tests/test_training.py
       - name: Train experimental weights and compare with baseline
         run: python -m super_professeur.sapiens_knowledge_pilot --allow-download --output experimental
       - uses: actions/upload-artifact@v4
