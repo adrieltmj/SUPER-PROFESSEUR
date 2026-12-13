@@ -7,6 +7,8 @@ from .intelligence import teach
 from .sapiens_benchmark import benchmark
 from .sapiens_planner import propose_plan
 from .providers import ProviderError
+from .sapiens_compact import propose_compact
+from .sapiens_audit import report as acceptance_report
 from .hybrid import answer_question
 from .sapiens_context_results import ContextConflict
 from .math_tools import rational
@@ -50,6 +52,18 @@ def build_sapiens_router(knowledge,context,current_user,limit,provider=None,cont
             except LookupError:raise HTTPException(404,"Context unavailable")
             result["context_saved"]=True
         return result
+
+    @router.get("/acceptance")
+    def acceptance(user=Depends(current_user)):
+        return acceptance_report()
+
+    @router.post("/compact-plan")
+    async def compact_plan(data: ContextInput,request: Request,user=Depends(current_user)):
+        if provider is None:raise HTTPException(503,"Local model disabled")
+        await run_in_threadpool(limit,request,"sapiens-compact-plan")
+        try:return await propose_compact(provider,data.topic)
+        except ProviderError:raise HTTPException(503,"Local model unavailable")
+        except ReasoningError as exc:raise HTTPException(422,str(exc))
 
     @router.get("/benchmark")
     def run_benchmark(request: Request,user=Depends(current_user)):

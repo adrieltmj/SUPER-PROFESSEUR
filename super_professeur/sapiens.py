@@ -6,6 +6,7 @@ import re
 from .math_tools import rational, arithmetic, solve_linear
 from .science import calculate
 from .intelligence import teach
+from .sapiens_verify import verified as cross_check
 
 class ReasoningError(ValueError):
     pass
@@ -134,16 +135,21 @@ def execute_tool(tool,inputs,knowledge):
 def execute_plan(steps,knowledge):
     ordered=ordered_steps(steps);results={};trace=[]
     for s in ordered:
+        inputs=None
+        verification={"status":"not_checked","method":"no_successful_result"}
         if any(results[d].get("status") in {"failed","blocked","insufficient_evidence"} for d in s.dependencies):
             result={"status":"blocked","reason":"Dependency unavailable"}
         else:
             try:
                 inputs=resolve_inputs(s.inputs,s.dependencies,results)
                 result=execute_tool(s.tool,inputs,knowledge)
+                verification=cross_check(s.tool,inputs,result)
+                if verification["status"]=="mismatch":
+                    result={"status":"failed","reason":"Independent computational cross-check failed"}
             except ReasoningError as exc:
                 result={"status":"failed","reason":str(exc)}
         results[s.id]=result
-        trace.append({"id":s.id,"tool":s.tool,"dependencies":list(s.dependencies),"output":result})
+        trace.append({"id":s.id,"tool":s.tool,"dependencies":list(s.dependencies),"output":result,"resolved_inputs":inputs,"verification":verification})
     complete=all(r.get("status") not in {"failed","blocked","insufficient_evidence"} for r in results.values())
     return {"status":"completed" if complete else "partial","steps":trace,
             "scope":"bounded_deterministic_reasoning","general_intelligence_validated":False}

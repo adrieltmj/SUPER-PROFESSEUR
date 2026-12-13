@@ -1,0 +1,83 @@
+"""Independent computational cross-checks for a bounded subset of SAPIENS tools.
+
+Uses integer cross multiplication rather than the primary Fraction arithmetic.
+This is implementation diversity, not independent scientific peer review.
+"""
+import re
+from math import gcd
+
+class VerificationError(ValueError):
+    pass
+
+def pair(text):
+    if not isinstance(text,str) or len(text)>160 or not re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+|/[0-9]+)?",text):
+        raise VerificationError("Invalid rational")
+    if "/" in text:
+        a,b=map(int,text.split("/"))
+    elif "." in text:
+        whole,frac=text.split(".")
+        a=int(whole+frac);b=10**len(frac)
+    else:
+        a,b=int(text),1
+    if b==0:raise VerificationError("Zero denominator")
+    g=gcd(a,b)
+    return a//g,b//g
+
+def equal(a,b):
+    return a[0]*b[1]==b[0]*a[1]
+
+def add(a,b):
+    return a[0]*b[1]+b[0]*a[1],a[1]*b[1]
+
+def neg(a):return -a[0],a[1]
+def mul(a,b):return a[0]*b[0],a[1]*b[1]
+def zero(a):return a[0]==0
+
+def verified(tool,inputs,output):
+    """Return verified, mismatch, or not_checked; never approve unsupported claims."""
+    if not isinstance(output,dict) or output.get("status") in ("failed","blocked","insufficient_evidence"):
+        return {"status":"not_checked","method":"no_successful_result"}
+    try:
+        if tool=="arithmetic":
+            a,b,r=pair(inputs["a"]),pair(inputs["b"]),pair(output["result"])
+            op=inputs["operation"]
+            if op=="add":ok=equal(r,add(a,b))
+            elif op=="subtract":ok=equal(add(r,b),a)
+            elif op=="multiply":ok=equal(r,mul(a,b))
+            elif op=="divide":ok=not zero(b) and equal(mul(r,b),a)
+            else:raise VerificationError("Unsupported operation")
+            method="integer_cross_multiplication"
+        elif tool=="linear":
+            a,b,c=map(pair,(inputs["a"],inputs["b"],inputs["c"]))
+            if zero(a):ok=output["kind"]==("infinite" if equal(b,c) else "none")
+            else:ok=output["kind"]=="unique" and equal(add(mul(a,pair(output["solution"])),b),c)
+            method="equation_substitution"
+        elif tool=="linear_system":
+            a,b,c,d,e,f=map(pair,(inputs[k] for k in "abcdef"))
+            det=add(mul(a,e),neg(mul(b,d)))
+            if not zero(det):
+                x,y=pair(output["x"]),pair(output["y"])
+                ok=output["kind"]=="unique" and equal(add(mul(a,x),mul(b,y)),c) and equal(add(mul(d,x),mul(e,y)),f)
+            else:
+                inconsistent=(zero(a) and zero(b) and not zero(c)) or (zero(d) and zero(e) and not zero(f)) or not equal(mul(a,f),mul(c,d)) or not equal(mul(b,f),mul(c,e))
+                ok=output["kind"]==("none" if inconsistent else "infinite")
+            method="two_equation_substitution_and_rank"
+        elif tool=="science":
+            p=inputs["protocol"];v={k:pair(x) for k,x in inputs["inputs"].items()}
+            result=output["results"]
+            if p=="constant-acceleration-v1":
+                t,a,u=v["seconds"],v["acceleration"],v["velocity"]
+                ok=equal(pair(result["final_velocity_m_s"]),add(u,mul(a,t))) and equal(mul(pair(result["displacement_m"]),(2,1)),add(mul((2,1),mul(u,t)),mul(a,mul(t,t))))
+            elif p=="kinetic-energy-v1":
+                ok=equal(mul(pair(result["energy_J"]),(2,1)),mul(v["mass"],mul(v["velocity"],v["velocity"])))
+            elif p=="ohm-law-v1":
+                ok=equal(pair(result["voltage_V"]),mul(v["current"],v["resistance"])) and equal(pair(result["power_W"]),mul(pair(result["voltage_V"]),v["current"]))
+            elif p=="pendulum-small-angle-squared-v1":
+                ok=equal(mul(pair(result["period_squared_over_4pi_squared_s2"]),v["gravity"]),v["length"])
+            else:return {"status":"not_checked","method":"unsupported_protocol"}
+            method="physical_model_identity"
+        else:return {"status":"not_checked","method":"no_independent_checker"}
+    except (KeyError,TypeError,ValueError,OverflowError):
+        return {"status":"mismatch","method":"invalid_result_or_inputs"}
+    return {"status":"verified" if ok else "mismatch","method":method,
+            "scope":"computational_identity_only","scientific_peer_review":False}
