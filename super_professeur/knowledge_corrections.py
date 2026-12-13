@@ -63,6 +63,8 @@ class CorrectionJournal:
     def propose(self,ident,expected_digest,body,source,reason,proposer):
         proposer=actor(proposer)
         reason=bounded(reason,2000)
+        if not isinstance(body,str) or not isinstance(source,str):
+            raise ValueError("Document text and source must be strings")
         with self.store.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             current=self._current(db,ident)
@@ -76,7 +78,8 @@ class CorrectionJournal:
             key=digest(payload)
             row=db.execute("SELECT payload,checksum FROM knowledge_corrections WHERE id=?",(key,)).fetchone()
             if row:
-                self._read(row)
+                if digest(self._read(row))!=key:
+                    raise RuntimeError("Proposal identity mismatch")
                 return key
             if db.execute("SELECT count(*) FROM knowledge_corrections").fetchone()[0]>=MAX_PROPOSALS:
                 raise ValueError("Correction journal full")

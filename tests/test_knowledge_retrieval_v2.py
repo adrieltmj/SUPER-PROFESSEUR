@@ -71,3 +71,11 @@ def test_phrase_explanation_and_unknown():
     assert hits[0]["document"]["id"]=="phrase-a"
     assert ["fluide","visqueux"] in hits[0]["matched_phrases"]
     assert ["fluide","visqueux"] not in hits[1]["matched_phrases"]
+
+
+def test_conflicting_historical_revisions_are_order_independent():
+    doc=next(d for d in SEEDS if d.id=="bio-dna")
+    latest=replace(doc,revision=2,status="rejected")
+    conflicting=replace(doc,body="Conflicting historical payload")
+    for docs in ([latest,doc,conflicting],[doc,conflicting,latest],[doc,latest,conflicting]):
+        with pytest.raises(ValueError,match="Conflicting"):rank_documents(docs,"ADN")

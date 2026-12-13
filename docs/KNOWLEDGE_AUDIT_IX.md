@@ -1,0 +1,7 @@
+# Knowledge Intelligence IX — focused integrity audit
+
+VIII CI run 49105476506: 610 passed, one skipped, one warning; all four jobs green, including browser smoke. Eight development stages have internal software validation. The actual independent question suite is still missing. SAPIENS neural quality gates are still open; no production deployment.
+
+This focused audit fixes three concrete integrity issues: external scoring now requires a separately frozen prediction digest; retrieval uses the common bounded revision validator so conflicting historical revisions cannot be ignored depending on order; correction proposal replay verifies the proposal identity as well as its payload checksum, and rejects non-string content. Strict JSON parsing rejects duplicate keys and nonfinite constants. No existing quality threshold is weakened. Add regression tests for valid-ID substitution after freezing, duplicate JSON fields, historical revision conflicts in three orders, and mismatched proposal identities. This is not a complete security certification. Operator labels are not authenticated identities, hashes do not prove independent custody, and the modules remain experimental. Main unchanged.
+
+Next neural experiment must first preserve a fresh concept holdout, use paired order-balanced training and compare against the established lexical and frozen semantic baselines. Do not relaunch the rejected LoRA adapter unchanged. No neural training started by this audit.

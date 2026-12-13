@@ -19,7 +19,7 @@ HEX=re.compile(r"[0-9a-f]{64}")
 IDENT=re.compile(r"[a-zA-Z0-9_-]{1,80}")
 
 def digest(value):
-    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
 
 def snapshot(docs):
     return sorted(eligible_documents(docs).values(),key=lambda d:d.id)
@@ -83,7 +83,9 @@ def predict(sheet,docs=SEEDS,encoder=None):
             "mode":"hybrid" if encoder is not None else "lexical",
             "encoder":MODEL+"@"+REVISION if encoder is not None else None,"predictions":rows}
 
-def score(sheet,key,predictions,docs=SEEDS):
+def score(sheet,key,predictions,docs=SEEDS,*,predictions_sha256):
+    if not isinstance(predictions_sha256,str) or not HEX.fullmatch(predictions_sha256) or digest(predictions)!=predictions_sha256:
+        raise ValueError("Predictions differ from frozen commitment")
     questions=validate_sheet(sheet)
     docs=snapshot(docs)
     by_id={d.id:d for d in docs}
@@ -148,9 +150,19 @@ def score(sheet,key,predictions,docs=SEEDS):
             "records":records,"independent_provenance_verified":False,"blindness_verified":False,
             "scientific_truth_verified":False,"automatic_promotion":False}
 
+def unique_object(pairs):
+    result={}
+    for key,value in pairs:
+        if key in result:raise ValueError("Duplicate JSON key")
+        result[key]=value
+    return result
+
+def reject_constant(value):
+    raise ValueError("Nonfinite JSON constant")
+
 def read_json(path):
     if path.stat().st_size>1_000_000:raise ValueError("Input exceeds 1 MB")
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"),object_pairs_hook=unique_object,parse_constant=reject_constant)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -159,7 +171,8 @@ def main():
     pred=sub.add_parser("predict");pred.add_argument("sheet",type=Path);pred.add_argument("--output",type=Path,required=True)
     pred.add_argument("--semantic",action="store_true");pred.add_argument("--allow-download",action="store_true")
     evaluate=sub.add_parser("score");evaluate.add_argument("sheet",type=Path);evaluate.add_argument("key",type=Path)
-    evaluate.add_argument("predictions",type=Path);evaluate.add_argument("--output",type=Path,required=True)
+    evaluate.add_argument("predictions",type=Path);evaluate.add_argument("--predictions-sha256",required=True)
+    evaluate.add_argument("--output",type=Path,required=True)
     args=p.parse_args()
     if args.command=="commit-key":
         print(digest(read_json(args.key)));return 0
@@ -168,10 +181,12 @@ def main():
         if args.allow_download and not args.semantic:p.error("Download permission is only for semantic mode")
         result=predict(sheet,encoder=Encoder(args.allow_download) if args.semantic else None)
     else:
-        result=score(sheet,read_json(args.key),read_json(args.predictions))
+        result=score(sheet,read_json(args.key),read_json(args.predictions),predictions_sha256=args.predictions_sha256)
     # Prevent accidental overwrite of a previously frozen prediction or report.
     with args.output.open("x",encoding="utf-8") as f:json.dump(result,f,ensure_ascii=False,indent=2)
-    print(json.dumps({k:v for k,v in result.items() if k not in ("records","predictions")},ensure_ascii=False,indent=2))
+    summary={k:v for k,v in result.items() if k not in ("records","predictions")}
+    if args.command=="predict":summary["predictions_sha256"]=digest(result)
+    print(json.dumps(summary,ensure_ascii=False,indent=2))
     return 0 if args.command=="predict" or result["protocol_gate"] else 1
 
 if __name__=="__main__":raise SystemExit(main())

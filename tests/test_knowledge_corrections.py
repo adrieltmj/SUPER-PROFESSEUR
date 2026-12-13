@@ -66,3 +66,21 @@ def test_persistent_journal(setup):
     key=proposal(j)
     other=CorrectionJournal(store);other.initialize()
     assert other.inspect(key)==j.inspect(key)
+
+
+def test_existing_proposal_identity_guard(setup):
+    import json
+    from super_professeur.knowledge_corrections import digest
+    store,k,j=setup
+    key=proposal(j)
+    payload=j.inspect(key)["proposal"]
+    payload["reason"]="Different reason"
+    with store.connect() as db:
+        db.execute("UPDATE knowledge_corrections SET payload=?,checksum=? WHERE id=?",(json.dumps(payload),digest(payload),key))
+    with pytest.raises(RuntimeError,match="identity"):proposal(j)
+
+def test_correction_invalid_types(setup):
+    _,_,j=setup
+    doc=SEEDS[0]
+    for body,source in ((None,doc.source),(doc.body,None)):
+        with pytest.raises(ValueError):j.propose(doc.id,doc.digest,body,source,"reason","author")

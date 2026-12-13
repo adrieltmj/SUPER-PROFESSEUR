@@ -7,6 +7,7 @@ import math
 import re
 import unicodedata
 from .knowledge import STOP
+from .knowledge_bridges import eligible_documents
 from .knowledge_retrieval_candidate import FILLER, EQUIVALENTS
 
 EXTRA_STOP=frozenset("ce cet cette ces ceci cela ca il ils elle elles on nous vous tu je me moi mon ma mes ton ta tes son sa ses leur leurs se ne pas plus ainsi aussi donc alors avec sans sur sous vers par fait faire dis dit moi svp merci pourrait pourriez pouvez aide aider question sujet chose choses".split())
@@ -76,14 +77,7 @@ def rank_documents(docs,query,domain=None,limit=3):
     if not 1<=len(query)<=300 or not 1<=limit<=20:
         raise ValueError("Invalid retrieval bounds")
     # Resolve revisions before applying evidence filters, preventing resurrection.
-    latest={}
-    for doc in docs:
-        previous=latest.get(doc.id)
-        if previous is None or doc.revision>previous.revision:
-            latest[doc.id]=doc
-        elif doc.revision==previous.revision and doc.digest!=previous.digest:
-            raise ValueError("Conflicting document revisions")
-    docs=[d for d in latest.values() if d.status=="curated_reference" and (not domain or d.domain==domain)]
+    docs=[d for d in eligible_documents(docs).values() if not domain or d.domain==domain]
     query=clean_query(query)
     q=units(query)
     query_phrases=phrases(query)
