@@ -1,11 +1,11 @@
 "use strict";
 (() => {
   const $ = id => document.getElementById(id);
-  const pages = {home:"Vue d'ensemble",tutor:"Professeur",library:"Bibliothèque",lessons:"Apprentissage",research:"Recherche",progress:"Mon parcours"};
+  const pages = {home:"Vue d'ensemble",tutor:"Professeur",library:"Bibliothèque",lessons:"Apprentissage",research:"Recherche",lab:"Laboratoire",progress:"Mon parcours"};
   let token = null, username = null, activeLesson = null, hintIndex = 0, hintCount = 0, lessonRequest = 0;
   const notice = message => { $("notice").textContent = message || ""; $("notice").hidden = !message; };
   function element(tag, text, cls) { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; }
-  function clearSession() { token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
+  function clearSession() { resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
   async function api(path,{method="GET",body,auth=false}={}) {
     if(auth && !token) throw new Error("Connectez-vous pour accéder à cet espace.");
     const headers={Accept:"application/json"};
@@ -25,6 +25,7 @@
     document.querySelectorAll("[data-page]").forEach(n=>{if(n.dataset.page===page)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");});
     $("page-title").textContent=pages[page]; notice(""); $("main").focus({preventScroll:true});window.scrollTo(0,0);
     if(page==="lessons")loadLessons();
+    if(page==="lab" && token)loadProtocols();
     if(page==="progress" && token)loadProgress();
   }
   document.querySelectorAll("[data-page]").forEach(n=>n.addEventListener("click",()=>navigate(n.dataset.page)));
@@ -54,7 +55,7 @@
     const body={username:$("username").value.trim(),password:$("password").value};
     busy(form,true);$("auth-message").textContent="";
     try{if(mode==="register"){await api("/auth/register",{method:"POST",body});$("auth-message").textContent="Compte créé. Connectez-vous maintenant.";return;}
-      const data=await api("/auth/login",{method:"POST",body});token=data.access_token;username=body.username;$("account").textContent=username+" · Déconnexion";$("auth-dialog").close();notice("Connexion réussie. Vous pouvez soumettre votre question.");
+      const data=await api("/auth/login",{method:"POST",body});token=data.access_token;username=body.username;$("account").textContent=username+" · Déconnexion";$("auth-dialog").close();notice("Connexion réussie. Vous pouvez soumettre votre question.");if(!$("protocol").closest("[data-view]").hidden)loadProtocols();
     }catch(err){$("auth-message").textContent=err.message;}finally{$("password").value="";busy(form,false);}
   });
   $("tutor-form").addEventListener("submit",e=>{e.preventDefault();submit(e.currentTarget,async()=>{
@@ -87,6 +88,44 @@
   $("hint").addEventListener("click",async()=>{if(!activeLesson||hintIndex>=hintCount)return;const id=activeLesson;const next=hintIndex+1;$("hint").disabled=true;try{const data=await api("/lessons/"+encodeURIComponent(id)+"/hints/"+next);if(id!==activeLesson)return;hintIndex=next;$("lesson-feedback").replaceChildren(element("p",data.hint));}catch(e){notice(e.message);}finally{$("hint").disabled=hintIndex>=hintCount;}});
   async function loadProgress(){if(!requireSession())return;try{const data=await api("/me/progress",{auth:true});const target=$("progress-result");const card=showResult(target,"Tentatives enregistrées","Maîtrise non vérifiée.");const lessons=data.lessons||[];if(!lessons.length)card.append(element("p","Aucune tentative enregistrée."));else for(const lesson of lessons){const item=element("div",undefined,"reference");for(const [key,value] of Object.entries(lesson)){const labels={lesson_id:"Leçon",attempts:"Tentatives",correct:"Réussites",total:"Total",last_attempt:"Dernière tentative"};item.append(element("p",(labels[key]||key)+" : "+String(value)));}card.append(item);}}catch(e){notice(e.message);}}
   $("refresh-progress").addEventListener("click",loadProgress);
+
+  const models={
+    "constant-acceleration-v1":{title:"Mouvement à accélération constante",formula:"x = v₀t + ½at² ; v = v₀ + at",fields:{velocity:["Vitesse initiale (m/s)","0"],acceleration:["Accélération (m/s²)","2"],seconds:["Durée (s)","5"]}},
+    "kinetic-energy-v1":{title:"Énergie cinétique",formula:"E = ½mv²",fields:{mass:["Masse (kg)","2"],velocity:["Vitesse (m/s)","3"]}},
+    "ohm-law-v1":{title:"Loi d’Ohm",formula:"U = RI ; P = RI²",fields:{current:["Courant (A)","2"],resistance:["Résistance (Ω)","5"]}},
+    "pendulum-small-angle-squared-v1":{title:"Pendule simple (petits angles)",formula:"T² / (4π²) = L / g",fields:{length:["Longueur (m)","1"],gravity:["Pesanteur (m/s²)","9.81"]}}
+  };
+  const resultNames={displacement_m:"Déplacement (m)",final_velocity_m_s:"Vitesse finale (m/s)",energy_J:"Énergie (J)",voltage_V:"Tension (V)",power_W:"Puissance (W)",period_squared_over_4pi_squared_s2:"Période² / (4π²) (s²)"};
+  let lastExperiment=null, labEpoch=0;
+  function resetLab(){labEpoch++;lastExperiment=null;$("lab-result").replaceChildren(element("p","Les résultats apparaîtront après le calcul."));$("lab-reproduction").replaceChildren();$("lab-reproduce").disabled=true;$("link-experiment").checked=false;$("link-experiment").disabled=true;$("hypotheses").replaceChildren();$("hypothesis-status").textContent="";$("hypothesis-question").value="";$("hypothesis-method").value="";}
+  async function loadProtocols(){try{const data=await api("/v1/science/protocols",{auth:true});const select=$("protocol");select.replaceChildren();for(const [key,fields] of Object.entries(data.protocols||{})){if(!Object.hasOwn(models,key)||!Array.isArray(fields)||fields.length!==Object.keys(models[key].fields).length||!fields.every(f=>Object.hasOwn(models[key].fields,f)))continue;const option=element("option",models[key].title);option.value=key;select.append(option);}renderInputs();}catch(e){notice(e.message);}}
+  function renderInputs(){const key=$("protocol").value;const model=Object.hasOwn(models,key)?models[key]:null;const target=$("lab-inputs");target.replaceChildren();$("lab-formula").textContent=model?model.formula:"Aucun protocole chargé. Connectez-vous.";if(!model)return;for(const [name,[label,example]] of Object.entries(model.fields)){const id="lab-"+name;const l=element("label",label);l.htmlFor=id;const input=element("input");input.id=id;input.name=name;input.value=example;input.maxLength=64;input.required=true;input.inputMode="decimal";target.append(l,input);}}
+  $("protocol").addEventListener("change",renderInputs);
+  $("lab-form").addEventListener("submit",e=>{e.preventDefault();submit(e.currentTarget,async()=>{
+    const protocol=$("protocol").value;if(!Object.hasOwn(models,protocol)){await loadProtocols();return;}
+    const inputs={};for(const key of Object.keys(models[protocol].fields))inputs[key]=$("lab-"+key).value.trim().replace(",",".");
+    const epoch=++labEpoch;lastExperiment=null;$("lab-reproduce").disabled=true;$("link-experiment").checked=false;$("link-experiment").disabled=true;$("lab-reproduction").replaceChildren();
+    $("lab-result").replaceChildren(element("p","Calcul en cours…"));
+    try{const data=await api("/v1/science/experiments",{method:"POST",auth:true,body:{protocol,inputs}});if(epoch!==labEpoch)return;
+      const target=$("lab-result");target.replaceChildren(element("span","Calcul de modèle · non validé physiquement","tag"));
+      for(const [name,value] of Object.entries(data.results||{})){const metric=element("div",undefined,"metric");metric.append(element("small",resultNames[name]||name),element("strong",value));target.append(metric);}
+      target.append(element("h3","Hypothèses du modèle"),element("p",data.assumptions),element("p","Empreinte SHA-256 : "+data.sha256,"checksum"));
+      lastExperiment=data.id;$("lab-reproduce").disabled=false;$("link-experiment").disabled=false;
+    }catch(err){if(epoch===labEpoch)$("lab-result").replaceChildren(element("p","Calcul non disponible."));throw err;}
+  });});
+  $("lab-reproduce").addEventListener("click",async()=>{if(!lastExperiment)return;const id=lastExperiment,epoch=labEpoch;$("lab-reproduce").disabled=true;try{const data=await api("/v1/science/experiments/"+encodeURIComponent(id)+"/reproduce",{method:"POST",auth:true});if(epoch!==labEpoch)return;$("lab-reproduction").replaceChildren(element("strong",data.matches?"Résultat reproduit à l'identique":"Divergence détectée"),element("p","Même implémentation. Ce contrôle n’est pas une vérification indépendante."));}catch(e){notice(e.message);}finally{if(epoch===labEpoch)$("lab-reproduce").disabled=false;}});
+  async function loadHypotheses(){if(!requireSession())return;try{const data=await api("/v1/science/proposals",{auth:true});const target=$("hypotheses");target.replaceChildren();if(!data.results.length)target.append(element("p","Aucune hypothèse enregistrée."));for(const item of data.results){const card=element("article");card.append(element("span","Hypothèse non validée","tag"),element("h3",item.question),element("p",item.method),element("p",item.experiment_id?"Calcul associé":"Sans calcul associé"));target.append(card);}}catch(e){notice(e.message);}}
+  $("load-hypotheses").addEventListener("click",loadHypotheses);
+  $("hypothesis-form").addEventListener("submit",e=>{e.preventDefault();submit(e.currentTarget,async()=>{const body={question:$("hypothesis-question").value.trim(),method:$("hypothesis-method").value.trim(),experiment_id:$("link-experiment").checked?lastExperiment:null};await api("/v1/science/proposals",{method:"POST",auth:true,body});$("hypothesis-status").textContent="Hypothèse enregistrée, sans validation scientifique.";$("hypothesis-question").value="";$("hypothesis-method").value="";await loadHypotheses();});});
+  $("reason-form").addEventListener("submit",e=>{e.preventDefault();submit(e.currentTarget,async()=>{
+    const target=$("reason-result");target.replaceChildren(element("p","Analyse du problème…"));try{
+      const data=await api("/v1/sapiens/ask",{method:"POST",auth:true,body:{question:$("reason-question").value.trim()}});
+      const card=showResult(target,data.status==="solved"?"Résultat du modèle":"Question non résolue",data.status==="solved"?undefined:data.reason||"Le moteur ne peut pas conclure.");
+      if(data.status==="solved"){card.prepend(element("span","Périmètre mathématique ou logique contrôlé","tag"));card.append(element("p",typeof data.answer==="object"?JSON.stringify(data.answer):String(data.answer)),element("p",data.independent_computational_checks?"Contrôles de calcul réussis. Pas de certification générale.":"Contrôles incomplets."));}
+      if(Array.isArray(data.trace)){card.append(element("h3","Étapes et vérifications"));for(const step of data.trace){const row=element("div",undefined,"trace");row.append(element("strong",String(step.id||"Étape")),element("pre",JSON.stringify(step,null,2)));card.append(row);}}
+    }catch(err){target.replaceChildren();throw err;}
+  });});
+
   api("/health").then(data=>{$("system").textContent="Système local · v"+data.version;}).catch(()=>{$("system").textContent="Système indisponible";});
   api("/engines").then(rows=>{const target=$("engines");const status={implemented:"Implémenté",prototype:"Prototype",contract_only:"Contrat uniquement",planned:"Planifié"};for(const row of rows){const item=element("div",undefined,"engine");item.append(element("strong",row.name+" · "+(status[row.status]||row.status)),element("p",row.mission));target.append(item);}}).catch(()=>{$("engines").textContent="État des moteurs indisponible.";});
 })();

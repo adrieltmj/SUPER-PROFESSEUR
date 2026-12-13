@@ -20,6 +20,7 @@
     <button type="button" data-page="library"><span aria-hidden="true">▤</span> Bibliothèque</button>
     <button type="button" data-page="lessons"><span aria-hidden="true">▱</span> Apprentissage</button>
     <button type="button" data-page="research"><span aria-hidden="true">⌕</span> Recherche</button>
+    <button type="button" data-page="lab"><span aria-hidden="true">⚗</span> Laboratoire</button>
     <button type="button" data-page="progress"><span aria-hidden="true">↗</span> Mon parcours</button>
   </nav>
   <div class="side-note"><span class="eyebrow">NOTRE PRINCIPE</span><p>Le savoir n'est pas une réponse.<br>C'est une capacité à comprendre.</p></div>
@@ -48,6 +49,8 @@
     <div class="page-intro"><p class="eyebrow">ESPACE PÉDAGOGIQUE</p><h1>Le professeur</h1><p>Posez une question au corpus de connaissances local. Les explications sont des références éditoriales, pas une conversation générale validée.</p></div>
     <form id="tutor-form" class="panel"><label for="topic">Quelle notion souhaitez-vous comprendre ?</label><textarea id="topic" name="topic" minlength="2" maxlength="300" rows="3" required placeholder="Ex. Comment fonctionne une équation linéaire ?"></textarea><label for="domain">Discipline</label><select id="domain"><option value="">Toutes les disciplines</option><option>mathématiques</option><option>physique</option><option>informatique</option><option>recherche</option></select><button class="primary" type="submit">Rechercher une explication →</button></form>
     <div id="tutor-result" class="result" aria-live="polite"></div>
+    <article class="panel"><p class="eyebrow">SAPIENS · CALCUL CONTRÔLÉ</p><h2>Résoudre et comprendre</h2><p>Soumettez un problème mathématique ou logique. Les étapes et les contrôles du moteur sont affichés ; les questions hors de son périmètre sont refusées.</p>
+    <form id="reason-form"><label for="reason-question">Problème à résoudre</label><textarea id="reason-question" required maxlength="300" rows="3" placeholder="additionne 2 et 3 puis multiplie le résultat par 4"></textarea><button class="primary" type="submit">Analyser le problème →</button></form><div id="reason-result" class="result" aria-live="polite"></div></article>
   </section>
   <section data-view="library" hidden>
     <div class="page-intro"><p class="eyebrow">CORPUS LOCAL</p><h1>Bibliothèque</h1><p>Consultez les documents disponibles, leurs sources et leurs versions. Aucun accès Internet automatique.</p></div>
@@ -61,6 +64,13 @@
   <section data-view="research" hidden>
     <div class="page-intro"><p class="eyebrow">MÉTHODE ET EXPÉRIMENTATION</p><h1>Atelier de recherche</h1><p>Construisez un plan de recherche reproductible à partir d'une question. Un plan ne constitue pas une découverte validée.</p></div>
     <form id="research-form" class="panel"><label for="research-topic">Question de recherche</label><textarea id="research-topic" minlength="2" maxlength="300" rows="3" required placeholder="Quelle hypothèse voulez-vous examiner ?"></textarea><button class="primary" type="submit">Élaborer un plan</button></form><div id="research-result" class="result" aria-live="polite"></div>
+  </section>
+  <section data-view="lab" hidden>
+    <div class="page-intro"><p class="eyebrow">HEPHAESTUS · LABORATOIRE NUMÉRIQUE</p><h1>Expérimenter.</h1><p>Choisissez un modèle, formulez votre hypothèse et reproduisez le calcul. Les résultats numériques ne constituent pas une validation physique.</p></div>
+    <div class="lab-grid"><form id="lab-form" class="panel"><p class="eyebrow">01 / PROTOCOLE</p><label for="protocol">Modèle scientifique</label><select id="protocol"></select><div id="lab-formula" class="formula"></div><div id="lab-inputs"></div><button class="primary" type="submit">Exécuter et enregistrer</button></form>
+    <article class="panel"><p class="eyebrow">02 / OBSERVATION</p><h2>Résultats</h2><div id="lab-result" aria-live="polite"><p>Les résultats apparaîtront après le calcul.</p></div><button id="lab-reproduce" class="outline" type="button" disabled>Reproduire le calcul</button><div id="lab-reproduction" aria-live="polite"></div></article></div>
+    <form id="hypothesis-form" class="panel"><p class="eyebrow">03 / CAHIER DE RECHERCHE</p><h2>Consigner une hypothèse</h2><label for="hypothesis-question">Question scientifique</label><textarea id="hypothesis-question" minlength="3" maxlength="300" rows="2" required></textarea><label for="hypothesis-method">Méthode et critères de réfutation</label><textarea id="hypothesis-method" minlength="3" maxlength="2000" rows="3" required></textarea><label class="check"><input id="link-experiment" type="checkbox" disabled> Associer le dernier calcul enregistré</label><button class="primary" type="submit">Enregistrer l'hypothèse</button><p id="hypothesis-status" role="status"></p></form>
+    <div class="section-head"><h2>Mes hypothèses</h2><button id="load-hypotheses" class="outline" type="button">Actualiser</button></div><div id="hypotheses" class="result" aria-live="polite"></div>
   </section>
   <section data-view="progress" hidden>
     <div class="page-intro"><p class="eyebrow">AUTONOMIE INTELLECTUELLE</p><h1>Mon parcours</h1><p>Retrouvez les tentatives enregistrées dans votre compte. La réussite d'un exercice ne prouve pas la maîtrise.</p></div>

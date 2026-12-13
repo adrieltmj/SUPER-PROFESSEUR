@@ -50,3 +50,31 @@ def test_academy_api_contract(tmp_path):
         assert client.get("/me/progress", headers=headers).status_code == 200
         assert client.post("/auth/logout", headers=headers).status_code == 200
         assert client.get("/me/progress", headers=headers).status_code == 401
+
+
+def test_academy_lab_and_reasoning_contract(tmp_path):
+    with TestClient(create_app(Settings(database=str(tmp_path / "lab.sqlite3")))) as client:
+        html = client.get("/academy").text
+        for ident in ("lab-form", "lab-reproduce", "hypothesis-form", "reason-form"):
+            assert f'id="{ident}"' in html
+        account = {"username":"lab-test", "password":"a-long-test-password"}
+        assert client.post("/auth/register", json=account).status_code == 201
+        headers = {"Authorization":"Bearer " + client.post("/auth/login", json=account).json()["access_token"]}
+        protocols = client.get("/v1/science/protocols", headers=headers).json()["protocols"]
+        assert len(protocols) == 4
+        result = client.post("/v1/science/experiments", headers=headers, json={"protocol":"kinetic-energy-v1","inputs":{"mass":"2","velocity":"3"}})
+        assert result.status_code == 201
+        report = result.json()
+        assert report["results"]["energy_J"] == "9"
+        assert not report["physical_validation"]
+        reproduced = client.post("/v1/science/experiments/" + report["id"] + "/reproduce", headers=headers).json()
+        assert reproduced["matches"]
+        assert not reproduced["independent_verification"]
+        proposal = client.post("/v1/science/proposals", headers=headers, json={"question":"La masse double-t-elle l'énergie ?", "method":"Comparer deux masses à vitesse fixe.", "experiment_id":report["id"]})
+        assert proposal.status_code == 201
+        assert not proposal.json()["eligible_for_teaching_as_fact"]
+        assert len(client.get("/v1/science/proposals", headers=headers).json()["results"]) == 1
+        reasoning = client.post("/v1/sapiens/ask", headers=headers, json={"question":"additionne 2 et 3 puis multiplie le résultat par 4"})
+        assert reasoning.status_code == 200
+        assert reasoning.json()["answer"] == "20"
+        assert not reasoning.json()["general_intelligence_certified"]
