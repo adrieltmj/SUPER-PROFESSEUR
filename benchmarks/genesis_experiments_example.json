@@ -1,0 +1,75 @@
+{
+  "variables": 1,
+  "hypotheses": [
+    {
+      "id": "A",
+      "terms": [
+        {
+          "powers": [
+            0
+          ],
+          "coefficient": "0"
+        }
+      ],
+      "uncertainty": "0"
+    },
+    {
+      "id": "B",
+      "terms": [
+        {
+          "powers": [
+            1
+          ],
+          "coefficient": "1"
+        }
+      ],
+      "uncertainty": "0"
+    },
+    {
+      "id": "C",
+      "terms": [
+        {
+          "powers": [
+            0
+          ],
+          "coefficient": "1"
+        },
+        {
+          "powers": [
+            1
+          ],
+          "coefficient": "-1"
+        }
+      ],
+      "uncertainty": "0"
+    }
+  ],
+  "candidates": [
+    {
+      "id": "left",
+      "x": [
+        "0"
+      ],
+      "measurement_error": "0",
+      "cost": 1
+    },
+    {
+      "id": "right",
+      "x": [
+        "1"
+      ],
+      "measurement_error": "0",
+      "cost": 1
+    },
+    {
+      "id": "expensive",
+      "x": [
+        "2"
+      ],
+      "measurement_error": "0",
+      "cost": 3
+    }
+  ],
+  "budget": 2,
+  "max_measurements": 2
+}
