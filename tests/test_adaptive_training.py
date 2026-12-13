@@ -35,3 +35,19 @@ def test_historical_regression():
     h={"after":{"validation":fixture(29),"transfer":fixture(12)}}
     a["validation"]["records"][20]["correct"]=False
     assert not quality(b,a,h)["pilot_quality_passed"]
+
+
+def test_composition_holdout(data):
+    from super_professeur.sapiens_adaptive_training import COMPOSITION, build_group, SEED
+    from super_professeur.sapiens_curriculum import generate
+    train,sets=data
+    extra=build_group(COMPOSITION,8,3,30,SEED+2,"train")
+    assert len(extra)==32
+    assert sum(r["language"]=="fr" for r in extra)==16
+    assert all(score(r["chosen"],r)["correct"] for r in extra)
+    heldout=sum(sets.values(),[])
+    assert not {r["chosen"] for r in extra}&{r["chosen"] for r in heldout}
+    assert not {r["question"] for r in extra}&{r["question"] for r in train+heldout}
+    effective=train+extra+generate()["train"][:160]
+    assert len(effective)==512
+    assert not {r["id"] for r in effective}&{r["id"] for r in heldout}
