@@ -18,7 +18,7 @@ from .sapiens_training import encode
 MAX_EXAMPLES=192
 MAX_TOKENS=65536
 MODELS={"HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct",
-        "Qwen/Qwen2.5-Math-1.5B-Instruct","Qwen/Qwen2.5-1.5B-Instruct"}
+        "Qwen/Qwen2.5-Math-1.5B-Instruct","Qwen/Qwen2.5-0.5B-Instruct","Qwen/Qwen2.5-1.5B-Instruct"}
 
 def diagnosis(predictions):
     report=evaluate("development",predictions,mode="neural_only")
