@@ -32,7 +32,7 @@ def parameters(domain,rng):
         return sorted([str(Fraction(a,b)),str(Fraction(c,d))])
     if domain=="kinetic_energy":
         return [a,str(Fraction(b,2))]
-    return [a,b]
+    return sorted([a,b])
 
 def expected(domain,p):
     if domain=="linear_equation":
