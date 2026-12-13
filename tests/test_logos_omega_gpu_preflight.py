@@ -30,3 +30,17 @@ def test_preflight_rejects_oversize_examples():
         def encode(self,*args,**kwargs):return [6]*512
     rows,report=evidence()
     with pytest.raises(ValueError):preflight(rows,report,TooLong())
+
+def test_balanced_v2_preflight_matches_frozen_recipe():
+    from super_professeur.logos_omega_gpu_balanced import balanced_selection
+    rows,report=evidence()
+    r=preflight(rows,report,Tokenizer(),recipe="balanced-v2")
+    selection=balanced_selection()
+    assert r["recipe"]=="balanced-v2"
+    assert r["learning_rate"]==2e-5
+    assert r["curriculum_sha256"]==selection["curriculum_sha256"]
+    assert [v["id"] for v in r["examples_tokenized"]]==[v["id"] for v in selection["rows"]]
+    assert r["input_tokens"]==432 and r["supervised_tokens"]==216
+    assert r["reference_completion_tolerant_correct"]==72
+    assert not r["ready_to_train"]
+    with pytest.raises(ValueError):preflight(rows,report,Tokenizer(),recipe="unapproved")
