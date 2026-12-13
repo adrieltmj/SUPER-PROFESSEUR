@@ -24,14 +24,16 @@ async def probe(student,rows):
 def as_predictions(rows):
     return {r["id"]:r["raw"] for r in rows}
 
-def run(output,previous,allow_download=False):
+def run(output,previous,allow_download=False,device="cpu"):
+    if device not in ("cpu","cuda"):
+        raise ValueError("Invalid device")
     from .sapiens_cpu import CPUModel
     from safetensors.torch import save_file,load_file
     started=time.monotonic()
     root=Path(output)
     root.mkdir(parents=True,exist_ok=False)
     prior=load_previous(previous)
-    student=CPUModel(MODEL,REVISION,allow_download,device="cpu")
+    student=CPUModel(MODEL,REVISION,allow_download,device=device)
     restore(student,Path(previous)/"experimental_adapter.safetensors",adapter_sha256=V3_SHA,base_sha256=BASE_SHA)
     old=curriculum()
     splits=("development","transfer")
@@ -61,7 +63,7 @@ def run(output,previous,allow_download=False):
     gate["checks"]["old_traces_retained"]=preserved["no_observed_regression"]
     gate["eligible_for_manual_review"]=all(gate["checks"].values())
     report={"model":MODEL,"revision":REVISION,"manifest":plan["manifest"],"training":stats,
-            "diagnosis":plan["diagnosis"],"old_before":old_before,"old_after":old_after,
+            "device":device,"diagnosis":plan["diagnosis"],"old_before":old_before,"old_after":old_after,
             "new_before":new_before,"new_after":new_after,
             "new_trace_certification":{s:[verify_work(row,r["raw"]) for row,r in zip(new[s],new_after[s])] for s in splits},
             "retention":preserved,"gate":gate,"seconds":time.monotonic()-started,
@@ -75,8 +77,9 @@ if __name__=="__main__":
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--previous",type=Path,required=True)
     p.add_argument("--allow-download",action="store_true")
+    p.add_argument("--device",choices=("cpu","cuda"),default="cpu")
     p.add_argument("--confirm-training",action="store_true")
     a=p.parse_args()
     if not a.confirm_training:
         p.error("Explicit training permission required")
-    run(a.output,a.previous,a.allow_download)
+    run(a.output,a.previous,a.allow_download,a.device)
