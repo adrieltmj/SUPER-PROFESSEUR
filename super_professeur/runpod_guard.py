@@ -54,6 +54,8 @@ def api(pod_id, method="GET", action=None):
 
 def stop_verified(pod_id, request=api):
     p = request(pod_id)
+    if not str(p.get("name", "")).startswith("SUPER-PROFESSEUR-"):
+        raise ValueError("Wrong project; refusing stop")
     if p.get("status") in ("RUNNING", "PROVISIONING"):
         request(pod_id, "POST", {"action": "stop"})
     p = request(pod_id)
@@ -69,9 +71,10 @@ def start_guarded(pod_id, minutes, request=api):
         request(pod_id, "POST", {"action": "start", "stopAt": end})
         p = request(pod_id)
         actual = p.get("stopAt")
-        if not actual or p.get("locked") is not False:
+        if not actual or p.get("locked") is not False or p.get("status") not in ("RUNNING","PROVISIONING"):
             raise RuntimeError("Stop lease missing")
-        if datetime.fromisoformat(actual.replace("Z", "+00:00")) > datetime.fromisoformat(end.replace("Z", "+00:00")):
+        lease = datetime.fromisoformat(actual.replace("Z", "+00:00"))
+        if not datetime.now(timezone.utc) < lease <= datetime.fromisoformat(end.replace("Z", "+00:00")):
             raise RuntimeError("Stop lease exceeds requested deadline")
         return {"id": pod_id, "status": p.get("status"), "stopAt": actual}
     except Exception:
