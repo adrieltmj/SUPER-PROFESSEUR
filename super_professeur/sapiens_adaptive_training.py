@@ -47,6 +47,25 @@ COMPOSITION=(
   ("There are {0} kits, each containing {1} red and {2} blue beads. Count all beads.",
    "Il y a {0} kits contenant chacun {1} perles rouges et {2} bleues. Combien de perles en tout ?"))
 )
+ORDER_COMPOSITION=(
+ ("N1*(N2-N3)",lambda a,b,c:a*(b-c),
+  ("There are {0} boxes with {1} items each. Remove {2} items from every box. Count the remaining items.",
+   "Il y a {0} boîtes de {1} objets chacune. On retire {2} objets de chaque boîte. Combien restent en tout ?")),
+ ("N1/(N2+N3)",lambda a,b,c:Fraction(a,b+c),
+  ("Share {0} liters equally among {1} adults and {2} children. Find each person's share.",
+   "On répartit {0} litres également entre {1} adultes et {2} enfants. Quel volume reçoit chaque personne ?"))
+)
+# Contrast operation order, not merely token choice. Targets are training-only.
+ORDER_NEGATIVES={
+ "N1*N2+N3":"N1*(N2+N3)",
+ "N1/N2-N3":"N1/N2+N3",
+ "(N1+N2)*N3":"N1+N2*N3",
+ "N1*N2-N3*N4":"N1*N2+N3*N4",
+ "(N1*N2+N3)/N4":"N1*N2+N3/N4",
+ "N1*(N2+N3)":"N1*N2+N3",
+ "N1*(N2-N3)":"N1*N2-N3",
+ "N1/(N2+N3)":"N1/N2+N3"
+}
 FRESH=(
  ("(N1-N2)*N3",lambda a,b,c:(a-b)*c,
   ("A shop has {0} packets, sells {1}, and each remaining packet contains {2} seeds. Count the seeds left.",
@@ -157,10 +176,24 @@ def balanced_replay(rows,budget=160):
             if len(output)==budget:return output
     raise ValueError("Replay sampling exhausted")
 
+def order_contrast(row):
+    if row["split"]!="train":raise ValueError("Contrast requires training rows")
+    alternative=ORDER_NEGATIVES.get(row["chosen"])
+    if not alternative:return row
+    wrong=inspect(alternative,row["question"])
+    if wrong["status"]!="candidate" or wrong["answer"]==row["expected"]:
+        return row
+    result={k:v for k,v in row.items() if k!="id"}
+    result["rejected"]=alternative
+    result["rejected_answer"]=wrong["answer"]
+    result["id"]=digest(result)
+    return result
+
 def effective_training(rows,sets):
-    replay=balanced_replay(generate()["train"])
+    replay=balanced_replay(generate()["train"],128)
     composition=build_group(COMPOSITION,8,3,30,SEED+2,"train")
-    effective=rows+composition+replay
+    composition+=build_group(ORDER_COMPOSITION,8,3,30,SEED+3,"train")
+    effective=[order_contrast(r) for r in rows+composition]+replay
     heldout=[row for group in sets.values() for row in group]
     if {r["chosen"] for r in composition}&{r["chosen"] for r in heldout}:
         raise ValueError("Composition structure leakage")
@@ -187,6 +220,7 @@ def main():
     training["replay_examples"]=len(replay)
     training["replay_distribution"]={f"{f}:{l}":n for (f,l),n in Counter((r["family"],r["language"]) for r in replay).items()}
     training["composition_examples"]=len(composition)
+    training["order_contrast_examples"]=sum(r["chosen"] in ORDER_NEGATIVES and "rejected" in r for r in replay_rows)
     training["effective_corpus_sha256"]=digest(replay_rows)
     after={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
     result=quality(before,after,historical)
