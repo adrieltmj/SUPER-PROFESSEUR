@@ -1,0 +1,9 @@
+# GENESIS IV — bounded dynamical hypothesis identification
+
+GENESIS III Foundation 49109626684: 672 passed, three skipped, one warning; all four jobs successful, internal retrieval gates and browser checks passed. No neural qualification or main promotion.
+
+IV fits autonomous affine ODE candidate fields for one or two normalized states using exact rational midpoint secants from one training trajectory. Componentwise validation chooses a sparse support (up to n+1 terms, at most seven supports per component); test labels never select the model. A whole reserved trajectory with a distinct initial state tests free rollout using only that initial state and the time grid, no teacher forcing. Implicit midpoint integration solves a rational linear system per step and verifies the discrete residual by substitution. Singular or excessive-state steps abstain. Each split has at most 13 observations, bounded rational inputs and time steps, separate user-declared derivative and trajectory tolerances. Reports include competing components, errors, persistence baseline, predictions and a replay checksum. This is a discretization-based affine identification method, not a proof of a continuous physical law: secants approximate derivatives and midpoint integration generally approximates the exact ODE solution. Different initial states do not establish independent evidence. No causal inference, unit analysis, nonlinear ODE identification, physical validation, production API, paid compute, or new neural training. Next stages should include independently collected trajectories and step-size convergence checks before stronger claims.
+
+Run locally: python -m super_professeur.genesis_dynamics benchmarks/genesis_dynamics_example.json --output dynamics-report.json
+
+Tests include known synthetic constant acceleration, discrete decay, held-out state mutation, singular integration, zero dynamics, bounds and checksum. No claim of real-world validation; CI pending.
