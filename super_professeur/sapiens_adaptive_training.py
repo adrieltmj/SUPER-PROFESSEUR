@@ -169,13 +169,16 @@ def main():
     after={k:asyncio.run(evaluate(cpu,v)) for k,v in sets.items()}
     result=quality(before,after,historical)
     args.output.mkdir(parents=True,exist_ok=True)
+    # Failed candidates remain diagnostic artifacts, never deployable checkpoints.
+    checkpoint_name="experimental_adapter.safetensors" if result["pilot_quality_passed"] else "rejected_adapter.safetensors"
     save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
-              str(args.output/"experimental_adapter.safetensors"),
+              str(args.output/checkpoint_name),
               metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     report={"model":MODEL,"revision":REVISION,"corpus_sha256":digest(rows),
             "original_corpus_sha256":CORPUS,"training":training,"before":before,"after":after,"quality":result,
             "fresh_transfer_sha256":digest(sets["fresh_transfer"]),"historical_report_sha256":hashlib.sha256((args.historical/"report.json").read_bytes()).hexdigest(),
-            "training_performed":True,"external_test_used_for_training":False}
+            "training_performed":True,"external_test_used_for_training":False,
+            "checkpoint_file":checkpoint_name,"checkpoint_eligible":result["pilot_quality_passed"]}
     (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps({"training":{k:v for k,v in training.items() if k!="losses"},
                       "before":{k:{n:v for n,v in r.items() if n!="records"} for k,r in before.items()},
