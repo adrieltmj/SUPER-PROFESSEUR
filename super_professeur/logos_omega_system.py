@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 from .logos_omega_foundation import DOMAINS,LANGS,suite,evaluate,paired,digest,parse,expected
 from .logos_omega_data import dataset,recompute,LEVELS
+from .logos_omega_diagnostics import analyze
 from .logos_omega_retrieval import context
 from .logos_omega_knowledge import graph
 from .sapiens_training import encode
@@ -41,6 +42,7 @@ def select(predictions,*,budget=108,replay_ids=()):
     if type(replay_ids) not in (list,tuple) or len(replay_ids)>budget-36 or len(set(replay_ids))!=len(replay_ids):
         raise ValueError("Invalid replay allocation")
     d=diagnosis(predictions)
+    error_analysis=analyze(predictions)
     bank=list(dataset())
     by_id={r["id"]:r for r in bank}
     if len(by_id)!=len(bank) or not set(replay_ids)<=set(by_id):
@@ -72,7 +74,7 @@ def select(predictions,*,budget=108,replay_ids=()):
     rows=replay+new
     if len(rows)!=budget or len({r["id"] for r in rows})!=budget:
         raise RuntimeError("Selection integrity failure")
-    return {"rows":rows,"diagnosis":d,"new_examples":len(new),"replay_examples":len(replay),
+    return {"rows":rows,"diagnosis":d,"error_priorities":error_analysis["priorities"],"new_examples":len(new),"replay_examples":len(replay),
             "curriculum_sha256":digest(rows),"training_performed":False}
 
 def neural_plan(selection,*,model,revision,license,epochs=1,rank=16,learning_rate=.0001,
