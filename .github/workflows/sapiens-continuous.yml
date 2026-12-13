@@ -1,0 +1,78 @@
+name: SAPIENS continuous validation
+on:
+  workflow_run:
+    workflows: ["SAPIENS disjoint direct profile"]
+    types: [completed]
+    branches: [main, 'sapiens/v0.17']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-continuous-${{ github.event.workflow_run.id || '49071814404' }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UPSTREAM_ID: ${{ github.event.workflow_run.id || '49071814404' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify upstream identity and completion
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$UPSTREAM_ID" > upstream.json
+          python - <<'PY'
+          import json,os
+          r=json.load(open("upstream.json"))
+          if (str(r["id"])!=os.environ["UPSTREAM_ID"] or
+              r["head_repository"]["full_name"]!=os.environ["GITHUB_REPOSITORY"] or
+              r["path"]!=".github/workflows/sapiens-profile-holdout.yml" or
+              r["status"]!="completed" or
+              not (r["head_branch"]=="main" or (r["head_branch"]=="sapiens/v0.17" and
+              r["head_sha"]=="35144677a79a28209edc44d529683de37a669aa4"))):
+              raise SystemExit("Untrusted or unfinished upstream workflow")
+          conclusion=r["conclusion"]
+          if conclusion not in ("success","failure","cancelled","timed_out","skipped","action_required","neutral","stale","startup_failure"):
+              raise SystemExit("Unknown upstream conclusion")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("conclusion="+conclusion+"\n")
+          print("Upstream conclusion:",conclusion)
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sapiens-profile-holdout
+          run-id: ${{ env.UPSTREAM_ID }}
+          github-token: ${{ github.token }}
+          path: historical
+      - run: python -m pip install .
+      - name: Recompute direct gate before any model download
+        env:
+          CONCLUSION: ${{ steps.upstream.outputs.conclusion }}
+        run: python -m super_professeur.sapiens_continuous --phase gate --report historical/report.json --output direct-decision.json --upstream-conclusion "$CONCLUSION" --allow-download
+      - name: Install CPU inference dependencies only after passing direct gate
+        run: |
+          python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'transformers>=4.48,<5' 'huggingface-hub>=0.28,<1'
+      - name: Automatically continue to indexed evaluation
+        env:
+          CONCLUSION: ${{ steps.upstream.outputs.conclusion }}
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+        run: python -m super_professeur.sapiens_continuous --phase indexed --report historical/report.json --output indexed-decision.json --upstream-conclusion "$CONCLUSION" --allow-download
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sapiens-continuous-decisions
+          path: |
+            direct-decision.json
+            indexed-decision.json
+          if-no-files-found: warn
