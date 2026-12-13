@@ -50,3 +50,24 @@ def test_tied_scores_use_document_id_not_input_order():
         backward=rank([other,doc],"ADN")
         assert forward==backward
         assert [r["document"]["id"] for r in forward]==["aaa-dna","bio-dna"]
+
+
+def test_inflections_and_exact_phrases():
+    from super_professeur.knowledge_retrieval_v2 import phrases,clean_query
+    assert units("proactif rétroactif")==units("proactive rétroactive")
+    assert units("longueur longitudinale")==units("longueurs longitudinales")
+    assert units("variation relative")==units("variations relatives")
+    assert ("frottement","visqueux") in phrases("frottement visqueux")
+    assert ("frottement","visqueux") not in phrases("frottement et visqueux")
+    assert clean_query("Que veut dire le mot qivorlen ?")=="qivorlen"
+    assert rank_documents(SEEDS,"Que veut dire le mot qivorlen ?")==[]
+    assert rank_documents(SEEDS,"Différence entre oubli proactif et rétroactif.","psychologie cognitive")[0]["document"]["id"]=="cog-interference"
+
+def test_phrase_explanation_and_unknown():
+    from super_professeur.knowledge import Document
+    a=Document("phrase-a","Notion témoin","test","Un fluide visqueux traverse une conduite.","https://example.org/a","curated_reference",reviewer="test")
+    b=Document("phrase-b","Notion témoin","test","Un fluide traverse un milieu visqueux.","https://example.org/b","curated_reference",reviewer="test")
+    hits=rank_documents([b,a],"fluide visqueux")
+    assert hits[0]["document"]["id"]=="phrase-a"
+    assert ["fluide","visqueux"] in hits[0]["matched_phrases"]
+    assert ["fluide","visqueux"] not in hits[1]["matched_phrases"]

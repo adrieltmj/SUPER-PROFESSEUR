@@ -18,36 +18,59 @@ ALIASES=tuple(group for group in EQUIVALENTS if group[0] not in {"bfs","dfs","re
     ("ecart type","ecart-type"),
     ("atp","adenosine triphosphate"),
     ("rc","resistance condensateur"),
+    ("proactif","proactive","proactifs","proactives"),
+    ("retroactif","retroactive","retroactifs","retroactives"),
+    ("longueur","longueurs"),
+    ("longitudinal","longitudinale","longitudinaux","longitudinales"),
+    ("relatif","relative","relatifs","relatives"),
+    ("variation","variations"),
 )
 def tokens(text):
     folded=unicodedata.normalize("NFKD",text.casefold())
     folded="".join(c for c in folded if not unicodedata.combining(c))
     return re.findall(r"[a-z0-9]+",folded)
 
-def units(text):
+# Preserve adjacency; ignored words break phrases rather than creating artificial ones.
+PATTERNS=tuple(sorted(
+    ((tuple(tokens(variant)),"alias:"+group[0]) for group in ALIASES for variant in group),
+    key=lambda x:(-len(x[0]),x[1],x[0])))
+
+def normalized_sequence(text):
     sequence=tokens(text)
-    # Normalize exact phrases before removing stop words. Prefer longest matches.
-    patterns=[]
-    for group in ALIASES:
-        for variant in group:
-            parts=tokens(variant)
-            if parts:
-                patterns.append((parts,"alias:"+group[0]))
-    patterns.sort(key=lambda x:(-len(x[0]),x[1],x[0]))
-    result=set()
+    result=[]
     i=0
     while i<len(sequence):
-        for parts,key in patterns:
-            if sequence[i:i+len(parts)]==parts:
-                result.add(key)
+        for parts,key in PATTERNS:
+            if tuple(sequence[i:i+len(parts)])==parts:
+                result.append(key)
                 i+=len(parts)
                 break
         else:
             word=sequence[i]
-            if word not in STOP and word not in FILLER and word not in EXTRA_STOP:
-                result.add(word)
+            result.append(None if word in STOP or word in FILLER or word in EXTRA_STOP else word)
             i+=1
     return result
+
+def units(text):
+    return set(normalized_sequence(text))-{None}
+
+def phrases(text):
+    sequence=normalized_sequence(text)
+    return {(a,b) for a,b in zip(sequence,sequence[1:]) if a is not None and b is not None}
+
+def clean_query(query):
+    # Only strip conversational prefixes, not the word "mot" inside a real linguistic question.
+    words=tokens(query)
+    prefixes=(
+        ("que","veut","dire","le","mot"),
+        ("que","veut","dire","le","terme"),
+        ("que","veut","dire"),
+        ("qu","est","ce","que"),
+    )
+    for prefix in prefixes:
+        if tuple(words[:len(prefix)])==prefix:
+            return " ".join(words[len(prefix):])
+    return query
 
 def rank_documents(docs,query,domain=None,limit=3):
     if not 1<=len(query)<=300 or not 1<=limit<=20:
@@ -61,7 +84,9 @@ def rank_documents(docs,query,domain=None,limit=3):
         elif doc.revision==previous.revision and doc.digest!=previous.digest:
             raise ValueError("Conflicting document revisions")
     docs=[d for d in latest.values() if d.status=="curated_reference" and (not domain or d.domain==domain)]
+    query=clean_query(query)
     q=units(query)
+    query_phrases=phrases(query)
     if not q or not docs:
         return []
     fields=[(d,units(d.title),units(d.body)) for d in docs]
@@ -86,10 +111,14 @@ def rank_documents(docs,query,domain=None,limit=3):
         coverage=sum(idf[x] for x in sorted(match))/total
         title_score=sum(idf[x] for x in sorted(title_hits))
         body_score=sum(idf[x] for x in sorted(match&body))
-        score=(3*title_score+body_score)*(0.4+0.6*coverage)
+        phrase_hits=query_phrases&(phrases(doc.title)|phrases(doc.body))
+        # Reward exact adjacent content terms, not arbitrary word co-occurrence.
+        phrase_score=sum(min(idf[a],idf[b]) for a,b in sorted(phrase_hits) if a in idf and b in idf)
+        score=(3*title_score+body_score+2*phrase_score)*(0.4+0.6*coverage)
         if q==title:
             score*=1.5
-        ranked.append((score,doc,coverage,sorted(match)))
+        ranked.append((score,doc,coverage,sorted(match),sorted(phrase_hits)))
     ranked.sort(key=lambda r:(-round(r[0],12),r[1].id))
     return [{"document":d.public(),"score":round(s,6),"weighted_coverage":round(c,4),
-             "matched_terms":m,"independently_validated":False} for s,d,c,m in ranked[:limit]]
+             "matched_terms":m,"matched_phrases":[list(p) for p in p_hits],"independently_validated":False}
+            for s,d,c,m,p_hits in ranked[:limit]]
