@@ -1,9 +1,10 @@
 import copy
+import hashlib
 import json
 from types import SimpleNamespace
 import pytest
 from super_professeur.logos_omega_data import audit,dataset,protected_keys
-from super_professeur.logos_omega_system import select,neural_plan,explain,review_lesson,compare_mastery,checkpoint,restore_checkpoint
+from super_professeur.logos_omega_system import diagnosis,select,neural_plan,explain,review_lesson,compare_mastery,checkpoint,restore_checkpoint
 from super_professeur.logos_omega_reasoning import solve,verify
 from super_professeur.logos_omega_foundation import suite,digest
 from super_professeur.logos_omega_solver import solve as solve_text
@@ -97,6 +98,7 @@ def test_real_peft_mechanics(selection,tmp_path):
     model=LlamaForCausalLM(LlamaConfig(vocab_size=32,hidden_size=16,
          intermediate_size=32,num_hidden_layers=1,num_attention_heads=2,
          num_key_value_heads=2,max_position_embeddings=64))
+    fresh=copy.deepcopy(model)
     plan=config(selection,Tokenizer())
     student=SimpleNamespace(model=model,tokenizer=Tokenizer(),name=plan["model"],revision=plan["revision"])
     with pytest.raises(ValueError):
@@ -106,3 +108,35 @@ def test_real_peft_mechanics(selection,tmp_path):
     assert r["base_unchanged"] and not r["evaluation_performed"]
     assert r["adapter_before_sha256"]!=r["adapter_after_sha256"]
     assert (tmp_path/"random-model-smoke"/"adapter"/"adapter_model.safetensors").exists()
+
+    from super_professeur.logos_omega_peft_restore import restore
+    root=tmp_path/"random-model-smoke"
+    sha=hashlib.sha256((root/"training.json").read_bytes()).hexdigest()
+    restored=SimpleNamespace(model=fresh,name=plan["model"],revision=plan["revision"])
+    result=restore(restored,root,report_sha256=sha)
+    assert result["restored"] and result["inference_only"]
+    inputs=torch.tensor([[1,3,4,5]])
+    with torch.inference_mode():
+        assert torch.equal(student.model(inputs).logits,restored.model(inputs).logits)
+    with pytest.raises(ValueError,match="digest"):
+        restore(restored,root,report_sha256="0"*64)
+
+def test_adaptive_observations_are_not_missing_answers():
+    rows=suite()["development"]
+    good=next(r for r in rows if r["domain"]=="mean" and r["language"]=="fr")
+    bad=next(r for r in rows if r["domain"]=="linear_equation" and r["language"]=="fr")
+    d=diagnosis({good["id"]:good["expected"],bad["id"]:""})["cells"]
+    assert d["mean:fr"]["observed_accuracy"]==1
+    assert d["linear_equation:fr"]["observed_accuracy"]==0
+    assert d["mean:en"]["observed_accuracy"] is None
+    assert d["mean:fr"]["learning_priority"]<d["mean:en"]["learning_priority"]<d["linear_equation:fr"]["learning_priority"]
+
+def test_pinned_file_rejects_tampering(tmp_path):
+    from super_professeur.logos_omega_peft_restore import read_pinned
+    p=tmp_path/"data"
+    p.write_bytes(b"original")
+    sha=hashlib.sha256(p.read_bytes()).hexdigest()
+    assert read_pinned(p,sha,1024)==b"original"
+    p.write_bytes(b"changed")
+    with pytest.raises(ValueError,match="digest"):
+        read_pinned(p,sha,1024)
