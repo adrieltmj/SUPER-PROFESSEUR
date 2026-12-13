@@ -274,7 +274,6 @@
     if(dialoguePending)return;
     if(dialogueContext && !await closeDialogueContext())return;
     resetDialogue();
-  navigate(Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"home",false);
   });
   $("dialogue-reuse").addEventListener("click",()=>{$("dialogue-question").value=lastQuestion;$("dialogue-question").focus();});
   $("dialogue-mode").addEventListener("change",()=>{$("dialogue-context").disabled=$("dialogue-mode").value!=="calculate";});
@@ -317,6 +316,7 @@
     finally{if(epoch===dialogueEpoch){dialoguePending=false;busy($("dialogue-form"),false);$("dialogue-reuse").disabled=!lastQuestion;$("dialogue-reset").disabled=false;}}
   });
   resetDialogue();
+  navigate(Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"home",false);
 
   api("/health").then(data=>{$("system").textContent="Système local · v"+data.version;}).catch(()=>{$("system").textContent="Système indisponible";});
   api("/engines").then(rows=>{const target=$("engines");const status={implemented:"Implémenté",prototype:"Prototype",contract_only:"Contrat uniquement",planned:"Planifié"};for(const row of rows){const item=element("div",undefined,"engine");item.append(element("strong",row.name+" · "+(status[row.status]||row.status)),element("p",row.mission));target.append(item);}}).catch(()=>{$("engines").textContent="État des moteurs indisponible.";});
