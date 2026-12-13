@@ -29,6 +29,7 @@ jobs:
         run: |
           python -m super_professeur.knowledge_retrieval_benchmark
           python -m super_professeur.knowledge_retrieval_v2_benchmark
+          python -m super_professeur.sapiens_neural_curriculum
       - run: node --check super_professeur/academy/academy.js
         if: ${{ matrix.python == '3.12' }}
       - run: node --test tests/test_academy_charts.cjs tests/test_academy_voice.cjs
