@@ -6,10 +6,10 @@ GATES=(
  ("04","Multidisciplinary reasoning","bounded_software_validated","Math, logic, fixed scientific models and retrieval."),
  ("05","Mathematics","bounded_software_validated","Exact rational operations, equations and descriptive statistics."),
  ("06","Logic","bounded_software_validated","Propositional entailment; not general theorem proving."),
- ("07","Decomposition","open","V0.12.1 GSM8K 0/12 correct, 2 candidates; 9 ungrounded proposals and 1 malformed. Specialist V0.13 indexed 0/12; all 12 proposals malformed."),
+ ("07","Decomposition","open","V0.12.1 GSM8K 0/12 correct, 2 candidates; 9 ungrounded proposals and 1 malformed. Specialist V0.13 indexed 0/12; V0.15 assisted selection 0/12, numeric coverage 1/12."),
  ("08","Planning","open","Unassisted sequence plans 2/4 per model; scaffolded Qwen planning 3/3. General planning open."),
  ("09","Multi-model coordination","live_controlled_recovery_confirmed","V0.10 actual Qwen fallback succeeded 2/2 injected failure scenarios; natural failure rates unmeasured."),
- ("10","Evaluation","open","GSM8K development sample: generalist and specialist direct each 1/12, indexed specialist 0/12. External quality and independent pedagogical evaluation remain open."),
+ ("10","Evaluation","open","GSM8K development sample: generalist and specialist direct each 1/12, indexed specialist 0/12. V0.15 selection 0/12. Diagnostic with official math chat format and extended token budget pending. External quality and independent pedagogical evaluation remain open."),
 )
 
 def report():

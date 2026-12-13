@@ -41,3 +41,37 @@ class CPUModel:
 
     async def generate(self,request: ModelRequest):
         return await asyncio.to_thread(self._generate,request)
+
+    def _generate_profile(self,question,system_prompt,max_new_tokens):
+        """Operator-only experiment. Separate from the normal API's 384-token cap."""
+        if not isinstance(question,str) or not question.strip() or len(question)>2000:
+            raise ProviderError("Invalid diagnostic question")
+        if not isinstance(system_prompt,str) or not system_prompt.strip() or len(system_prompt)>1000:
+            raise ProviderError("Invalid diagnostic system prompt")
+        if type(max_new_tokens) is not int or not 1<=max_new_tokens<=1024:
+            raise ProviderError("Diagnostic token budget exceeded")
+        import time
+        with self._lock,self.torch.inference_mode():
+            prompt=self.tokenizer.apply_chat_template(
+                [{"role":"system","content":system_prompt},{"role":"user","content":question}],
+                tokenize=False,add_generation_prompt=True)
+            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
+            n=inputs["input_ids"].shape[-1]
+            if n>3072:raise ProviderError("Context exceeds diagnostic bound")
+            start=time.monotonic()
+            output=self.model.generate(**inputs,max_new_tokens=max_new_tokens,do_sample=False,
+                                       pad_token_id=self.tokenizer.eos_token_id)
+            generated=output[0,n:]
+            count=int(generated.shape[-1])
+            eos=self.model.generation_config.eos_token_id
+            stops=set(eos if isinstance(eos,list) else [eos])
+            if self.tokenizer.eos_token_id is not None:stops.add(self.tokenizer.eos_token_id)
+            ended=bool(count and int(generated[-1].item()) in stops)
+            text=self.tokenizer.decode(generated,skip_special_tokens=True).strip()
+            return {"text":text,"provider":self.name+"@"+self.revision,"prompt_tokens":int(n),
+                    "generated_tokens":count,"budget":max_new_tokens,
+                    "stop_reason":"eos" if ended else "token_limit" if count>=max_new_tokens else "other",
+                    "seconds":round(time.monotonic()-start,3)}
+
+    async def generate_profile(self,question,system_prompt,max_new_tokens=1024):
+        return await asyncio.to_thread(self._generate_profile,question,system_prompt,max_new_tokens)
