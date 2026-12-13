@@ -49,3 +49,20 @@ def test_deterministic_manifest():
     assert manifest()==manifest()
     assert sum(x["examples"] for x in manifest().values())==288
     assert all(x["packet_bytes"]<x["expanded_examples_bytes"] for x in manifest().values())
+
+def test_export(tmp_path):
+    import hashlib
+    from super_professeur.logos_export import export
+    root=tmp_path/"new"
+    report=export(root)
+    assert report["train"]["rows"]==192
+    assert report["validation"]["training_eligible"] is False
+    assert report["transfer"]["training_eligible"] is False
+    for split, meta in report.items():
+        raw=(root/(split+".jsonl")).read_bytes()
+        assert hashlib.sha256(raw).hexdigest()==meta["jsonl_sha256"]
+        assert len(raw.splitlines())==meta["rows"]
+        assert all(json.loads(line)["training_eligible"]==(split=="train") for line in raw.splitlines())
+    assert json.loads((root/"manifest.json").read_text())["complete"]
+    with pytest.raises(FileExistsError):
+        export(root)
