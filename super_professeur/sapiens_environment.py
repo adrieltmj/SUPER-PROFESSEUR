@@ -22,7 +22,7 @@ VERSION="sapiens-environment-preflight-v1"
 GIB=2**30
 PINS={"torch":"2.8.0+cu128","transformers":"4.57.6",
       "huggingface-hub":"0.36.2","safetensors":"0.8.0",
-      "tokenizers":"0.22.2","numpy":"2.5.5"}
+      "tokenizers":"0.22.2","numpy":"2.5.5","jinja2":"3.1.6"}
 HEX=re.compile(r"[a-f0-9]{64}")
 MAX_FILE=5*GIB
 MAX_HEADER=16*1024*1024

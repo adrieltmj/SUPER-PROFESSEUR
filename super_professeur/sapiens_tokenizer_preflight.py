@@ -14,6 +14,7 @@ from .genesis_certificates import checksum
 from .sapiens_foundation_candidate import MODEL_ID,REVISION,MAX_SEQUENCE,MAX_GENERATION
 from .sapiens_scientific_curriculum import generate,validate
 from .sapiens_sft_rehearsal import prepare
+from .sapiens_environment import PINS
 
 VERSION="sapiens-qwen-tokenizer-preflight-v1"
 FILES=("LICENSE","config.json","merges.txt","tokenizer.json","tokenizer_config.json","vocab.json")
@@ -78,7 +79,19 @@ def measure(tokenizer,rows):
             "reserved_answers_tokenized_for_training":False,
             "no_truncation":True,"context_budget":MAX_SEQUENCE,"generation_budget":MAX_GENERATION}
 
+def check_dependencies():
+    required=("transformers","huggingface-hub","tokenizers","jinja2","safetensors","numpy")
+    versions={}
+    for name in required:
+        try:versions[name]=metadata.version(name)
+        except metadata.PackageNotFoundError as exc:
+            raise RuntimeError("Missing tokenizer dependency: "+name) from exc
+        if versions[name]!=PINS[name]:
+            raise RuntimeError("Tokenizer dependency version mismatch: "+name)
+    return versions
+
 def run():
+    versions=check_dependencies()
     with TemporaryDirectory() as tmp:
         root=Path(tmp);files=source_files(root)
         os.environ["HF_HUB_OFFLINE"]="1";os.environ["TRANSFORMERS_OFFLINE"]="1"
@@ -88,7 +101,7 @@ def run():
         measures=measure(tokenizer,rows)
         report={"protocol":VERSION,"model":MODEL_ID,"revision":REVISION,
                 "publisher_files":files,"downloaded_bytes":sum(r["bytes"] for r in files.values()),
-                "dependencies":{k:metadata.version(k) for k in ("transformers","huggingface-hub","tokenizers")},
+                "dependencies":versions,
                 "corpus_manifest_sha256":manifest["sha256"],"measurements":measures,
                 "tokenizer_preflight_passed":True,"model_weights_downloaded":False,
                 "model_inference_performed":False,"training_performed":False,

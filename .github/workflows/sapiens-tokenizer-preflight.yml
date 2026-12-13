@@ -7,6 +7,8 @@ on:
       - 'super_professeur/sapiens_foundation_candidate.py'
       - 'super_professeur/sapiens_scientific_curriculum.py'
       - 'super_professeur/sapiens_sft_rehearsal.py'
+      - 'requirements-neural-pilot.txt'
+      - 'super_professeur/sapiens_environment.py'
       - '.github/workflows/sapiens-tokenizer-preflight.yml'
   workflow_dispatch:
 permissions:
@@ -28,7 +30,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install '.[test]' 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'tokenizers==0.22.2' 'safetensors==0.8.0' 'numpy==2.5.5'
+      - run: python -m pip install '.[test]' 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'tokenizers==0.22.2' 'safetensors==0.8.0' 'numpy==2.5.5' 'jinja2==3.1.6'
+      - run: python -m pip check
       - run: python -m pytest -q tests/test_sapiens_tokenizer_preflight.py
       - run: python -m super_professeur.sapiens_tokenizer_preflight --allow-tokenizer-download --output tokenizer-preflight.json
       - uses: actions/upload-artifact@v4

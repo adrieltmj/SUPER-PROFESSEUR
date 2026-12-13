@@ -21,3 +21,16 @@ def test_prompt_budget_and_allowlist():
     with pytest.raises(ValueError,match="context"):prompt_ids(TooLong(),"example")
     assert len(FILES)==6 and MAX_TOTAL==20*1024*1024
     assert all(not n.endswith((".safetensors",".bin",".py")) for n in FILES)
+
+def test_dependencies_checked_before_download(monkeypatch):
+    from super_professeur import sapiens_tokenizer_preflight as p
+    def installed(name):
+        if name=="jinja2":raise p.metadata.PackageNotFoundError(name)
+        return p.PINS[name]
+    monkeypatch.setattr(p.metadata,"version",installed)
+    monkeypatch.setattr(p,"source_files",lambda path:pytest.fail("Unexpected download before dependency check"))
+    with pytest.raises(RuntimeError,match="Missing tokenizer dependency: jinja2"):p.run()
+    monkeypatch.setattr(p.metadata,"version",lambda n:"0.0" if n=="jinja2" else p.PINS[n])
+    with pytest.raises(RuntimeError,match="version mismatch: jinja2"):p.check_dependencies()
+    monkeypatch.setattr(p.metadata,"version",lambda n:p.PINS[n])
+    assert p.check_dependencies()["jinja2"]=="3.1.6"
