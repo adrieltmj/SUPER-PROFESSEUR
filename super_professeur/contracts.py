@@ -46,7 +46,7 @@ class Engine:
 
 ENGINES = (
     Engine("FOUNDATION", "API, persistence and identity", "implemented"),
-    Engine("SAPIENS", "Bounded reasoning, logic, context and typed planning; live model pending", "prototype", ("FOUNDATION",)),
+    Engine("SAPIENS", "Bounded reasoning, logic, context and typed planning; live CPU inference confirmed, quality gates open", "prototype", ("FOUNDATION",)),
     Engine("ALEXANDRIA", "Bounded versioned corpus and local retrieval", "prototype", ("SAPIENS",)),
     Engine("ATHENA", "Adaptive pedagogy", "prototype", ("FOUNDATION",)),
     Engine("MNEMOSYNE", "Learner memory", "prototype", ("FOUNDATION",)),
