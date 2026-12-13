@@ -28,7 +28,7 @@ def protected_keys():
             for rows in suite().values() for r in rows}
 
 def draw(domain,level,rng):
-    limit=(12,40,99)[level-1]
+    limit=(20,40,99)[level-1]
     a,b,c,d=[rng.randint(2,limit) for _ in range(4)]
     if domain=="linear_equation":
         x=F(b if level==1 else -b,c if level==3 else 1)
