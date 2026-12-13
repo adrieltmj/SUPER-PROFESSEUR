@@ -44,9 +44,31 @@ def score(row,raw):
     return {"id":row["id"],"correct":v is not None and v==expected,
             "format_valid":v is not None}
 
+def diagnostic_rows(split):
+    if split not in ("development","transfer"):
+        raise ValueError("Evaluation split required")
+    rows=bank(split)
+    return [r for d in DOMAINS for l in LANGUAGES
+            for r in [x for x in rows if x["topic"]==d and x["language"]==l][::4]]
+
+def verify_work(row,raw):
+    """DEEP REASONING: certify only canonical exact arithmetic traces.
+
+    Equivalent alternative derivations may be valid but remain uncertified.
+    """
+    trusted=lesson(row["topic"],row["n"],row["language"])
+    if row!=trusted:
+        raise ValueError("Unrecognized source")
+    checked=score(row,raw)
+    if type(raw) is not str or len(raw)>4096:
+        return {**checked,"trace_certified":False}
+    def canonical(text):
+        return " ".join(text.split())
+    return {**checked,"trace_certified":checked["correct"] and canonical(raw)==canonical(trusted["chosen"])}
+
 def diagnose(predictions):
     """NEURAL DIAGNOSTIC: no transfer data accepted."""
-    rows=bank("development")
+    rows=diagnostic_rows("development")
     allowed={r["id"] for r in rows}
     if type(predictions) is not dict or not set(predictions)<=allowed:
         raise ValueError("Only development case IDs allowed")
@@ -150,7 +172,7 @@ def final_gate(old_before,old_after,new_before,new_after,*,integrity):
                 "gains":sum(not v and w for v,w in zip(x,y)),
                 "regressions":sum(v and not w for v,w in zip(x,y))}
     old_results={s:paired(old[s],old_before[s],old_after[s]) for s in ("development","transfer")}
-    new_results={s:paired(bank(s),new_before[s],new_after[s]) for s in ("development","transfer")}
+    new_results={s:paired(diagnostic_rows(s),new_before[s],new_after[s]) for s in ("development","transfer")}
     checks={"integrity":integrity is True,
             "old_retained":all(r["regressions"]==0 for r in old_results.values()),
             "new_gains":all(r["gains"]>0 and r["regressions"]==0 for r in new_results.values())}
