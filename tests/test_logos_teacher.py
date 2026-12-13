@@ -8,14 +8,19 @@ def test_curriculum_and_split_isolation():
     splits=curriculum()
     assert {k:len(v) for k,v in splits.items()}=={"train":192,"validation":48,"transfer":48}
     seen=set()
+    prompts=set()
     for split, rows in splits.items():
         identities={(r["topic"],r["n"]) for r in rows}
         assert not seen & identities
         seen |= identities
+        current={r['prompt'] for r in rows}
+        assert len(current)==len(rows)
+        assert not prompts & current
+        prompts |= current
         for r in rows:
             a,b=r["n"]+2,r["n"]%7+2
-            expected={"fraction_addition":str(Fraction(a,b)+Fraction(b,a)),
-                      "linear_equation":str(b),
+            expected={"fraction_addition":str(Fraction(1,a)+Fraction(1,a+1)),
+                      "linear_equation":str(r["n"]+5),
                       "kinetic_energy":str(Fraction(a*b*b,2))+" J",
                       "mean":str(Fraction(2*a+2*b+1,3))}[r["topic"]]
             assert r["expected"]==expected
