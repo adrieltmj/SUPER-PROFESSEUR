@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from .sapiens_adaptive_training import corpus,restore,verify_historical
 from .sapiens_training import MODEL,REVISION,evaluate
-from .sapiens_structural_search import rank,neural_scorer
+from .sapiens_structural_search import rank,neural_scorer,contrast_scores
 
 def sample(rows):
     groups={}
@@ -18,6 +18,7 @@ def main():
     p.add_argument("--historical",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--allow-download",action="store_true")
+    p.add_argument("--calibrated",action="store_true")
     args=p.parse_args()
     if not args.allow_download:p.error("Explicit model download permission required")
     from .sapiens_cpu import CPUModel
@@ -31,16 +32,25 @@ def main():
         direct=asyncio.run(evaluate(cpu,rows))
         records=[]
         for row in rows:
-            result=rank(row["question"],lambda q,options:neural_scorer(cpu,q,options))
+            if args.calibrated:
+                result=rank(row["question"],lambda q,options:contrast_scores(
+                    q,options,lambda q,o,**kw:neural_scorer(cpu,q,o,**kw)),canonical=True,min_margin=0.05)
+            else:
+                result=rank(row["question"],lambda q,options:neural_scorer(cpu,q,options))
             correct=result.get("status")=="candidate" and result.get("answer")==row["expected"]
             records.append({"id":row["id"],"family":row["family"],"language":row["language"],
                             "correct":correct,**result})
         results[name]={"total":len(rows),"direct_correct":direct["correct"],
+                       "direct_completed":direct["completed"],
+                       "lost_direct_correct":sum(a["correct"] and not b["correct"] for a,b in zip(direct["records"],records)),
+                       "gained_over_direct":sum(not a["correct"] and b["correct"] for a,b in zip(direct["records"],records)),
                        "direct_records":direct["records"],
                        "hybrid_correct":sum(r["correct"] for r in records),
                        "hybrid_candidates":sum(r["status"]=="candidate" for r in records),
                        "hybrid_records":records}
     report={"model":MODEL,"revision":REVISION,"scope":"one development case per family and language",
+            "ranking_mode":"canonical_prior_calibrated" if args.calibrated else "original",
+            "prior_weight":0.5 if args.calibrated else None,
             "training_performed":False,"external_quality_gate_passed":False,
             "automatic_promotion":False,"results":results}
     args.output.parent.mkdir(parents=True,exist_ok=True)
