@@ -98,7 +98,7 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows,*,epochs=1,lr=LR):
+def train(cpu,rows,*,epochs=1,lr=LR,resume=None):
     if type(epochs) is not int or not 1<=epochs<=4:
         raise ValueError("Invalid epoch count")
     if type(lr) not in (int,float) or not 0.00001<=lr<=0.002:
@@ -109,9 +109,18 @@ def train(cpu,rows,*,epochs=1,lr=LR):
     torch.manual_seed(SEED)
     model=cpu.model
     device=next(model.parameters()).device
-    adapters=attach(model,torch)
+    if resume is None:
+        adapters=attach(model,torch)
+    else:
+        if set(resume)!={"adapter_sha256","base_sha256"}:
+            raise ValueError("Expected verified adapter and base digests")
+        adapters={n:p for n,p in model.named_parameters() if p.requires_grad}
+        if not adapters or any(not n.endswith((".a",".b")) for n in adapters):
+            raise ValueError("Restored adapters required")
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
+    if resume is not None and (before!=resume["adapter_sha256"] or base_before!=resume["base_sha256"]):
+        raise ValueError("Resume digest mismatch")
     optimizer=torch.optim.AdamW(list(adapters.values()),lr=lr)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
     rng=random.Random(SEED)
