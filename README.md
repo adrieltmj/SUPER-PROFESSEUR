@@ -43,3 +43,6 @@ Academy V : entretien pédagogique à trois modes (corpus, calcul contrôlé, br
 Academy VI : synthèse vocale facultative via les voix déclarées locales par le navigateur, lecture manuelle des réponses, vitesse, pause, reprise et arrêt. Aucun microphone, aucune reconnaissance vocale ni conversation audio en direct. Disponibilité et qualité dépendent du système ; les tests simulés ne prouvent pas la lecture sonore sur un appareil réel.
 
 Academy VII : navigation mobile repliable, liens internes par fragment, retour navigateur, gestion du clavier, délai réseau borné à 25 secondes et nettoyage des données affichées lors de la déconnexion. Le test de navigateur CI utilise Chromium/Chrome avec Playwright Core épinglé et produit des aperçus desktop/tablette/mobile. Aucun accès public ou certification de production ne découle de ces tests. Un délai réseau ne garantit pas l’annulation serveur.
+
+### Qualification Academy
+Consulter [le dossier de qualification](docs/ACADEMY_RELEASE_CANDIDATE.md) pour les résultats de référence, les instructions de démarrage et les limites. Les nouveaux changements restent soumis aux validations CI.

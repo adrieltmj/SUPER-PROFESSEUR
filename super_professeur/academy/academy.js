@@ -117,6 +117,13 @@
     "pendulum-small-angle-squared-v1":{title:"Pendule simple (petits angles)",formula:"T² / (4π²) = L / g",fields:{length:["Longueur (m)","1"],gravity:["Pesanteur (m/s²)","9.81"]}}
   };
   const resultNames={displacement_m:"Déplacement (m)",final_velocity_m_s:"Vitesse finale (m/s)",energy_J:"Énergie (J)",voltage_V:"Tension (V)",power_W:"Puissance (W)",period_squared_over_4pi_squared_s2:"Période² / (4π²) (s²)"};
+  // Localized display only: keep the exact server payload and checksum unchanged.
+  const assumptionTranslations={
+    "One-dimensional constant acceleration in classical mechanics.":"Accélération constante sur un axe, en mécanique classique.",
+    "Classical point mass; nonrelativistic velocity.":"Masse ponctuelle en mécanique classique ; vitesse non relativiste.",
+    "Ideal linear resistor, steady state; mathematical model only.":"Résistance linéaire idéale, en régime permanent ; modèle mathématique uniquement.",
+    "Ideal simple pendulum, small-angle approximation; normalized period squared.":"Pendule simple idéal, approximation des petits angles ; carré de la période normalisé."
+  };
   let lastExperiment=null, labEpoch=0;
   function resetLab(){labEpoch++;lastExperiment=null;$("protocol").replaceChildren();renderInputs();$("lab-result").replaceChildren(element("p","Les résultats apparaîtront après le calcul."));$("lab-reproduction").replaceChildren();$("lab-reproduce").disabled=true;$("link-experiment").checked=false;$("link-experiment").disabled=true;$("hypotheses").replaceChildren();$("hypothesis-status").textContent="";$("hypothesis-question").value="";$("hypothesis-method").value="";}
   async function loadProtocols(){try{const data=await api("/v1/science/protocols",{auth:true});const select=$("protocol");select.replaceChildren();for(const [key,fields] of Object.entries(data.protocols||{})){if(!Object.hasOwn(models,key)||!Array.isArray(fields)||fields.length!==Object.keys(models[key].fields).length||!fields.every(f=>Object.hasOwn(models[key].fields,f)))continue;const option=element("option",models[key].title);option.value=key;select.append(option);}renderInputs();}catch(e){notice(e.message);}}
@@ -162,7 +169,16 @@
     try{const data=await api("/v1/science/experiments",{method:"POST",auth:true,body:{protocol,inputs}});if(epoch!==labEpoch)return;
       const target=$("lab-result");target.replaceChildren(element("span","Calcul de modèle · non validé physiquement","tag"));
       for(const [name,value] of Object.entries(data.results||{})){const metric=element("div",undefined,"metric");metric.append(element("small",resultNames[name]||name),element("strong",value));target.append(metric);}
-      target.append(element("h3","Hypothèses du modèle"),element("p",data.assumptions),element("p","Empreinte SHA-256 : "+data.sha256,"checksum"));
+      const saved=element("div",undefined,"saved-inputs");
+      saved.append(element("h3","Paramètres enregistrés"),element("p",models[protocol].title));
+      const values=element("dl");
+      for(const [key,value] of Object.entries(data.inputs||{})){
+        const definition=models[protocol].fields[key];
+        values.append(element("dt",definition?definition[0]:key),element("dd",value));
+      }
+      saved.append(values);target.append(saved);
+      const assumption=Object.hasOwn(assumptionTranslations,data.assumptions)?assumptionTranslations[data.assumptions]:data.assumptions;
+      target.append(element("h3","Hypothèses du modèle"),element("p",assumption),element("p","Empreinte SHA-256 : "+data.sha256,"checksum"));
       lastExperiment=data.id;$("lab-reproduce").disabled=false;$("link-experiment").disabled=false;
     }catch(err){if(epoch===labEpoch)$("lab-result").replaceChildren(element("p","Calcul non disponible."));throw err;}
   });});
