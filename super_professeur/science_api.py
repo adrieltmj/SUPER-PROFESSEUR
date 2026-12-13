@@ -2,6 +2,7 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Query,Request
 from pydantic import BaseModel,Field
 from .science import PROTOCOLS
+from .genesis_discovery import discover
 
 class Experiment(BaseModel):
     protocol: Literal["constant-acceleration-v1","kinetic-energy-v1","ohm-law-v1","pendulum-small-angle-squared-v1"]
@@ -12,8 +13,25 @@ class Proposal(BaseModel):
     method: str=Field(min_length=3,max_length=2000)
     experiment_id: str | None=Field(default=None,max_length=80)
 
+class Observation(BaseModel):
+    x: list[str]=Field(min_length=1,max_length=2)
+    y: str=Field(max_length=64)
+
+class Discovery(BaseModel):
+    variables: int=Field(ge=1,le=2,strict=True)
+    degree: int=Field(ge=1,le=3,strict=True)
+    max_terms: int=Field(ge=1,le=3,strict=True)
+    tolerance: str=Field(max_length=64)
+    observations: dict[Literal["train","validation","test"],list[Observation]]
+
 def build_science_router(science,current_user,limit):
     router=APIRouter(prefix="/v1/science",tags=["scientific-core"])
+
+    @router.post("/discovery")
+    def discovery(data: Discovery,request: Request,user=Depends(current_user)):
+        limit(request,"science-discovery")
+        try:return discover(data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
 
     @router.get("/publications")
     def publications(q: str=Query(min_length=2,max_length=300),user=Depends(current_user)):

@@ -1,0 +1,11 @@
+# GENESIS I — mathematical hypothesis induction
+
+Mission: SUPER PROFESSEUR should develop human scientific autonomy, not simply accumulate facts or declare new discoveries. Prior reference-selector verification passed 26/27, 27/27, 23/27 (76/81) on exposed internal reference pairs; Foundation CI 49108238844 passed 626 tests, three skipped, one warning. The rejected neural adapter is not reused. The general SAPIENS quality gate remains closed.
+
+GENESIS searches up to 175 sparse polynomial supports, using one or two normalized dimensionless variables, degree at most three, at most three terms. It estimates unknown rational coefficients with exact least squares, verifies stationarity via direct residual sums, skips singular models and ranks candidates on validation data. Test responses are used only after model selection. The result includes test residuals, constant baseline, competing candidate, proposed discriminating measurement within coordinate bounds, limitations, a reproducible report checksum and a learner-facing method. The proposal uses only development data and explicitly flags an existing test input. A candidate is never elevated to established fact.
+
+CLI (no network, no model download): python -m super_professeur.genesis_discovery benchmarks/genesis_example.json --output genesis-report.json
+
+Authenticated experimental API: POST /v1/science/discovery with the same JSON structure, standard application rate limiter, no database writes. A user-supplied split and tolerance do not establish independence; the caller must normalize quantities, freeze a protocol, check dimensional consistency and measurement uncertainties, replicate externally, and check literature before claiming novelty. This engine is bounded symbolic regression, not general autonomous scientific discovery. Existing neural quality gates remain unchanged; no GPU, paid API, or production deployment. All changes on experimental branch.
+
+Tests exercise unseen synthetic coefficients, two-variable laws, noisy observations, competing hypotheses, singular matrices, zero model, reserved test label isolation, input bounds, checksum, and authenticated API. These tests do not establish generalization to physical measurements. The next stage should provide dimensional constraints, broader hypothesis families and genuinely independent measurements before promotion.
