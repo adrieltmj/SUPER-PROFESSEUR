@@ -5,7 +5,7 @@
   let token = null, username = null, activeLesson = null, hintIndex = 0, hintCount = 0, lessonRequest = 0;
   const notice = message => { $("notice").textContent = message || ""; $("notice").hidden = !message; };
   function element(tag, text, cls) { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; }
-  function clearSession() { resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
+  function clearSession() { resetMap(); resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
   async function api(path,{method="GET",body,auth=false}={}) {
     if(auth && !token) throw new Error("Connectez-vous pour accéder à cet espace.");
     const headers={Accept:"application/json"};
@@ -26,6 +26,7 @@
     $("page-title").textContent=pages[page]; notice(""); $("main").focus({preventScroll:true});window.scrollTo(0,0);
     if(page==="lessons")loadLessons();
     if(page==="lab" && token)loadProtocols();
+    if(page==="library" && token)loadMap();
     if(page==="progress" && token)loadProgress();
   }
   document.querySelectorAll("[data-page]").forEach(n=>n.addEventListener("click",()=>navigate(n.dataset.page)));
@@ -157,6 +158,48 @@
       if(Array.isArray(data.trace)){card.append(element("h3","Étapes et vérifications"));for(const step of data.trace){const row=element("div",undefined,"trace");row.append(element("strong",String(step.id||"Étape")),element("pre",JSON.stringify(step,null,2)));card.append(row);}}
     }catch(err){target.replaceChildren();throw err;}
   });});
+
+
+  let mapEpoch=0,detailEpoch=0;
+  function resetMap(){mapEpoch++;detailEpoch++;$("knowledge-map").replaceChildren();$("map-visual").replaceChildren();$("map-detail").replaceChildren();$("map-summary").textContent="";$("map-domain").replaceChildren(new Option("Toutes les disciplines",""));}
+  function drawMap(data){
+    const visual=$("map-visual");visual.replaceChildren();
+    // Larger corpora use the equally accessible grouped list rather than crowded graphics.
+    if(!data.nodes.length||data.nodes.length>20)return;
+    const groups=new Map();for(const n of data.nodes){if(!groups.has(n.domain))groups.set(n.domain,[]);groups.get(n.domain).push(n);}
+    const domains=[...groups.keys()];if(domains.length>4)return;
+    const width=700, col=width/domains.length, rows=Math.max(...[...groups.values()].map(x=>x.length)),height=70+rows*57;
+    const graph=svgNode("svg",{viewBox:"0 0 "+width+" "+height,class:"map-canvas",role:"img","aria-label":"Carte des suggestions de parcours entre "+data.nodes.length+" concepts. La liste suivante permet de consulter chaque concept."});
+    const pos=new Map();
+    domains.forEach((domain,i)=>{const x=i*col;graph.append(svgNode("rect",{x:x+5,y:8,width:col-10,height:height-16,rx:8,class:"domain-box"}),svgNode("text",{x:x+col/2,y:30,"text-anchor":"middle",class:"domain-title"},domain));groups.get(domain).forEach((n,j)=>pos.set(n.id,{x:x+col/2,y:65+j*57,node:n}));});
+    for(const edge of data.edges){const p=pos.get(edge.source),q=pos.get(edge.target);if(!p||!q)continue;const line=svgNode("line",{x1:p.x,y1:p.y,x2:q.x,y2:q.y,class:"connection"});line.append(svgNode("title",{},edge.label));graph.append(line);}
+    for(const p of pos.values()){const title=p.node.title, max=Math.max(12,Math.floor((col-23)/6.8));const short=title.length>max?title.slice(0,max-1)+"…":title;const box=svgNode("g",{});box.append(svgNode("title",{},title),svgNode("rect",{x:p.x-col/2+12,y:p.y-15,width:col-24,height:30,rx:5,class:"node"}),svgNode("text",{x:p.x,y:p.y+4,"text-anchor":"middle"},short));graph.append(box);}
+    visual.append(graph);
+  }
+  async function loadMap(){
+    if(!requireSession())return;
+    const epoch=++mapEpoch;detailEpoch++;const filter=$("map-domain").value;$("map-detail").replaceChildren();$("knowledge-map").replaceChildren();$("map-visual").replaceChildren();$("map-summary").textContent="Chargement du corpus…";
+    try{
+      const data=await api("/v1/knowledge/map"+(filter?"?domain="+encodeURIComponent(filter):""),{auth:true});if(epoch!==mapEpoch)return;
+      const select=$("map-domain");select.replaceChildren(new Option("Toutes les disciplines",""));for(const d of data.domains)select.append(new Option(d,d));select.value=filter;
+      $("map-summary").textContent=data.nodes.length+" concept(s) affiché(s) sur "+data.total+" · "+data.edges.length+" lien(s) éditorial(aux)"+(data.truncated?" · Affichage limité, choisissez une discipline.":"");
+      drawMap(data);
+      const groups=new Map();for(const node of data.nodes){if(!groups.has(node.domain)){const group=element("section",undefined,"map-domain");group.append(element("h3",node.domain));groups.set(node.domain,group);$("knowledge-map").append(group);}const button=element("button",undefined,"concept");button.type="button";button.dataset.concept=node.id;button.setAttribute("aria-pressed","false");button.append(element("strong",node.title),element("small","Version "+node.revision));button.addEventListener("click",()=>loadConcept(node.id));groups.get(node.domain).append(button);}
+      if(!data.nodes.length)$("knowledge-map").append(element("p","Aucun concept disponible."));
+    }catch(err){if(epoch===mapEpoch){$("map-summary").textContent="Carte indisponible.";notice(err.message);}}
+  }
+  async function loadConcept(id){
+    if(!requireSession())return;const epoch=++detailEpoch;const target=$("map-detail");target.replaceChildren(element("p","Chargement de la référence…"));
+    try{
+      const data=await api("/v1/knowledge/concepts/"+encodeURIComponent(id),{auth:true});if(epoch!==detailEpoch)return;
+      document.querySelectorAll("[data-concept]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.concept===id)));
+      const doc=data.document,card=showResult(target,doc.title,doc.body);card.prepend(element("span","Référence éditoriale · non indépendante","tag"));renderReferences(card,[{...doc,body:undefined}]);if(doc.reviewer)card.append(element("p","Responsable éditorial : "+doc.reviewer));
+      const action=element("button","Étudier cette notion →","primary");action.type="button";action.addEventListener("click",()=>{navigate("tutor");$("topic").value=doc.title;$("domain").value=doc.domain;$("topic").focus();});card.append(action);
+      if(data.related.length){card.append(element("h3","Concepts associés"));const list=element("div",undefined,"related-list");for(const item of data.related){const button=element("button");button.type="button";button.append(element("strong",item.title),element("small",item.label));button.addEventListener("click",()=>loadConcept(item.id));list.append(button);}card.append(list);}
+    }catch(err){if(epoch===detailEpoch){target.replaceChildren();notice(err.message);}}
+  }
+  $("map-load").addEventListener("click",loadMap);
+  $("map-domain").addEventListener("change",loadMap);
 
   api("/health").then(data=>{$("system").textContent="Système local · v"+data.version;}).catch(()=>{$("system").textContent="Système indisponible";});
   api("/engines").then(rows=>{const target=$("engines");const status={implemented:"Implémenté",prototype:"Prototype",contract_only:"Contrat uniquement",planned:"Planifié"};for(const row of rows){const item=element("div",undefined,"engine");item.append(element("strong",row.name+" · "+(status[row.status]||row.status)),element("p",row.mission));target.append(item);}}).catch(()=>{$("engines").textContent="État des moteurs indisponible.";});

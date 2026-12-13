@@ -35,3 +35,5 @@ Ouvrir http://127.0.0.1:8000/academy après le démarrage local. Interface respo
 Academy II ajoute un laboratoire de quatre modèles, la réexécution des calculs enregistrés, un cahier d’hypothèses privé et le raisonnement contrôlé SAPIENS avec traces. Les résultats restent des calculs de modèles, pas des découvertes validées.
 
 Academy III : courbes SVG interactives des quatre protocoles, lecture des valeurs en tableau accessible et prévisualisation locale approximative séparée des résultats exacts enregistrés par le serveur. Aucun service graphique externe.
+
+Academy IV : atlas du corpus éditorial existant, filtrage par discipline, liens pédagogiques explicites, provenance et accès direct au professeur. Aucun nouveau contenu ni validation scientifique indépendante ; cette interface ne valide pas ALEXANDRIA.

@@ -89,3 +89,30 @@ def test_academy_charts_asset(tmp_path):
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/javascript")
         assert "'unsafe-inline'" not in response.headers["content-security-policy"]
+
+
+def test_academy_knowledge_map_contract(tmp_path):
+    from super_professeur.knowledge import Knowledge, Document
+    app = create_app(Settings(database=str(tmp_path / "map.sqlite3")))
+    with TestClient(app) as client:
+        assert client.get("/v1/knowledge/map").status_code == 401
+        account = {"username":"map-test","password":"a-long-test-password"}
+        assert client.post("/auth/register",json=account).status_code == 201
+        headers = {"Authorization":"Bearer " + client.post("/auth/login",json=account).json()["access_token"]}
+        Knowledge(app.state.store).add([Document("hidden-hypothesis","Unverified idea","physique","Hypothesis","https://example.org","hypothesis")])
+        result = client.get("/v1/knowledge/map",headers=headers).json()
+        assert result["total"] == 10
+        assert len(result["nodes"]) == 10 and len(result["edges"]) == 11
+        assert not result["independently_validated"]
+        ids = {node["id"] for node in result["nodes"]}
+        assert "hidden-hypothesis" not in ids
+        assert all(e["source"] in ids and e["target"] in ids for e in result["edges"])
+        filtered = client.get("/v1/knowledge/map?domain=physique",headers=headers).json()
+        assert len(filtered["nodes"]) == 3
+        assert all(n["domain"] == "physique" for n in filtered["nodes"])
+        concept = client.get("/v1/knowledge/concepts/physics-force",headers=headers).json()
+        assert concept["document"]["sha256"]
+        assert concept["related"]
+        assert client.get("/v1/knowledge/concepts/hidden-hypothesis",headers=headers).status_code == 404
+        assert client.get("/v1/knowledge/concepts/missing",headers=headers).status_code == 404
+        assert 'id="knowledge-map"' in client.get("/academy").text

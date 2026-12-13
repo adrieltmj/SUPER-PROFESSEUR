@@ -5,6 +5,7 @@ from .intelligence import teach,research
 from .practice import PracticeError
 from .math_tools import solve_linear
 from .providers import draft_explanation,ProviderError
+from .academy_knowledge import concept_map,concept_detail
 
 class Topic(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
@@ -27,6 +28,21 @@ def build_core_router(knowledge,practice,current_user,limit,provider=None):
     @router.get("/knowledge/search")
     def search(q: str=Query(min_length=2,max_length=300),domain: str | None=Query(default=None,max_length=80),user=Depends(current_user)):
         return {"results":[d.public() for d in knowledge.search(q,domain)],"scope":"local_curated_corpus"}
+
+    @router.get("/knowledge/map")
+    def knowledge_map(request: Request,domain: str | None=Query(default=None,max_length=80),user=Depends(current_user)):
+        limit(request,"knowledge-map")
+        return concept_map(knowledge,domain)
+
+    @router.get("/knowledge/concepts/{ident}")
+    def knowledge_concept(ident: str,request: Request,user=Depends(current_user)):
+        limit(request,"knowledge-concept")
+        if len(ident)>80:
+            raise HTTPException(404,"Concept unavailable")
+        try:
+            return concept_detail(knowledge,ident)
+        except LookupError:
+            raise HTTPException(404,"Concept unavailable")
 
     @router.post("/tutor")
     def tutor(data: Topic,request: Request,user=Depends(current_user)):
