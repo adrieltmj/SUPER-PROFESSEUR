@@ -49,6 +49,36 @@ def save_adapter(model,root,step):
     finally:os.close(fd)
     return path,files
 
+def train_steps(model,tokenizer,rows,root,progress,*,device):
+    """Shared exact training loop for real GPU pilot and tiny CPU regression test."""
+    import torch
+    params={n:p for n,p in model.named_parameters() if p.requires_grad}
+    if not params or any("lora_" not in n for n in params):
+        raise RuntimeError("Unexpected trainable weights")
+    model.gradient_checkpointing_enable()
+    model.enable_input_require_grads()
+    model.config.use_cache=False
+    optimizer=torch.optim.AdamW(list(params.values()),lr=.0001)
+    model.train()
+    losses=[]
+    for step,row in enumerate(rows,1):
+        ids,labels=encode(tokenizer,row)
+        inputs=torch.tensor([ids],device=device)
+        targets=torch.tensor([labels],device=device)
+        optimizer.zero_grad(set_to_none=True)
+        loss=model(input_ids=inputs,attention_mask=torch.ones_like(inputs),labels=targets,use_cache=False).loss
+        if not torch.isfinite(loss):raise RuntimeError("Nonfinite loss")
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(list(params.values()),1.0,error_if_nonfinite=True)
+        optimizer.step()
+        losses.append(float(loss.detach()))
+        append_record(progress,{"stage":"training","step":step,"total":len(rows),"loss":losses[-1],
+                                "gpu_peak_bytes":torch.cuda.max_memory_allocated() if device=="cuda:0" else None})
+        if step==1 or step%12==0 or step==len(rows):
+            path,files=save_adapter(model,root,step)
+    model.eval()
+    return losses,path,files
+
 def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit_failed_gate=False):
     raw,rsha=read(predictions);rep,psha=read(report_path)
     records=[json.loads(l) for l in raw.splitlines() if l.strip()]
@@ -86,27 +116,7 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
         raise RuntimeError("Unexpected trainable weights")
     base_before=parameter_digest(frozen)
     adapter_before=parameter_digest(get_peft_model_state_dict(model))
-    model.gradient_checkpointing_enable()
-    model.enable_input_require_grads()
-    model.config.use_cache=False
-    optimizer=torch.optim.AdamW(list(params.values()),lr=.0001)
-    rows=proposal["selection"]["rows"];model.train()
-    losses=[]
-    for step,row in enumerate(rows,1):
-        ids,labels=encode(tokenizer,row)
-        inputs=torch.tensor([ids],device="cuda:0")
-        targets=torch.tensor([labels],device="cuda:0")
-        optimizer.zero_grad(set_to_none=True)
-        loss=model(input_ids=inputs,attention_mask=torch.ones_like(inputs),labels=targets,use_cache=False).loss
-        if not torch.isfinite(loss):raise RuntimeError("Nonfinite loss")
-        loss.backward()
-        torch.nn.utils.clip_grad_norm_(list(params.values()),1.0,error_if_nonfinite=True)
-        optimizer.step()
-        losses.append(float(loss.detach()))
-        append_record(progress,{"stage":"training","step":step,"total":len(rows),"loss":losses[-1],
-                                "gpu_peak_bytes":torch.cuda.max_memory_allocated()})
-        if step==1 or step%12==0 or step==len(rows):
-            path,files=save_adapter(model,root,step)
+    losses,path,files=train_steps(model,tokenizer,proposal["selection"]["rows"],root,progress,device="cuda:0")
     model.eval()
     base_after=parameter_digest(frozen)
     adapter_after=parameter_digest(get_peft_model_state_dict(model))
@@ -116,7 +126,7 @@ def run(predictions,report_path,root,*,approved_sha,confirm_training=False,admit
                "base_after":base_after,"adapter_before":adapter_before,"adapter_after":adapter_after,
                "trainable_parameters":sum(p.numel() for p in params.values()),"adapter_files":files,
                "checkpoint":path.name,"training_performed":True,"automatic_promotion":False})
-    del optimizer,params,frozen
+    del params,frozen
     model.gradient_checkpointing_disable()
     model.disable_input_require_grads()
     base=model.unload()
