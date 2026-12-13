@@ -16,7 +16,8 @@
 <aside class="sidebar">
   <div class="brand"><span class="mark" aria-hidden="true">Σ</span><div><strong>SUPER<br>PROFESSEUR</strong><small>ACADÉMIE DES SAVOIRS</small></div></div>
   <p class="section-label">ESPACE DE TRAVAIL</p>
-  <nav aria-label="Navigation principale">
+  <button type="button" class="mobile-menu" id="nav-toggle" aria-controls="main-nav" aria-expanded="false">Navigation <span aria-hidden="true">☰</span></button>
+  <nav id="main-nav" aria-label="Navigation principale">
     <button type="button" data-page="home" aria-current="page"><span aria-hidden="true">◫</span> Vue d'ensemble</button>
     <button type="button" data-page="tutor"><span aria-hidden="true">◇</span> Professeur</button>
     <button type="button" data-page="dialogue"><span aria-hidden="true">◉</span> Dialogue</button>
@@ -30,8 +31,9 @@
   <a class="api" href="/docs">Documentation API ↗</a>
 </aside>
 <main id="main" tabindex="-1">
-  <header class="topbar"><div><span class="eyebrow">INSTITUT NUMÉRIQUE</span><strong id="page-title">Vue d'ensemble</strong></div><div class="top-actions"><span id="system" role="status">Vérification du système…</span><button id="account" class="outline" type="button">Se connecter</button></div></header>
+  <header class="topbar"><div><span class="eyebrow">INSTITUT NUMÉRIQUE</span><strong id="page-title" aria-live="polite">Vue d'ensemble</strong></div><div class="top-actions"><span id="system" role="status">Vérification du système…</span><button id="account" class="outline" type="button">Se connecter</button></div></header>
   <p id="notice" role="status" aria-live="polite" hidden></p>
+  <noscript><p>Activez JavaScript pour utiliser les outils pédagogiques interactifs. La <a href="/docs">documentation API</a> reste accessible.</p></noscript>
   <section data-view="home">
     <div class="hero">
       <div class="hero-text"><p class="eyebrow">SCIENCE · MÉTHODE · TRANSMISSION</p><h1>Comprendre le monde.<br><em>Dépasser le savoir.</em></h1><p>Explorez les connaissances, interrogez les méthodes et construisez votre autonomie intellectuelle.</p><button class="primary" data-go="dialogue" type="button">Interroger le professeur <span aria-hidden="true">→</span></button></div>

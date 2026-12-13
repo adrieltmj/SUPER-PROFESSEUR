@@ -150,3 +150,15 @@ def test_academy_voice_asset_and_privacy(tmp_path):
         assert "localService===true" in voice.text
         assert "speechRecognition" not in voice.text
         assert "fetch(" not in voice.text
+
+
+def test_academy_navigation_and_session_controls(tmp_path):
+    with TestClient(create_app(Settings(database=str(tmp_path / "navigation.sqlite3")))) as client:
+        html = client.get("/academy").text
+        assert 'aria-controls="main-nav"' in html
+        assert 'aria-expanded="false"' in html
+        assert "<noscript>" in html
+        script = client.get("/academy/assets/academy.js").text
+        assert "AbortController" in script
+        assert "hashchange" in script
+        assert "resetDialogue(); resetMap(); resetLab();" in script

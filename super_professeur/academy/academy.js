@@ -2,26 +2,32 @@
 (() => {
   const $ = id => document.getElementById(id);
   const pages = {home:"Vue d'ensemble",tutor:"Professeur",dialogue:"Dialogue",library:"Bibliothèque",lessons:"Apprentissage",research:"Recherche",lab:"Laboratoire",progress:"Mon parcours"};
-  let token = null, username = null, activeLesson = null, hintIndex = 0, hintCount = 0, lessonRequest = 0;
+  let token = null, username = null, activeLesson = null, hintIndex = 0, hintCount = 0, lessonRequest = 0, loggingOut = false;
   const notice = message => { $("notice").textContent = message || ""; $("notice").hidden = !message; };
   function element(tag, text, cls) { const n=document.createElement(tag); if(text!==undefined)n.textContent=String(text); if(cls)n.className=cls; return n; }
-  function clearSession() { resetDialogue(); resetMap(); resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
+  function clearSession() { token=null; username=null; lessonRequest++; activeLesson=null; $("lesson-detail").hidden=true; $("answer").value=""; $("lesson-feedback").replaceChildren(); for(const id of ["topic","query","research-topic","reason-question","username","password"])$(id).value=""; $("domain").value=""; resetDialogue(); resetMap(); resetLab(); $("reason-result").replaceChildren(); token=null; username=null; $("account").textContent="Se connecter"; $("progress-result").replaceChildren(); $("tutor-result").replaceChildren(); $("library-result").replaceChildren(); $("research-result").replaceChildren(); }
   async function api(path,{method="GET",body,auth=false}={}) {
     if(auth && !token) throw new Error("Connectez-vous pour accéder à cet espace.");
+    if(loggingOut && path!=="/auth/logout" && !(method==="DELETE" && path.startsWith("/v1/sapiens/contexts/")))throw new Error("Déconnexion en cours.");
     const headers={Accept:"application/json"};
     const usedToken=token;
     if(auth)headers.Authorization="Bearer "+usedToken;
     if(body!==undefined)headers["Content-Type"]="application/json";
-    const response=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:"omit",cache:"no-store",redirect:"error"});
+    const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),25000);
+    try {
+    const response=await fetch(path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),credentials:"omit",cache:"no-store",redirect:"error",signal:controller.signal});
     if(response.status===401 && auth){if(token===usedToken)clearSession();throw new Error("Session expirée. Veuillez vous reconnecter.");}
     if(!response.ok){const messages={401:"Identifiants incorrects.",409:"Impossible de créer ce compte.",422:"Données invalides. Vérifiez les champs.",429:"Trop de tentatives. Réessayez plus tard.",503:"Service indisponible."};throw new Error(messages[response.status]||"Impossible de terminer la demande ("+response.status+").");}
     const data=await response.json();
     if(auth && token!==usedToken)throw new Error("Session modifiée. Réessayez.");
     return data;
+    }catch(err){if(err.name==="AbortError")throw new Error("Délai de réponse dépassé. Le serveur peut avoir reçu la demande.");throw err;}finally{clearTimeout(timeout);}
   }
-  function navigate(page) {
+  function navigate(page, updateHistory=true) {
     if(!Object.hasOwn(pages,page))return;
     if(page!=="dialogue")stopVoice();
+    if(updateHistory && location.hash!=="#"+page)history.pushState(null,"","#"+page);
+    setMenu(false);
     document.querySelectorAll("[data-view]").forEach(n=>n.hidden=n.dataset.view!==page);
     document.querySelectorAll("[data-page]").forEach(n=>{if(n.dataset.page===page)n.setAttribute("aria-current","page");else n.removeAttribute("aria-current");});
     $("page-title").textContent=pages[page]; notice(""); $("main").focus({preventScroll:true});window.scrollTo(0,0);
@@ -30,10 +36,14 @@
     if(page==="library" && token)loadMap();
     if(page==="progress" && token)loadProgress();
   }
+  function setMenu(open){$("nav-toggle").setAttribute("aria-expanded",String(open));$("main-nav").classList.toggle("is-open",open);}
+  $("nav-toggle").addEventListener("click",()=>setMenu($("nav-toggle").getAttribute("aria-expanded")!=="true"));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape" && $("nav-toggle").getAttribute("aria-expanded")==="true"){setMenu(false);$("nav-toggle").focus();}});
+  window.addEventListener("hashchange",()=>navigate(Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"home",false));
   document.querySelectorAll("[data-page]").forEach(n=>n.addEventListener("click",()=>navigate(n.dataset.page)));
   document.querySelectorAll("[data-go]").forEach(n=>n.addEventListener("click",()=>navigate(n.dataset.go)));
   document.querySelectorAll("[data-topic]").forEach(n=>n.addEventListener("click",()=>{navigate("tutor");$("topic").value=n.dataset.topic;$("domain").value=n.dataset.domain;$("topic").focus();}));
-  function requireSession(){if(token)return true;$("auth-message").textContent="Connectez-vous pour continuer.";$("auth-dialog").showModal();return false;}
+  function requireSession(){if(loggingOut){notice("Déconnexion en cours.");return false;}if(token)return true;$("auth-message").textContent="Connectez-vous pour continuer.";$("auth-dialog").showModal();return false;}
   function busy(form,value){form.querySelectorAll("button").forEach(b=>b.disabled=value);form.setAttribute("aria-busy",String(value));}
   function renderReferences(parent,refs) {
     if(!Array.isArray(refs)||!refs.length)return;
@@ -49,7 +59,16 @@
   }
   function showResult(target,title,text){target.replaceChildren();const card=element("article");card.append(element("h2",title));if(text)card.append(element("p",text));target.append(card);return card;}
   async function submit(form,callback){if(!requireSession())return;busy(form,true);notice("");try{await callback();}catch(e){notice(e.message);}finally{busy(form,false);}}
-  $("account").addEventListener("click",async()=>{if(!token){$("auth-message").textContent="";$("auth-dialog").showModal();return;}try{const contextRemoved=await closeDialogueContext();await api("/auth/logout",{method:"POST",auth:true});clearSession();notice(contextRemoved?"Vous êtes déconnecté.":"Déconnecté ; suppression du contexte serveur non confirmée.");}catch(e){clearSession();notice("Session locale effacée ; déconnexion serveur non confirmée.");}});
+  $("account").addEventListener("click",async()=>{
+    if(loggingOut)return;
+    if(!token){$("auth-message").textContent="";$("auth-dialog").showModal();return;}
+    // Do not race a context creation; let the bounded request finish first.
+    if(dialoguePending){notice("Un échange est en cours. Réessayez après sa réponse ou son délai maximal.");return;}
+    loggingOut=true;$("account").disabled=true;stopVoice();
+    try{const contextRemoved=await closeDialogueContext();await api("/auth/logout",{method:"POST",auth:true});clearSession();notice(contextRemoved?"Vous êtes déconnecté.":"Déconnecté ; suppression du contexte serveur non confirmée.");}
+    catch(e){clearSession();notice("Session locale effacée ; déconnexion serveur non confirmée.");}
+    finally{loggingOut=false;$("account").disabled=false;}
+  });
   $("close-dialog").addEventListener("click",()=>$("auth-dialog").close());
   $("auth-dialog").addEventListener("close",()=>{$("password").value="";});
   $("auth-form").addEventListener("submit",async e=>{
@@ -57,7 +76,7 @@
     const body={username:$("username").value.trim(),password:$("password").value};
     busy(form,true);$("auth-message").textContent="";
     try{if(mode==="register"){await api("/auth/register",{method:"POST",body});$("auth-message").textContent="Compte créé. Connectez-vous maintenant.";return;}
-      const data=await api("/auth/login",{method:"POST",body});token=data.access_token;username=body.username;$("account").textContent=username+" · Déconnexion";$("auth-dialog").close();notice("Connexion réussie. Vous pouvez soumettre votre question.");if(!$("protocol").closest("[data-view]").hidden)loadProtocols();
+      const data=await api("/auth/login",{method:"POST",body});token=data.access_token;username=body.username;$("account").textContent=username+" · Déconnexion";$("auth-dialog").close();notice("Connexion réussie. Vous pouvez soumettre votre question.");if(!$("protocol").closest("[data-view]").hidden)loadProtocols();if(!$("map-domain").closest("[data-view]").hidden)loadMap();if(!$("refresh-progress").closest("[data-view]").hidden)loadProgress();
     }catch(err){$("auth-message").textContent=err.message;}finally{$("password").value="";busy(form,false);}
   });
   $("tutor-form").addEventListener("submit",e=>{e.preventDefault();submit(e.currentTarget,async()=>{
@@ -99,7 +118,7 @@
   };
   const resultNames={displacement_m:"Déplacement (m)",final_velocity_m_s:"Vitesse finale (m/s)",energy_J:"Énergie (J)",voltage_V:"Tension (V)",power_W:"Puissance (W)",period_squared_over_4pi_squared_s2:"Période² / (4π²) (s²)"};
   let lastExperiment=null, labEpoch=0;
-  function resetLab(){labEpoch++;lastExperiment=null;$("lab-result").replaceChildren(element("p","Les résultats apparaîtront après le calcul."));$("lab-reproduction").replaceChildren();$("lab-reproduce").disabled=true;$("link-experiment").checked=false;$("link-experiment").disabled=true;$("hypotheses").replaceChildren();$("hypothesis-status").textContent="";$("hypothesis-question").value="";$("hypothesis-method").value="";}
+  function resetLab(){labEpoch++;lastExperiment=null;$("protocol").replaceChildren();renderInputs();$("lab-result").replaceChildren(element("p","Les résultats apparaîtront après le calcul."));$("lab-reproduction").replaceChildren();$("lab-reproduce").disabled=true;$("link-experiment").checked=false;$("link-experiment").disabled=true;$("hypotheses").replaceChildren();$("hypothesis-status").textContent="";$("hypothesis-question").value="";$("hypothesis-method").value="";}
   async function loadProtocols(){try{const data=await api("/v1/science/protocols",{auth:true});const select=$("protocol");select.replaceChildren();for(const [key,fields] of Object.entries(data.protocols||{})){if(!Object.hasOwn(models,key)||!Array.isArray(fields)||fields.length!==Object.keys(models[key].fields).length||!fields.every(f=>Object.hasOwn(models[key].fields,f)))continue;const option=element("option",models[key].title);option.value=key;select.append(option);}renderInputs();}catch(e){notice(e.message);}}
   function renderInputs(){const key=$("protocol").value;const model=Object.hasOwn(models,key)?models[key]:null;const target=$("lab-inputs");target.replaceChildren();$("lab-formula").textContent=model?model.formula:"Aucun protocole chargé. Connectez-vous.";if(!model){renderChart();return;}for(const [name,[label,example]] of Object.entries(model.fields)){const id="lab-"+name;const l=element("label",label);l.htmlFor=id;const input=element("input");input.id=id;input.name=name;input.value=example;input.maxLength=64;input.required=true;input.inputMode="decimal";target.append(l,input);}renderChart();}
 
@@ -255,6 +274,7 @@
     if(dialoguePending)return;
     if(dialogueContext && !await closeDialogueContext())return;
     resetDialogue();
+  navigate(Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):"home",false);
   });
   $("dialogue-reuse").addEventListener("click",()=>{$("dialogue-question").value=lastQuestion;$("dialogue-question").focus();});
   $("dialogue-mode").addEventListener("change",()=>{$("dialogue-context").disabled=$("dialogue-mode").value!=="calculate";});

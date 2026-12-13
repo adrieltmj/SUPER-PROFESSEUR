@@ -28,6 +28,28 @@ jobs:
         if: ${{ matrix.python == '3.12' }}
       - run: node --test tests/test_academy_charts.cjs tests/test_academy_voice.cjs
         if: ${{ matrix.python == '3.12' }}
+      - name: Academy browser smoke
+        if: ${{ matrix.python == '3.12' }}
+        run: |
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          test -n "$CHROME_BIN"
+          npm install --prefix /tmp/academy-browser --ignore-scripts --no-audit --no-fund --package-lock=false playwright-core@1.51.1
+          export NODE_PATH=/tmp/academy-browser/node_modules
+          SP_DATABASE=/tmp/academy-browser.sqlite3 python -m uvicorn super_professeur.main:app --host 127.0.0.1 --port 8765 > /tmp/academy-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/ready; then break; fi
+            sleep 1
+          done
+          node tests/academy_browser_smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ matrix.python == '3.12' && always() }}
+        with:
+          name: academy-browser-previews
+          path: academy-preview/
+          if-no-files-found: ignore
+          retention-days: 3
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_benchmark
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_hybrid_benchmark
       - run: SP_DATABASE=/tmp/sapiens-benchmark.sqlite3 python -m super_professeur.sapiens_sequence_benchmark
