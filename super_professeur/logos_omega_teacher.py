@@ -35,7 +35,7 @@ def lesson(domain,level,n,language):
         params=[a,c,str(k)]
         q=(f"Résous {a}x + {c} = {k}." if fr else f"Solve {a}x + {c} = {k}.")
         steps=[f"{a}x = {k} - {c} = {a*x}",f"x = ({a*x})/{a} = {x}"]
-        wrong=x+Fraction(1,a)
+        wrong=k/a
         correction="Soustraire la constante avant de diviser." if fr else "Subtract the constant before dividing."
         answer=x
     elif domain=="mean":
@@ -59,7 +59,9 @@ def lesson(domain,level,n,language):
         den=p.denominator*r.denominator
         answer=Fraction(num,den)
         steps=[f"({p}) + ({r}) = {num}/{den}",f"{num}/{den} = {answer}"]
-        wrong=answer+1
+        wrong=Fraction(p.numerator+r.numerator,p.denominator+r.denominator)
+        if wrong==answer:
+            raise RuntimeError("Counterexample unexpectedly correct")
         correction="Utiliser un dénominateur commun et respecter les signes." if fr else "Use a common denominator and preserve signs."
     elif domain=="kinetic_energy":
         v=Fraction(b,level)
