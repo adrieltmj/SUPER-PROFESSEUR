@@ -35,7 +35,7 @@ def test_provider_contract():
         assert payload["stream"] is False and payload["options"]["num_predict"]==512
         return {"response":"Questions à vérifier","done":True}
     result=asyncio.run(LocalModel("test-model",send=fake).generate(ModelRequest("Bonjour")))
-    assert result.provider=="ollama-local"
+    assert result.provider=="ollama-local:test-model"
 
 def test_provider_rejects_incomplete():
     with pytest.raises(ProviderError):

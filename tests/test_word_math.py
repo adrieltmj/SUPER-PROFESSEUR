@@ -79,3 +79,7 @@ def test_api(tmp_path):
         h={"Authorization":"Bearer "+c.post("/auth/login",json=p).json()["access_token"]}
         assert c.post("/v1/sapiens/word-plan",headers=h,json={"question":QUESTION}).status_code==503
         assert c.post("/v1/sapiens/ask",headers=h,json={"question":"calcule 25 % de 80"}).json()["answer"]=="20"
+
+
+def test_malformed_grouping_not_split_into_operands():
+    assert grounded_numbers("Cost 1,2 dollars")[0]==set()

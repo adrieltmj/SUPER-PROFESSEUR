@@ -30,3 +30,7 @@ def test_provider_failure():
 
 def test_malformed_grouping():
     assert extract("Final answer: 1,2") is None
+
+
+def test_grouped_decimal():
+    assert extract("Final answer: 1,200.50")==Fraction("1200.50")
