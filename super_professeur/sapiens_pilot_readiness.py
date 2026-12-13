@@ -83,6 +83,8 @@ def offline():
     os.environ["TRANSFORMERS_OFFLINE"]="1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
     os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"]="1"
+    # Must be set before initializing CUDA/cuBLAS in this local CLI process.
+    os.environ["CUBLAS_WORKSPACE_CONFIG"]=":4096:8"
 
 def rehearse(directory,sheet,declaration,*,inventory_sha256,declaration_sha256,output):
     if not hash_ok(inventory_sha256):raise ValueError("Reviewed external model inventory digest required")
@@ -105,6 +107,7 @@ def rehearse(directory,sheet,declaration,*,inventory_sha256,declaration_sha256,o
     out=Path(output);out.mkdir(parents=True,exist_ok=False)
     torch.cuda.reset_peak_memory_stats(device)
     torch.use_deterministic_algorithms(True)
+    torch.backends.cuda.matmul.allow_tf32=False
     model=AutoModelForCausalLM.from_pretrained(model_path,local_files_only=True,
         trust_remote_code=False,use_safetensors=True,torch_dtype=torch.bfloat16,attn_implementation="sdpa")
     model.to(device);model.eval();model.config.use_cache=False
