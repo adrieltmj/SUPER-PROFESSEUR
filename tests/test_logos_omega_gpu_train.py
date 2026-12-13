@@ -28,7 +28,8 @@ def test_partial_checkpoint_never_looks_final(tmp_path):
     with pytest.raises(RuntimeError):save_adapter(Model(),tmp_path,1)
     assert not (tmp_path/"adapter-step-001").exists()
 
-def test_real_qwen_pilot_loop(tmp_path):
+@pytest.mark.parametrize("kl_weight",[0.0,1.0])
+def test_real_qwen_pilot_loop(tmp_path,kl_weight):
     torch=pytest.importorskip("torch")
     pytest.importorskip("peft")
     from transformers import Qwen2Config,Qwen2ForCausalLM
@@ -51,7 +52,7 @@ def test_real_qwen_pilot_loop(tmp_path):
     base_before=parameter_digest(frozen)
     adapter_before=parameter_digest(get_peft_model_state_dict(model))
     losses,path,files=train_steps(model,Tokenizer(),[{"prompt":"q","chosen":"a"}]*2,
-         tmp_path,tmp_path/"progress.jsonl",device="cpu")
+         tmp_path,tmp_path/"progress.jsonl",device="cpu",learning_rate=2e-5,kl_weight=kl_weight)
     assert len(losses)==2
     assert parameter_digest(frozen)==base_before
     trained=parameter_digest(get_peft_model_state_dict(model))
