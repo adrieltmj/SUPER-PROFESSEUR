@@ -47,13 +47,35 @@ jobs:
         run: docker compose down -v
 
   atelier-browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # Avoid rolling runner OS changes and unnecessary system package downloads.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: python -m pip install '.[test]' 'playwright==1.66.0'
-      - run: python -m playwright install --with-deps chromium
+      - name: Install pinned Chromium
+        run: python -m playwright install chromium
+      - name: Verify Chromium launch and install missing system dependencies only if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke() {
+            python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              page.set_content("<p>Chromium ready</p>")
+              assert page.locator("p").inner_text() == "Chromium ready"
+              browser.close()
+          PY
+          }
+          if ! smoke; then
+            echo "Chromium launch failed; attempting one bounded dependency installation."
+            timeout 360s python -m playwright install-deps chromium
+            smoke
+          fi
       - run: python -m pytest -q -ra tests/browser/test_logos_atelier_browser.py
