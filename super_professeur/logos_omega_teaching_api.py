@@ -7,6 +7,7 @@ import os
 from functools import lru_cache
 from dataclasses import asdict
 from . import professor_infinity_resources as infinity_resources
+from . import professor_infinity_orchestrator as computing
 from . import professor_infinity_offline as offline_workspace
 from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Request as HTTPRequest
@@ -256,6 +257,11 @@ class Composition(Request):
 def _bank():
     return {r["id"]:r for r in dataset()}
 
+class ComputeTask(Request):
+    kind:Literal["sum","sum_squares","benchmark","footprint"]
+    values:list[int]|None=Field(default=None,max_length=256)
+    iterations:int|None=Field(default=None,ge=1,le=30)
+
 class OfflineExport(Request):
     data:dict
 
@@ -268,6 +274,7 @@ def create_app(*,experimental_provider=None,offline=None):
     if type(offline) is not bool:
         raise ValueError("Invalid offline mode")
     bibliography=workspace_bibliography.Bibliography()
+    orchestrator=computing.Orchestrator()
     app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
                 docs_url=None,redoc_url=None,openapi_url=None)
 
@@ -484,6 +491,31 @@ def create_app(*,experimental_provider=None,offline=None):
             raise HTTPException(status_code=502,detail="Bibliographic provider unavailable")
         except (ValueError,UnicodeError):
             raise HTTPException(status_code=422,detail="Invalid bibliographic query")
+
+    @app.post("/workspace/compute/tasks",status_code=202)
+    def compute_submit(req:ComputeTask):
+        try:
+            return orchestrator.submit(req.kind,values=req.values,iterations=req.iterations)
+        except computing.Busy:
+            raise HTTPException(status_code=429,detail="Local task queue full")
+        except (ValueError,RuntimeError):
+            raise HTTPException(status_code=422,detail="Invalid local task")
+
+    @app.get("/workspace/compute/tasks/{task_id}")
+    def compute_status(task_id:str):
+        try:
+            return orchestrator.get(task_id)
+        except KeyError:
+            raise HTTPException(status_code=404,detail="Unknown local task")
+
+    @app.delete("/workspace/compute/tasks/{task_id}")
+    def compute_cancel(task_id:str):
+        try:
+            return orchestrator.cancel(task_id)
+        except KeyError:
+            raise HTTPException(status_code=404,detail="Unknown local task")
+        except computing.Busy:
+            raise HTTPException(status_code=409,detail="Only queued tasks can be cancelled")
 
     @app.get("/workspace/resources")
     def workspace_resources(mode:Literal["eco","balanced","performance"]="balanced"):
