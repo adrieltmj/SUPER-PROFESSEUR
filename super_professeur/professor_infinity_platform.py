@@ -10,11 +10,12 @@ import json
 import sys
 
 from . import professor_infinity_resources as resources
+from .professor_infinity_local_guard import LocalOriginGuard
 
 PLATFORMS = {"Android", "Windows", "Linux", "Darwin"}
 REQUIRED_ROUTES = {"/", "/workspace", "/health", "/workspace/calculate",
                    "/workspace/offline/status", "/workspace/offline/export",
-                   "/workspace/offline/restore"}
+                   "/workspace/offline/restore", "/workspace/resources", "/workspace/compute/tasks"}
 
 def preflight():
     hardware = resources.probe()
@@ -35,13 +36,14 @@ def preflight():
             "native_package_validated": False,
             "physical_device_validated": False}
 
-def make_app():
+def make_app(*, port=8000):
     # The portable launcher is intentionally offline-only.
     module = import_module(".logos_omega_teaching_api", __package__)
     app = module.create_app(offline=True)
     paths = {route.path for route in app.routes}
     if not REQUIRED_ROUTES <= paths:
         raise RuntimeError("Required atelier routes missing")
+    app.add_middleware(LocalOriginGuard,port=port)
     return app
 
 def main(argv=None):
@@ -57,7 +59,7 @@ def main(argv=None):
         print(json.dumps(result, indent=2, sort_keys=True))
         return 1
     try:
-        app = make_app()
+        app = make_app(port=args.port)
     except (ImportError, OSError, RuntimeError, ValueError) as exc:
         result["ready_to_try"] = False
         result["app_constructed"] = False
