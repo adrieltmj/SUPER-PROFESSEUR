@@ -89,3 +89,23 @@ def test_partial_symlink_refused(archive):
     part.symlink_to(folder/"other")
     with pytest.raises(ValueError,match="partial"):
         t.prepare(folder)
+
+
+
+def test_provider_error_explains_rejection_without_key(monkeypatch):
+    import io
+    from urllib.error import HTTPError
+    monkeypatch.setenv("RUNPOD_API_KEY","private-test-secret")
+    err=HTTPError("https://api.runpod.io",400,"Bad Request",None,
+                  io.BytesIO(b'{"message":"GPU unavailable private-test-secret"}'))
+    message=t.provider_error(err)
+    assert "HTTP 400" in message and "GPU unavailable" in message
+    assert "private-test-secret" not in message
+    assert "no automatic restart" in message
+
+
+def test_provider_error_non_json():
+    import io
+    from urllib.error import HTTPError
+    err=HTTPError("https://api.runpod.io",400,"Bad Request",None,io.BytesIO(b"not json"))
+    assert "No readable provider detail" in t.provider_error(err)

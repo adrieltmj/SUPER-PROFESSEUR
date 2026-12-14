@@ -7,11 +7,13 @@ import argparse
 import base64
 from functools import partial
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
 import stat
 import time
+from urllib.error import HTTPError
 
 from .runpod_g6_operator import POD, MINUTES, policy
 from .runpod_guard import api, start_guarded
@@ -89,6 +91,25 @@ def transfer(read, final, part, offset, until):
     return final
 
 
+
+def provider_error(exc):
+    """Only show bounded provider error text, never authorization credentials."""
+    try:
+        raw = exc.read(4096).decode("utf-8", errors="replace")
+        payload = json.loads(raw)
+        if isinstance(payload, dict):
+            raw = " | ".join(str(payload[k]) for k in ("message", "error", "detail", "code") if k in payload) or "No provider detail"
+        else:
+            raw = "No structured provider detail"
+    except (ValueError, OSError):
+        raw = "No readable provider detail"
+    key = os.environ.get("RUNPOD_API_KEY")
+    if key:
+        raw = raw.replace(key, "[redacted]")
+    raw = " ".join(raw.split())[:1000]
+    return f"RunPod HTTP {exc.code}: {raw}; no automatic restart"
+
+
 def execute(directory):
     final, part, offset = prepare(directory)
     if verify_file(final):
@@ -98,7 +119,10 @@ def execute(directory):
     call = partial(remote, pod_id=POD)
     until = time.monotonic() + (MINUTES-2)*60
     try:
-        lease = start_guarded(POD, MINUTES, policy=policy)
+        try:
+            lease = start_guarded(POD, MINUTES, policy=policy)
+        except HTTPError as exc:
+            raise RuntimeError(provider_error(exc)) from None
         print("Native stop lease:", lease["stopAt"], flush=True)
         read = partial(read_retry, call, until=until)
         ready(min(until,time.monotonic()+120), call=read)
