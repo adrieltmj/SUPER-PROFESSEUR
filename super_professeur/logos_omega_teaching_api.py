@@ -7,10 +7,10 @@ import os
 from functools import lru_cache
 from . import professor_infinity_offline as offline_workspace
 from typing import Annotated, Literal
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request as HTTPRequest
 from fastapi.responses import HTMLResponse, Response
-from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
-from . import professor_workspace_ui as workspace_ui
+from .logos_omega_teaching_ui import HEADERS
+from .professor_infinity_assets import static_response
 from . import professor_workspace_math as workspace_math
 from . import professor_workspace_geometry as workspace_geometry
 from . import professor_scientific_lab as scientific_lab
@@ -270,28 +270,28 @@ def create_app(*,experimental_provider=None,offline=None):
                 docs_url=None,redoc_url=None,openapi_url=None)
 
     @app.get("/",response_class=HTMLResponse)
-    def atelier():
-        return HTMLResponse(HTML,headers=HEADERS)
+    def atelier(request:HTTPRequest):
+        return static_response('atelier.html',request.headers.get('accept-encoding'),HEADERS)
 
     @app.get("/atelier.css")
-    def atelier_css():
-        return Response(CSS,media_type="text/css",headers=HEADERS)
+    def atelier_css(request:HTTPRequest):
+        return static_response('atelier.css',request.headers.get('accept-encoding'),HEADERS)
 
     @app.get("/atelier.js")
-    def atelier_js():
-        return Response(JS,media_type="application/javascript",headers=HEADERS)
+    def atelier_js(request:HTTPRequest):
+        return static_response('atelier.js',request.headers.get('accept-encoding'),HEADERS)
 
     @app.get("/workspace",response_class=HTMLResponse)
-    def workspace():
-        return HTMLResponse(workspace_ui.HTML,headers=HEADERS)
+    def workspace(request:HTTPRequest):
+        return static_response('workspace.html',request.headers.get('accept-encoding'),HEADERS)
 
     @app.get("/workspace.css")
-    def workspace_css():
-        return Response(workspace_ui.CSS,media_type="text/css",headers=HEADERS)
+    def workspace_css(request:HTTPRequest):
+        return static_response('workspace.css',request.headers.get('accept-encoding'),HEADERS)
 
     @app.get("/workspace.js")
-    def workspace_js():
-        return Response(workspace_ui.JS,media_type="application/javascript",headers=HEADERS)
+    def workspace_js(request:HTTPRequest):
+        return static_response('workspace.js',request.headers.get('accept-encoding'),HEADERS)
 
     @app.get("/workspace/units")
     def workspace_units():
