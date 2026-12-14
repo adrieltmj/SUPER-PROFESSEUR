@@ -3,7 +3,7 @@ HTML="""<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
-<p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
+<p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p><label for="energy-mode">Profil énergétique des animations</label><select id="energy-mode"><option value="auto">Automatique</option><option value="eco">Économie</option><option value="balanced">Équilibré</option><option value="performance">Performance</option></select><output id="energy-status" aria-live="polite"></output></header>
 <nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a><a href="#bibliography">Publications</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
@@ -128,6 +128,14 @@ CSS="""
 JS="""
 'use strict';
 const $=id=>document.getElementById(id);
+/* Animation render limits, not hardware power measurements. */
+const energyPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+const energyRates={eco:15,balanced:30,performance:60};
+function effectiveEnergyMode(){const mode=$('energy-mode').value;return mode==='auto'?(energyPreference.matches?'eco':'balanced'):mode;}
+function frameDue(t,last){return last===null||t-last>=1000/energyRates[effectiveEnergyMode()]-.5;}
+function stopOtherAnimations(keep){if(effectiveEnergyMode()!=='eco')return;for(const [name,stop] of [['scene',stopScene],['assembly',stopAssembly],['molecule',stopMolecule],['mitosis',stopMitosis]])if(name!==keep)stop();}
+function updateEnergy(){const mode=effectiveEnergyMode();$('energy-status').textContent='Profil '+({eco:'économie',balanced:'équilibré',performance:'performance'}[mode])+' · cible maximale '+energyRates[mode]+' images/s. '+(mode==='eco'?'Une seule animation à la fois.':'');if(mode==='eco')stopOtherAnimations(null);}
+
 async function request(path,body){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});
  if(!r.ok)throw new Error('Valeur ou opération invalide.');return r.json();
@@ -431,12 +439,14 @@ $('scene-side').addEventListener('click',()=>view(90,0));
 $('scene-wire').addEventListener('click',()=>{wire=!wire;$('scene-wire').setAttribute('aria-pressed',String(wire));renderScene();});
 function animateScene(t){
  if(animation===null)return;
+ if(!frameDue(t,lastFrame)){animation=requestAnimationFrame(animateScene);return;}
  const dt=lastFrame===null?0:Math.min((t-lastFrame)/1000,.1);lastFrame=t;
  $('scene-yaw').value=String(normalizedYaw(Number($('scene-yaw').value)+dt*Number($('scene-speed').value)));
  renderScene();animation=requestAnimationFrame(animateScene);
 }
 $('scene-play').addEventListener('click',()=>{
  if(!scene)return;if(animation!==null){stopScene();return;}
+ stopOtherAnimations('scene');
  $('scene-play').textContent='Pause';$('scene-play').setAttribute('aria-pressed','true');
  lastFrame=null;animation=requestAnimationFrame(animateScene);
 });
@@ -549,6 +559,7 @@ $('assembly-reset').addEventListener('click',()=>{stopAssembly();$('assembly-tim
 let assemblyProgress=0;
 function animateAssembly(t){
  if(assemblyAnimation===null)return;
+ if(!frameDue(t,assemblyLast)){assemblyAnimation=requestAnimationFrame(animateAssembly);return;}
  const dt=assemblyLast===null?0:Math.min(.1,(t-assemblyLast)/1000);assemblyLast=t;
  assemblyProgress=Math.min(100,assemblyProgress+dt*100/Number($('assembly-duration').value));
  $('assembly-time').value=String(assemblyProgress);drawAssembly();
@@ -557,6 +568,7 @@ function animateAssembly(t){
 }
 $('assembly-play').addEventListener('click',()=>{
  if(!assemblyScene||assemblyBusy)return;if(assemblyAnimation!==null){stopAssembly();return;}
+ stopOtherAnimations('assembly');
  if(Number($('assembly-time').value)>=100)$('assembly-time').value='0';
  assemblyProgress=Number($('assembly-time').value);assemblyLast=null;$('assembly-play').textContent='Pause';$('assembly-play').setAttribute('aria-pressed','true');assemblyAnimation=requestAnimationFrame(animateAssembly);
 });
@@ -720,10 +732,12 @@ $('molecule-form').addEventListener('submit',async e=>{
 $('molecule-angle').addEventListener('input',()=>{stopMolecule();drawMolecule();});
 function animateMolecule(t){
  if(moleculeFrame===null)return;
+ if(!frameDue(t,moleculeLast)){moleculeFrame=requestAnimationFrame(animateMolecule);return;}
  const dt=moleculeLast===null?0:Math.min(.1,(t-moleculeLast)/1000);moleculeLast=t;moleculeYaw=normalizedYaw(moleculeYaw+dt*45);$('molecule-angle').value=String(moleculeYaw);drawMolecule();moleculeFrame=requestAnimationFrame(animateMolecule);
 }
 $('molecule-play').addEventListener('click',()=>{
  if(!moleculeModel)return;if(moleculeFrame!==null){stopMolecule();return;}
+ stopOtherAnimations('molecule');
  moleculeYaw=Number($('molecule-angle').value);moleculeLast=null;$('molecule-play').textContent='Pause';$('molecule-play').setAttribute('aria-pressed','true');moleculeFrame=requestAnimationFrame(animateMolecule);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMolecule();});
@@ -805,6 +819,7 @@ function stopMitosis(){
 $('mitosis-step').addEventListener('input',()=>{stopMitosis();drawMitosis();});
 $('mitosis-play').addEventListener('click',()=>{
  if(!bioReference)return;if(mitosisTimer!==null){stopMitosis();return;}
+ stopOtherAnimations('mitosis');
  if(Number($('mitosis-step').value)===5){$('mitosis-step').value='0';drawMitosis();}
  $('mitosis-play').textContent='Pause';$('mitosis-play').setAttribute('aria-pressed','true');
  mitosisTimer=setInterval(()=>{const n=Number($('mitosis-step').value)+1;$('mitosis-step').value=String(Math.min(n,5));drawMitosis();if(n>=5)stopMitosis();},1100);
@@ -1085,4 +1100,8 @@ $('bib-form').addEventListener('submit',async e=>{
  finally{bibBusy=false;$('bib-search').disabled=!bibEnabled;}
 });
 $('bib-export').addEventListener('click',()=>{if(bibResult)assemblyDownload(JSON.stringify(bibResult,null,2),'publications-crossref.json','application/json');});
+
+$('energy-mode').addEventListener('change',updateEnergy);
+if(typeof energyPreference.addEventListener==='function')energyPreference.addEventListener('change',()=>{if($('energy-mode').value==='auto')updateEnergy();});
+updateEnergy();
 """
