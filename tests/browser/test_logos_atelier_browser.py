@@ -255,3 +255,30 @@ def test_consolidation_summary_and_fresh_same_level_practice(page,serve):
     pw.expect(cards.first.locator(":scope > p")).not_to_have_text(first)
     pw.expect(page.locator("#level")).to_have_value("2")
     pw.expect(recap).to_be_empty()
+
+
+def test_autonomy_comparison_uses_fresh_batches(page,serve):
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("3")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    first=explain("arithmetic mean",language="en",level=2,examples=3)["lessons"]
+    seen={_bank()[r["id"]]["canonical_problem_id"] for r in first}
+    second=explain("arithmetic mean",language="en",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
+    for rows in (first,second):
+        pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+rows[0]["question"])
+        for i,row in enumerate(rows):
+            card=cards.nth(i)
+            card.locator("input").fill(_bank()[row["id"]]["expected"])
+            card.get_by_role("button",name="Check",exact=True).click()
+            pw.expect(card.locator("output")).to_contain_text("Correct.")
+        pw.expect(page.locator("#progression .practice-summary")).to_be_visible()
+        if rows is first:
+            page.get_by_role("button",name="New practice at the same level").click()
+    pw.expect(page.locator(".autonomy-comparison")).to_contain_text("3/3 → 3/3")
+    pw.expect(page.locator(".autonomy-comparison")).to_contain_text("not proof of lasting mastery")

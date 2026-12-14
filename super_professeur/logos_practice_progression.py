@@ -78,3 +78,27 @@ def recommend(attempts, bank):
             "reasoning_inferred": False,
             "mastery_certified": False, "first_attempt_independently_verified": False,
             "external_validation": False, "training_performed": False}
+
+
+def compare_autonomy(before, after, bank):
+    """Compare two fresh batches at the same difficulty, not long-term mastery.
+
+    First-attempt and assistance declarations remain unauthenticated.
+    """
+    initial, followup = recommend(before, bank), recommend(after, bank)
+    scope = ("domain", "language", "level")
+    if any(initial[k] != followup[k] for k in scope):
+        raise ValueError("Comparison requires matching practice scope")
+    keys = [bank[a["lesson_id"]]["canonical_problem_id"] for a in before + after]
+    if len(set(keys)) != len(keys):
+        raise ValueError("Comparison requires distinct mathematical problems")
+    b, a = initial["observations"], followup["observations"]
+    comparable = b["correct"] + b["wrong"] == a["correct"] + a["wrong"] == 3
+    change = a["correct"] - b["correct"] if comparable else None
+    return {**{k: initial[k] for k in scope},
+            "before": b, "after": a, "comparable": comparable,
+            "change_correct": change, "scope": "descriptive practice comparison",
+            "mastery_certified": False, "retention_measured": False,
+            "causal_improvement_established": False,
+            "first_attempt_independently_verified": False,
+            "external_validation": False}

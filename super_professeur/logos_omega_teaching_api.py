@@ -14,7 +14,7 @@ from .logos_question_generalization import answer_question
 from .logos_omega_reasoning import verify
 from .logos_pedagogical_trace import pedagogical_trace
 from .logos_learner_feedback import feedback as learner_feedback
-from .logos_practice_progression import recommend
+from .logos_practice_progression import recommend, compare_autonomy
 from .contracts import ModelRequest, ModelResponse
 from .providers import ProviderError
 from .logos_v3_provider import PROVIDER
@@ -56,6 +56,10 @@ class FirstAttempt(Request):
 
 class Progression(Request):
     attempts:list[FirstAttempt]=Field(min_length=1,max_length=3)
+
+class AutonomyComparison(Request):
+    before:list[FirstAttempt]=Field(min_length=1,max_length=3)
+    after:list[FirstAttempt]=Field(min_length=1,max_length=3)
 
 class Quantity(Request):
     value:str|int
@@ -175,6 +179,14 @@ def create_app(*,experimental_provider=None):
             return recommend([a.model_dump() for a in req.attempts], _bank())
         except (ValueError, TypeError, KeyError, ZeroDivisionError):
             raise HTTPException(status_code=422, detail="Invalid practice evidence")
+
+    @app.post("/practice/compare")
+    def compare(req:AutonomyComparison):
+        try:
+            return compare_autonomy([a.model_dump() for a in req.before],
+                                    [a.model_dump() for a in req.after], _bank())
+        except (ValueError, TypeError, KeyError, ZeroDivisionError):
+            raise HTTPException(status_code=422, detail="Invalid comparison evidence")
 
     @app.post("/composition")
     def composition(req:Composition):

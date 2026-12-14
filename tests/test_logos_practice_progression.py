@@ -106,3 +106,58 @@ def test_review_schedule_rechecks_original_level_not_promoted_level():
     r=recommend(attempts(["2","3","4"]),sample())
     assert r["recommended_level"]==3
     assert r["review_plan"]["level"]==2
+
+
+def comparison_sample():
+    bank={}
+    for i in range(1,7):
+        bank[str(i)]={"topic":"mean","language":"en","level":2,
+                     "parameters":[i,i+2],"canonical_problem_id":str(i)}
+    def batch(start, values, assisted=False):
+        return [{"lesson_id":str(start+j),"answer":v,"assisted":assisted and j==0} for j,v in enumerate(values)]
+    return bank,batch
+
+
+@pytest.mark.parametrize("before,after,delta", [
+    (["2","99","99"],["5","6","7"],2),
+    (["2","3","4"],["99","99","99"],-3),
+    (["2","3","99"],["5","6","99"],0),
+])
+def test_autonomy_comparison_descriptive(before,after,delta):
+    from super_professeur.logos_practice_progression import compare_autonomy
+    bank,batch=comparison_sample()
+    result=compare_autonomy(batch(1,before),batch(4,after),bank)
+    assert result["comparable"] and result["change_correct"]==delta
+    assert not result["mastery_certified"] and not result["retention_measured"]
+    assert not result["causal_improvement_established"]
+
+
+def test_autonomy_assisted_or_invalid_is_not_comparable():
+    from super_professeur.logos_practice_progression import compare_autonomy
+    bank,batch=comparison_sample()
+    for after in (batch(4,["5","6","7"],True),batch(4,["5","bad","7"])):
+        result=compare_autonomy(batch(1,["2","3","4"]),after,bank)
+        assert not result["comparable"] and result["change_correct"] is None
+
+
+def test_autonomy_requires_distinct_canonical_keys_and_matching_scope():
+    from super_professeur.logos_practice_progression import compare_autonomy
+    bank,batch=comparison_sample()
+    b,a=batch(1,["2","3","4"]),batch(4,["5","6","7"])
+    bank["4"]["canonical_problem_id"]="1"
+    with pytest.raises(ValueError):
+        compare_autonomy(b,a,bank)
+    bank["4"]["canonical_problem_id"]="4"
+    for i in ("4","5","6"):
+        bank[i]["level"]=3
+    with pytest.raises(ValueError):
+        compare_autonomy(b,a,bank)
+
+
+def test_autonomy_api_recomputes_distinct_batches():
+    rows=[r for r in _bank().values() if r["topic"]=="mean" and r["language"]=="en" and r["level"]==2][:6]
+    items=[{"lesson_id":r["id"],"answer":r["expected"],"assisted":False} for r in rows]
+    c=TestClient(create_app())
+    response=c.post("/practice/compare",json={"before":items[:3],"after":items[3:]})
+    assert response.status_code==200 and response.json()["change_correct"]==0
+    assert c.post("/practice/compare",json={"before":items[:3],"after":items[:3]}).status_code==422

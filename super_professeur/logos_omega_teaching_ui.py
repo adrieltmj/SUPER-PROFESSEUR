@@ -39,6 +39,7 @@ const topics=[
 const queries={fr:['équation linéaire','moyenne arithmétique','addition de fractions','énergie cinétique','aire du rectangle','loi d’Ohm'],en:topics.map(t=>t[0])};
 let lang='fr',revision=0,consentRevision=0,neuralReady=false,draftBusy=false,practiceBatch=null;
 const seenPractice=new Map();
+let previousPractice=null;
 function syncDraft(){
  $('experimental').hidden=!neuralReady;
  $('model-status').textContent=word(neuralReady?'draftReady':'draftOffline');
@@ -52,7 +53,7 @@ function translate(){
  const index=$('topic').selectedIndex;
  $('topic').replaceChildren(...topics.map((t,i)=>{const n=node('option',t[lang==='fr'?1:2]);n.value=String(i);return n;}));
  $('topic').selectedIndex=Math.max(0,index);
- $('question-result').replaceChildren();$('lessons').replaceChildren();practiceBatch=null;$('progression').replaceChildren();
+ $('question-result').replaceChildren();$('lessons').replaceChildren();practiceBatch=null;previousPractice=null;$('progression').replaceChildren();
  $('draft-result').replaceChildren();$('draft-consent').checked=false;syncDraft();
 }
 async function post(path,body){
@@ -129,6 +130,25 @@ async function updateProgression(batch){
    $('start').click();
   });
   out.append(again);
+  const previous=previousPractice,current={topic:batch.topic,level:batch.level,language:lang,attempts:Array.from(batch.attempts.values())};
+  previousPractice=current;
+  if(previous&&previous.topic===current.topic&&previous.level===current.level&&previous.language===current.language&&previous.attempts.length===3&&current.attempts.length===3){
+   const comparison=node('section','');comparison.className='autonomy-comparison';
+   comparison.append(node('h2',fr?'Autonomie : comparaison des séries':'Autonomy: practice comparison'));
+   summary.append(comparison);
+   try{
+    const c=await post('/practice/compare',{before:previous.attempts,after:current.attempts});
+    if(batch!==practiceBatch||batch.rev!==revision)return;
+    if(c.mastery_certified!==false||c.retention_measured!==false||c.causal_improvement_established!==false||c.language!==lang||c.level!==batch.level)throw new Error('comparison contract');
+    if(c.comparable===true&&Number.isInteger(c.change_correct)&&c.before&&c.after&&[c.before.correct,c.after.correct].every(x=>Number.isInteger(x)&&x>=0&&x<=3)&&c.change_correct===c.after.correct-c.before.correct){
+     comparison.append(node('p',(fr?'Premières réponses correctes sans aide : ':'Unassisted correct first answers: ')+c.before.correct+'/3 → '+c.after.correct+'/3'));
+     comparison.append(node('p',fr?'Comparaison descriptive de deux séries distinctes ; ne prouve ni la maîtrise durable ni une amélioration causale.':'Descriptive comparison of two distinct batches; not proof of lasting mastery or causal improvement.'));
+    }else if(c.comparable===false&&c.change_correct===null){
+     comparison.append(node('p',fr?'Comparaison insuffisante : trois premières réponses interprétables sans aide dans chaque série sont nécessaires.':'Insufficient comparison: three interpretable unassisted first answers are needed in each batch.'));
+    }else throw new Error('comparison evidence');
+   }catch{if(batch===practiceBatch)comparison.append(node('p',fr?'Comparaison indisponible.':'Comparison unavailable.'));}
+  }
+  if(batch!==practiceBatch||batch.rev!==revision)return;
   if(result.reason!=='insufficient_evidence'){
    out.append(node('strong',words.level+level));
    if(level!==batch.level){
@@ -190,7 +210,7 @@ $('lesson-form').addEventListener('submit',async e=>{
  function exhausted(){
   out.replaceChildren(node('p',lang==='fr'?'Plus de nouveaux exercices dans cette série. Tu peux recommencer volontairement.':'No new exercises remain in this series. You may explicitly restart.'));
   const reset=node('button',lang==='fr'?'Réinitialiser cette série':'Reset this series');reset.type='button';
-  reset.addEventListener('click',()=>{if(rev!==revision||!reset.isConnected)return;seenPractice.delete(key);out.replaceChildren(node('p',lang==='fr'?'Série réinitialisée. Crée de nouveaux exercices.':'Series reset. Create exercises again.'));});
+  reset.addEventListener('click',()=>{if(rev!==revision||!reset.isConnected)return;seenPractice.delete(key);previousPractice=null;out.replaceChildren(node('p',lang==='fr'?'Série réinitialisée. Crée de nouveaux exercices.':'Series reset. Create exercises again.'));});
   out.append(reset);
  }
  try{
