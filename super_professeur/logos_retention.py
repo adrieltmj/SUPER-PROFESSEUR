@@ -1,83 +1,106 @@
-"""Restore a verified experimental LoRA adapter and assess retention.
+"""Internal paired retention guard; not G7 or a neural-learning claim."""
+from .logos_omega_foundation import DOMAINS, LANGS, digest
+from .logos_omega_data import recompute
+from .logos_question_generalization import answer_question
+from .logos_autocorrection import correct, evaluate_archived
 
-No automatic promotion, download, or training. Caller supplies trusted digests
-from an independently retained report. Only the pinned SAPIENS architecture.
-"""
-import re
-from pathlib import Path
-from .sapiens_training import MODEL,REVISION,attach,tensor_digest
-from .logos_reasoning_pilot import curriculum
-from .logos_reasoning_verifier import verify
+PROTOCOL = "logos-retention-v1"
+CELLS = {d + ":" + l for d in DOMAINS for l in LANGS}
 
-MAX_ADAPTER_BYTES=8*1024*1024
 
-def _digest(value):
-    if type(value) is not str or not re.fullmatch("[0-9a-f]{64}",value):
-        raise ValueError("Expected SHA-256")
-    return value
+def compare(rows, baseline, candidate):
+    """Compare canonical tool answers by case, not just aggregate accuracy.
 
-def restore(student,path,*,adapter_sha256,base_sha256):
-    """Load only safetensors; reject mismatched shape, dtype and model identity.
-
-    Use a fresh disposable student: failure after attaching invalidates that
-    instance. The returned tensors remain experimental.
+    Require exact case coverage, all twelve scoped cells, and canonical
+    answers. A loss is blocking even if gains compensate in the same cell.
+    The known regression suite is expected to be perfect, not merely 95%.
     """
-    from safetensors import safe_open
-    from safetensors.torch import load_file
-    _digest(adapter_sha256);_digest(base_sha256)
-    if student.name!=MODEL or student.revision!=REVISION:
-        raise ValueError("Checkpoint identity mismatch")
-    path=Path(path)
-    if not path.is_file() or path.is_symlink() or path.stat().st_size>MAX_ADAPTER_BYTES:
-        raise ValueError("Invalid adapter file")
-    with safe_open(str(path),framework="pt",device="cpu") as f:
-        metadata=f.metadata() or {}
-        if metadata.get("model")!=MODEL or metadata.get("revision")!=REVISION:
-            raise ValueError("Adapter metadata mismatch")
-    stored=load_file(str(path),device="cpu")
-    if tensor_digest(stored)!=adapter_sha256:
-        raise ValueError("Adapter digest mismatch")
-    adapters=attach(student.model,student.torch)
-    frozen={n:p for n,p in student.model.named_parameters() if not p.requires_grad}
-    if tensor_digest(frozen)!=base_sha256:
-        raise ValueError("Frozen base digest mismatch")
-    if set(stored)!=set(adapters):
-        raise ValueError("Adapter names mismatch")
-    for name,p in adapters.items():
-        v=stored[name]
-        if v.shape!=p.shape or v.dtype!=p.dtype or not student.torch.isfinite(v).all().item():
-            raise ValueError("Invalid adapter tensor")
-    with student.torch.no_grad():
-        for name,p in adapters.items():
-            p.copy_(stored[name].to(p.device))
-    if tensor_digest(adapters)!=adapter_sha256 or tensor_digest(frozen)!=base_sha256:
-        raise RuntimeError("Restored parameter integrity check failed")
-    student.model.eval()
-    return adapters
+    if type(rows) is not list or not rows:
+        raise ValueError("Nonempty rows required")
+    ids = {r["id"] for r in rows}
+    if len(ids) != len(rows) or any(type(i) is not str or not i for i in ids):
+        raise ValueError("Unique case identifiers required")
+    for outputs in (baseline, candidate):
+        if type(outputs) is not dict or set(outputs) != ids:
+            raise ValueError("Exact case coverage required")
+        if any(v is not None and (type(v) is not str or len(v) > 4096) for v in outputs.values()):
+            raise ValueError("Invalid canonical answer")
+    cells = {}
+    losses = []
+    for row in rows:
+        domain, language, ident = row["domain"], row["language"], row["id"]
+        key = domain + ":" + language
+        if key not in CELLS:
+            raise ValueError("Unsupported cell")
+        target = recompute({"topic": domain, "parameters": row["parameters"]})
+        b = baseline[ident] == target
+        c = candidate[ident] == target
+        stats = cells.setdefault(key, {"total": 0, "before": 0, "after": 0, "lost": 0,
+                                       "gained": 0, "abstained": 0})
+        for field, count in (("total", 1), ("before", int(b)), ("after", int(c)),
+                             ("lost", int(b and not c)), ("gained", int(c and not b)),
+                             ("abstained", int(candidate[ident] is None))):
+            stats[field] += count
+        if b and not c:
+            losses.append(ident)
+    if set(cells) != CELLS:
+        raise ValueError("All twelve scoped cells required")
+    totals = {k: sum(c[k] for c in cells.values()) for k in next(iter(cells.values()))}
+    reasons = []
+    if totals["before"] != totals["total"]:
+        reasons.append("baseline_not_perfect")
+    if totals["lost"]:
+        reasons.append("previously_correct_cases_lost")
+    if any(c["after"] < c["before"] for c in cells.values()):
+        reasons.append("cell_regression")
+    if totals["after"] != totals["total"]:
+        reasons.append("incomplete_known_suite_accuracy")
+    return {"protocol": PROTOCOL, "mode": "tool_assisted", "totals": totals, "cells": cells,
+            "loss_ids": sorted(losses), "retention": (totals["before"] - totals["lost"]) / totals["before"]
+                         if totals["before"] else None,
+            "internal_guard_passed": not reasons, "blocking_reasons": reasons,
+            "baseline_sha256": digest(baseline), "candidate_sha256": digest(candidate),
+            "external_gate_passed": False, "automatic_promotion": False}
 
-def retention(previous,candidate):
-    """Re-score old and new raw outputs against identical trusted V3 questions.
 
-    A regression is any previously correct answer or certified trace lost.
-    Repeated transfer use is a retention diagnostic, not independent validation.
-    """
-    data=curriculum()
-    result={}
-    for split in ("development","transfer"):
-        trusted=data[split]
-        old,new=previous[split]["after"],candidate[split]["after"]
-        ids=[r["id"] for r in trusted]
-        if [r["id"] for r in old]!=ids or [r["id"] for r in new]!=ids:
-            raise ValueError("Retention case mismatch")
-        before=[verify(q,r["raw"]) for q,r in zip(trusted,old)]
-        after=[verify(q,r["raw"]) for q,r in zip(trusted,new)]
-        result[split]={"total":len(ids)}
-        for metric in ("final_correct","trace_certified"):
-            result[split][metric]={"previous":sum(r[metric] for r in before),
-                                  "candidate":sum(r[metric] for r in after),
-                                  "lost_ids":[i for i,b,a in zip(ids,before,after) if b[metric] and not a[metric]],
-                                  "gained_ids":[i for i,b,a in zip(ids,before,after) if not b[metric] and a[metric]]}
-    losses=sum(len(v[m]["lost_ids"]) for v in result.values() for m in ("final_correct","trace_certified"))
-    return {"retention":result,"no_observed_regression":losses==0,
-            "automatic_promotion":False,"external_quality_gate_passed":False,
-            "scope":"strict V3 grammar; repeated diagnostic, not general retention proof"}
+def run_replay(rows, before, after):
+    """Keep original frozen neural score separate from canonical tool retention."""
+    from .logos_omega_internal_diagnostic import diagnostic_rows, score
+    if rows != diagnostic_rows():
+        raise ValueError("Exact fixed internal diagnostic required")
+    neural = score(before, after)
+    baseline = {r["id"]: answer_question(r["prompt"])["answer"] for r in rows}
+    results = {}
+    for name, predictions in (("base", before), ("candidate", after)):
+        outputs = {r["id"]: correct(r["prompt"], predictions[r["id"]])["answer"] for r in rows}
+        results[name] = {"guard": compare(rows, baseline, outputs),
+                         "assisted_replay": evaluate_archived(rows, predictions)}
+    checks = all(x["guard"]["internal_guard_passed"] for x in results.values())
+    return {"protocol": PROTOCOL, "mode": "internal_diagnostic", "retrospective": True,
+            "neural_original": neural, "tool_assisted": results, "internal_guard_passed": checks,
+            "neural_predictions_sha256": {"base": digest(before), "candidate": digest(after)},
+            "external_gate_passed": False, "automatic_promotion": False}
+
+
+def main():
+    import argparse
+    import json
+    from pathlib import Path
+    from .logos_omega_internal_diagnostic import diagnostic_rows, load_verified_result
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--result", type=Path, required=True)
+    p.add_argument("--report-sha256", required=True)
+    p.add_argument("--output", type=Path, required=True)
+    a = p.parse_args()
+    before, after = load_verified_result(a.result, a.report_sha256)
+    report = run_replay(diagnostic_rows(), before, after)
+    report["source_report_sha256"] = a.report_sha256
+    with a.output.open("x", encoding="utf-8") as f:
+        json.dump(report, f, indent=2)
+    print(json.dumps(report, indent=2))
+    if not report["internal_guard_passed"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
