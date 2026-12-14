@@ -16,6 +16,8 @@ input,textarea,select,button{font:inherit;color:inherit;background:Canvas;border
 textarea,input{width:100%}textarea{resize:vertical}button{cursor:pointer;margin-top:10px;min-height:44px}
 button.primary{background:#17654c;color:white;border-color:#17654c}button:disabled{opacity:.6;cursor:wait}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #3289cc;outline-offset:2px}
+[hidden]{display:none!important}#experimental{border-style:dashed}#draft-warning{font-weight:600}
+input[type=checkbox]{width:auto}
 small{display:block;color:GrayText}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
 article{border-top:1px solid GrayText;margin-top:14px;padding-top:14px}
 summary{cursor:pointer;font-weight:600}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
@@ -25,9 +27,9 @@ JS = """
 const $=id=>document.getElementById(id);
 const tr={
  fr:{scope:'Mode local : six compétences, calcul vérifié. LOGOS V3 neuronal non connecté et non certifié.',
- question:'Poser une question',query:'Question',ask:'Vérifier le calcul',practice:'S’entraîner',topic:'Compétence',level:'Niveau',count:'Exercices',start:'Créer les exercices',answer:'Ta réponse',check:'Vérifier',reveal:'Afficher la correction',hint:'Indice',working:'Calcul en cours…',error:'Demande non aboutie. Vérifie les données et le service local.',none:'Aucun exercice correspondant.',unsupported:'Question hors du périmètre ou formulation non reconnue. Aucune réponse inventée.',verified:'Calcul symbolique vérifié',knowledge:'Connaissance du périmètre local',correct:'Correct.',wrong:'Réessaie avec la valeur exacte et son unité.',solution:'Correction',language:'Langue'},
+ question:'Poser une question',query:'Question',ask:'Vérifier le calcul',practice:'S’entraîner',topic:'Compétence',level:'Niveau',count:'Exercices',start:'Créer les exercices',answer:'Ta réponse',check:'Vérifier',reveal:'Afficher la correction',hint:'Indice',working:'Calcul en cours…',error:'Demande non aboutie. Vérifie les données et le service local.',none:'Aucun exercice correspondant.',unsupported:'Question hors du périmètre ou formulation non reconnue. Aucune réponse inventée.',verified:'Calcul symbolique vérifié',knowledge:'Connaissance du périmètre local',correct:'Correct.',wrong:'Réessaie avec la valeur exacte et son unité.',solution:'Correction',language:'Langue',draftTitle:'Laboratoire neuronal V3',draftWarning:'Réponse expérimentale non vérifiée. Ne pas utiliser comme fait établi.',draftAsk:'Générer un brouillon',draftReady:'V3 chargé en mode expérimental, non certifié.',draftOffline:'Modèle neuronal indisponible. Le moteur symbolique reste utilisable.',draftConsent:'Je comprends que la réponse peut être incorrecte.'},
  en:{scope:'Local mode: six skills, verified calculations. Neural LOGOS V3 is not connected or certified.',
- question:'Ask a question',query:'Question',ask:'Verify calculation',practice:'Practice',topic:'Skill',level:'Level',count:'Exercises',start:'Create exercises',answer:'Your answer',check:'Check',reveal:'Show solution',hint:'Hint',working:'Working…',error:'Request failed. Check the input and local service.',none:'No matching exercises.',unsupported:'Unsupported or unrecognized question. No invented answer.',verified:'Verified symbolic calculation',knowledge:'Scoped local knowledge',correct:'Correct.',wrong:'Try again with the exact value and unit.',solution:'Solution',language:'Language'}
+ question:'Ask a question',query:'Question',ask:'Verify calculation',practice:'Practice',topic:'Skill',level:'Level',count:'Exercises',start:'Create exercises',answer:'Your answer',check:'Check',reveal:'Show solution',hint:'Hint',working:'Working…',error:'Request failed. Check the input and local service.',none:'No matching exercises.',unsupported:'Unsupported or unrecognized question. No invented answer.',verified:'Verified symbolic calculation',knowledge:'Scoped local knowledge',correct:'Correct.',wrong:'Try again with the exact value and unit.',solution:'Solution',language:'Language',draftTitle:'V3 neural laboratory',draftWarning:'Unverified experimental answer. Do not use as established fact.',draftAsk:'Generate a draft',draftReady:'V3 loaded in experimental mode, not certified.',draftOffline:'Neural model unavailable. Symbolic teaching remains usable.',draftConsent:'I understand the answer may be incorrect.'}
 };
 const topics=[
  ['linear equation','Équations','Equations'],['arithmetic mean','Moyennes','Means'],
@@ -35,7 +37,12 @@ const topics=[
  ['rectangle area','Aire du rectangle','Rectangle area'],['ohm law','Loi d’Ohm','Ohm’s law']
 ];
 const queries={fr:['équation linéaire','moyenne arithmétique','addition de fractions','énergie cinétique','aire du rectangle','loi d’Ohm'],en:topics.map(t=>t[0])};
-let lang='fr',revision=0;
+let lang='fr',revision=0,neuralReady=false,draftBusy=false;
+function syncDraft(){
+ $('experimental').hidden=!neuralReady;
+ $('model-status').textContent=word(neuralReady?'draftReady':'draftOffline');
+ $('draft-ask').disabled=!neuralReady||draftBusy||!$('draft-consent').checked;
+}
 const word=k=>tr[lang][k];
 function node(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
 function translate(){
@@ -45,6 +52,7 @@ function translate(){
  $('topic').replaceChildren(...topics.map((t,i)=>{const n=node('option',t[lang==='fr'?1:2]);n.value=String(i);return n;}));
  $('topic').selectedIndex=Math.max(0,index);
  $('question-result').replaceChildren();$('lessons').replaceChildren();
+ $('draft-result').replaceChildren();$('draft-consent').checked=false;syncDraft();
 }
 async function post(path,body){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'same-origin'});
@@ -99,13 +107,38 @@ $('lesson-form').addEventListener('submit',async e=>{
  }catch{if(rev===revision)out.textContent=word('error');}finally{button.disabled=false;}
 });
 translate();
+async function checkNeural(){
+ try{
+  const r=await fetch('/health',{cache:'no-store',credentials:'same-origin'});
+  if(!r.ok)throw new Error('health');
+  const h=await r.json();neuralReady=h.status==='ready'&&h.neural_available===true&&h.neural_certified===false&&h.training_enabled===false;
+ }catch{neuralReady=false;}
+ syncDraft();
+}
+$('draft-consent').addEventListener('change',syncDraft);
+$('draft-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!neuralReady||draftBusy||!$('draft-consent').checked)return;
+ const q=$('draft-question').value.trim();
+ if(!q)return;
+ const rev=revision,out=$('draft-result');draftBusy=true;syncDraft();out.textContent=word('working');
+ try{
+  const r=await post('/experimental/draft',{question:q,language:lang});
+  if(rev!==revision)return;
+  if(r.status!=='unverified_neural_draft'||r.provider!=='logos-v3-experimental'||r.verified!==false||r.external_validation!==false||r.eligible_for_teaching_as_fact!==false||typeof r.draft!=='string'||r.draft.length>4096)throw new Error('draft contract');
+  out.replaceChildren(node('strong',word('draftWarning')),node('pre',r.draft));
+ }catch{if(rev===revision)out.textContent=word('error');}
+ finally{draftBusy=false;syncDraft();}
+});
+checkNeural();
 """
 HTML = """<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOGOS — Atelier pédagogique</title><link rel="stylesheet" href="/atelier.css"></head>
 <body><main><header><h1>LOGOS · Atelier</h1><p data-t="scope">Mode local : calcul vérifié. Modèle neuronal non connecté.</p>
-<label for="lang" data-t="language">Langue</label><select id="lang"><option value="fr">Français</option><option value="en">English</option></select></header>
+<p id="model-status" role="status"></p><label for="lang" data-t="language">Langue</label><select id="lang"><option value="fr">Français</option><option value="en">English</option></select></header>
 <section><h2 data-t="question">Poser une question</h2><form id="question-form"><label for="question" data-t="query">Question</label><textarea id="question" rows="3" maxlength="1024" required>Résous 3x + 2 = 11.</textarea><button id="ask" class="primary" data-t="ask">Vérifier le calcul</button></form><output id="question-result" aria-live="polite"></output></section>
 <section><h2 data-t="practice">S’entraîner</h2><form id="lesson-form"><label for="topic" data-t="topic">Compétence</label><select id="topic" required></select><label for="level" data-t="level">Niveau</label><select id="level"><option>1</option><option>2</option><option>3</option></select><label for="count" data-t="count">Exercices</label><select id="count"><option>1</option><option>2</option><option>3</option></select><br><button id="start" class="primary" data-t="start">Créer les exercices</button></form><div id="lessons" aria-live="polite"></div></section>
+<section id="experimental" hidden><h2 data-t="draftTitle">Laboratoire neuronal V3</h2><p id="draft-warning" data-t="draftWarning">Réponse expérimentale non vérifiée.</p><form id="draft-form"><label for="draft-question" data-t="query">Question</label><textarea id="draft-question" rows="3" maxlength="1024" required></textarea><label><input id="draft-consent" type="checkbox"> <span data-t="draftConsent">Je comprends que la réponse peut être incorrecte.</span></label><button id="draft-ask" disabled data-t="draftAsk">Générer un brouillon</button></form><output id="draft-result" aria-live="polite"></output></section>
 </main><script src="/atelier.js" defer></script></body></html>"""
 
 HEADERS={"Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
