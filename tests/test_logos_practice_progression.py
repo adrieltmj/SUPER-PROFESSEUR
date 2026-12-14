@@ -85,3 +85,24 @@ def test_ambiguous_patterns_are_not_diagnosed():
     r = recommend(attempts(["2"]), bank)
     assert r["observations"]["wrong"] == 1
     assert r["review_focus"] == []
+
+
+@pytest.mark.parametrize("answers,assisted,basis,offsets", [
+    (["2","3","4"],(False,False,False),"three_correct",[3,7,14]),
+    (["2","3","99"],(False,False,False),"observed_error",[1,3,7]),
+    (["2","3","4"],(True,False,False),"limited_evidence",[1,3,7]),
+    (["2","invalid","4"],(False,False,False),"limited_evidence",[1,3,7]),
+    (["2"],(False,False,False),"limited_evidence",[1,3,7]),
+])
+def test_review_schedule_conservative_and_not_retention_claim(answers,assisted,basis,offsets):
+    r=recommend(attempts(answers,assisted),sample())
+    plan=r["review_plan"]
+    assert plan=={"basis":basis,"day_offsets":offsets,"level":2,"examples_per_review":3,
+                  "prefer_unseen_problems":True,"retention_measured":False,"reminders_scheduled":False}
+    assert r["mastery_certified"] is False
+
+
+def test_review_schedule_rechecks_original_level_not_promoted_level():
+    r=recommend(attempts(["2","3","4"]),sample())
+    assert r["recommended_level"]==3
+    assert r["review_plan"]["level"]==2

@@ -109,6 +109,18 @@ async function updateProgression(batch){
    }
    summary.append(node('h2',fr?'Pistes à retravailler':'Possible review focus'),list);
   }
+  const plan=result.review_plan;
+  if(!plan||plan.level!==batch.level||plan.retention_measured!==false||plan.reminders_scheduled!==false||plan.prefer_unseen_problems!==true||plan.examples_per_review!==3||!['three_correct','observed_error','limited_evidence'].includes(plan.basis)||!Array.isArray(plan.day_offsets)||plan.day_offsets.join(',')!==(plan.basis==='three_correct'?'3,7,14':'1,3,7'))throw new Error('review plan contract');
+  const schedule=node('section','');schedule.className='review-plan';
+  schedule.append(node('h2',fr?'Plan de révision espacée':'Spaced review plan'));
+  const list=node('ol',''),today=new Date();
+  for(const offset of plan.day_offsets){
+   const due=new Date(today.getFullYear(),today.getMonth(),today.getDate()+offset);
+   const date=due.toLocaleDateString(fr?'fr-FR':'en-GB',{year:'numeric',month:'long',day:'numeric'});
+   list.append(node('li',date+' — '+(fr?'3 exercices au niveau ':'3 exercises at level ')+plan.level));
+  }
+  schedule.append(list,node('p',fr?'Privilégie de nouveaux exercices sans aide. Calendrier indicatif : aucun rappel automatique ni mesure de rétention. Note ces dates si tu souhaites revenir.':'Prefer new, unassisted exercises. Suggested dates only: no automatic reminders or retention measurement. Note these dates if you wish to return.'));
+  summary.append(schedule);
   out.replaceChildren(summary,node('p',words[result.reason]));
   const again=node('button',fr?'Nouvelle série au même niveau':'New practice at the same level');again.type='button';
   again.addEventListener('click',()=>{

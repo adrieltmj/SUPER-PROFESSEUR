@@ -58,10 +58,23 @@ def recommend(attempts, bank):
         next_level, reason = max(1, level - 1), "consolidate" if level > 1 else "maintain"
     else:
         next_level, reason = level, "maintain"
+    # A conservative, fixed formative schedule, not a learned forgetting curve.
+    # Three independent-looking correct answers permit a longer first interval.
+    # Incomplete evidence never lengthens the interval.
+    if correct == 3:
+        review_basis, offsets = "three_correct", [3, 7, 14]
+    elif wrong:
+        review_basis, offsets = "observed_error", [1, 3, 7]
+    else:
+        review_basis, offsets = "limited_evidence", [1, 3, 7]
     return {"domain": domain, "language": language, "level": level,
             "recommended_level": next_level, "reason": reason,
             "observations": {"correct": correct, "wrong": wrong, "assisted": assisted, "invalid": invalid},
             "review_focus": sorted(focus.values(), key=lambda x: (-x["matches"], x["kind"])),
+            "review_plan": {"basis": review_basis, "day_offsets": offsets,
+                            "level": level, "examples_per_review": 3,
+                            "prefer_unseen_problems": True,
+                            "retention_measured": False, "reminders_scheduled": False},
             "reasoning_inferred": False,
             "mastery_certified": False, "first_attempt_independently_verified": False,
             "external_validation": False, "training_performed": False}

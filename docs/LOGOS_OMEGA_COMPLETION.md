@@ -256,3 +256,8 @@ CI 49320839270 passed 5/5 (901 Python 3.11 passed, 11 skipped, one warning; Chro
 ## G6 practice consolidation — 2026-12-14
 
 CI 49321811660 passed all five jobs (908 Python 3.11 passed, 11 skipped, one warning; Chromium 6 passed). Added formative first-answer recap for batches of one to three, grouped only unassisted wrong-answer matches to specific existing error patterns, no inferred diagnosis or answer disclosure. Existing difficulty thresholds unchanged. Browser offers explicit fresh same-level practice using canonical exclusion; no silent repeat. Four Python tests and one Chromium journey added, CI pending. This is immediate formative reinforcement, not measured long-term retention. No personal profile, neural training, external exam changes or new domain. Programming remains a separate planned extension. Independent reviews and G5/G7 remain outstanding.
+
+
+## G6 suggested spaced review — 2026-12-14
+
+CI 49322746458 passed all five jobs (912 Python 3.11 passed, 11 skipped, one warning; Chromium 7 passed). Added deterministic formative review schedules relative to the completed batch: days 3/7/14 for three unassisted correct answers, days 1/3/7 when wrong or insufficient evidence. Recheck the original skill and difficulty with three preferably unseen unassisted problems. Browser renders local calendar dates; no stored calendar, reminder delivery, persistent learner history or measured retention. Heuristic intervals are not optimized or independently validated. Six additional Python cases and browser assertions added, CI pending. No changes to model, corpus, thresholds, disciplines or paid resources. Independent G2/G6 review, G5 adaptation and G7 exam remain open.
