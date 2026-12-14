@@ -304,3 +304,50 @@ def test_professor_workspace_tools(page,serve):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.locator('a[href="/"]').click()
     pw.expect(page.locator("#question-form")).to_be_visible()
+
+
+def test_workspace_editor_indentation_preview_and_import(page,serve):
+    page.goto(serve()+"workspace")
+    editor=page.locator("#editor")
+    editor.fill("def f():\nreturn 1")
+    pw.expect(page.locator("#line-numbers")).to_have_text("1\n2")
+    editor.evaluate("(el) => el.setSelectionRange(9,el.value.length)")
+    page.locator("#indent-code").click()
+    pw.expect(editor).to_have_value("def f():\n    return 1")
+    page.locator("#dedent-code").click()
+    pw.expect(editor).to_have_value("def f():\nreturn 1")
+    page.locator("#toggle-preview").click()
+    pw.expect(page.locator("#code-preview .py-keyword")).to_have_count(2)
+    editor.fill("<img src=x onerror=alert(1)>")
+    pw.expect(page.locator("#code-preview")).to_have_text("<img src=x onerror=alert(1)>")
+    pw.expect(page.locator("#code-preview img")).to_have_count(0)
+    page.locator("#open-code").set_input_files({"name":"lesson.py","mimeType":"text/plain","buffer":b"def f():\n    return 2"})
+    pw.expect(editor).to_have_value("def f():\n    return 2")
+    pw.expect(page.locator("#line-numbers")).to_have_text("1\n2")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_whiteboard_draw_undo_redo_clear_export(page,serve):
+    page.goto(serve()+"workspace")
+    board=page.locator("#drawing-board")
+    board.scroll_into_view_if_needed()
+    blank=board.evaluate("(el)=>el.toDataURL()")
+    box=board.bounding_box()
+    page.mouse.move(box["x"]+30,box["y"]+30)
+    page.mouse.down()
+    page.mouse.move(box["x"]+120,box["y"]+100,steps=8)
+    page.mouse.up()
+    pw.expect(page.locator("#board-status")).to_have_text("1 trait(s)")
+    drawn=board.evaluate("(el)=>el.toDataURL()")
+    assert drawn!=blank
+    page.locator("#board-undo").click()
+    assert board.evaluate("(el)=>el.toDataURL()")==blank
+    page.locator("#board-redo").click()
+    assert board.evaluate("(el)=>el.toDataURL()")==drawn
+    with page.expect_download() as download:
+        page.locator("#board-save").click()
+    assert download.value.suggested_filename=="tableau-professeur.png"
+    page.once("dialog",lambda d:d.accept())
+    page.locator("#board-clear").click()
+    assert board.evaluate("(el)=>el.toDataURL()")==blank
+    pw.expect(page.locator("#board-undo")).to_be_disabled()

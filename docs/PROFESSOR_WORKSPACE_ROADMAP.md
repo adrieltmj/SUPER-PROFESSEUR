@@ -25,3 +25,7 @@ Owner requested 20 tool packs and authorized beginning development. Branch exten
 | 20 Control centre | resources, permissions, local backup | planned |
 
 Phase 1 adds /workspace, linked from existing local atelier; no external assets. Exact rational operations and dimensional-family conversion, bounded input, no eval. French workspace UI initially, bilingual unit family labels. Text editor is not a full IDE; no code execution, persistence, syntax highlighting or server-side file access. Downloads initiated by user, imports limited to 64 KiB UTF-8. No automatic training or online search. Further work: validate browser and API, add bounded visualization/whiteboard, then expand based on tests. Do not label any pack finished merely because initial tools exist.
+
+## V2 — Éditeur et tableau blanc
+
+V1 validated in CI 49341262524: five jobs, Python 961 passed/12 skipped/1 warning, Chromium 9 passed. V2 adds synchronized editor line numbers, selected-line indentation/dedentation, optional simple Python keyword preview rendered as text (not a parser, comments/strings not lexically distinguished), UTF-8 import refresh. Canvas 1200×700: pointer drawing, color, width, line/rectangle/ellipse, white eraser, bounded 160 strokes ×1000 points, undo/redo, confirmed clear, explicit PNG download. Local memory only. No AI recognition, mathematical geometry certification, actual code execution, persistence, or training. Two Chromium journeys added, pending CI. Function plotter and geometry measurements remain next milestones. No changes to integration or main.
