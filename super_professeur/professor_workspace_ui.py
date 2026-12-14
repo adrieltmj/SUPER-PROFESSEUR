@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#trajectory">Trajectoires</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -48,13 +48,22 @@ print(energie(5, 4))
 <form id="block-form"><div class="triple"><div><label for="block-length">Longueur (mm)</label><input id="block-length" value="80" required maxlength="80"></div><div><label for="block-width">Profondeur (mm)</label><input id="block-width" value="50" required maxlength="80"></div><div><label for="block-height">Hauteur (mm)</label><input id="block-height" value="30" required maxlength="80"></div></div><button>Générer les trois vues cotées</button></form>
 <canvas class="math-canvas" id="block-canvas" width="1000" height="760" aria-label="Trois vues orthogonales cotées du bloc"></canvas>
 <output id="block-status" aria-live="polite"></output><button id="block-export" disabled>Exporter le plan PNG</button>
-<small>Schéma pédagogique, non normalisé pour fabrication. Échelle d’impression, tolérances, coupes, hachures, assemblages et formats CAO restent à développer.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<small>Schéma pédagogique, non normalisé pour fabrication. Échelle d’impression, tolérances, coupes, hachures, assemblages et formats CAO restent à développer.</small></section><section id="studio3d"><h2>Espace 3D · représentation et animation</h2><p>Visualisation locale de solides paramétriques en projection orthographique. Modèles pédagogiques, non certifiés pour fabrication.</p>
+<form id="solid-form"><label for="solid-shape">Solide</label><select id="solid-shape"><option value="box">Bloc rectangulaire</option><option value="cylinder">Cylindre</option><option value="sphere">Sphère</option></select><div class="triple"><div><label id="solid-label1" for="solid-d1">Longueur (mm)</label><input id="solid-d1" value="80" maxlength="80" required></div><div id="solid-field2"><label id="solid-label2" for="solid-d2">Profondeur (mm)</label><input id="solid-d2" value="50" maxlength="80" required></div><div id="solid-field3"><label for="solid-d3">Hauteur (mm)</label><input id="solid-d3" value="30" maxlength="80" required></div></div><button>Créer le solide</button></form>
+<div class="triple"><div><label for="scene-yaw">Rotation horizontale (°)</label><input id="scene-yaw" type="range" min="-180" max="180" value="45" step="0.1"></div><div><label for="scene-pitch">Inclinaison (°)</label><input id="scene-pitch" type="range" min="-90" max="90" value="35.264" step="0.001"></div><div><label for="scene-zoom">Zoom</label><input id="scene-zoom" type="range" min="0.5" max="2" step="0.05" value="1"></div></div>
+<div class="board-actions"><button id="scene-iso" type="button">Isométrique</button><button id="scene-front" type="button">Face</button><button id="scene-top" type="button">Dessus</button><button id="scene-side" type="button">Côté</button><button id="scene-wire" type="button" aria-pressed="false">Filaire</button></div>
+<canvas class="math-canvas" id="scene-canvas" width="960" height="580" aria-label="Solide en trois dimensions"></canvas>
+<output id="scene-status" aria-live="polite"></output><label for="scene-speed">Vitesse de rotation (°/s)</label><select id="scene-speed"><option value="15">15</option><option value="45" selected>45</option><option value="90">90</option></select>
+<div class="board-actions"><button id="scene-play" disabled type="button" aria-pressed="false">Animer</button><button id="scene-png" disabled type="button">Image PNG</button><button id="scene-obj" disabled type="button">Maillage OBJ</button></div>
+<small>Animation de rotation uniquement ; pas de dynamique physique, assemblages, collisions ou export vidéo. Les surfaces courbes sont polygonisées. OBJ sans unités natives : les coordonnées exportées représentent des millimètres.</small></section>
+<section id="trajectory"><h2>Physique · trajectoire balistique</h2><p>Modèle idéal sans frottement, gravité constante, départ et arrivée à même hauteur.</p><form id="trajectory-form"><div class="triple"><div><label for="trajectory-speed">Vitesse (m/s)</label><input id="trajectory-speed" value="20" maxlength="80" required></div><div><label for="trajectory-angle">Angle (°)</label><input id="trajectory-angle" value="45" maxlength="80" required></div><div><label for="trajectory-gravity">Gravité (m/s²)</label><input id="trajectory-gravity" value="9.81" maxlength="80" required></div></div><button>Calculer la trajectoire</button></form><canvas class="math-canvas" id="trajectory-canvas" width="800" height="500" aria-label="Trajectoire du projectile"></canvas><output id="trajectory-status" aria-live="polite"></output><button id="trajectory-export" disabled>Exporter PNG</button></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
 
 .math-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px}.triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#geometry h3{font-size:1rem;margin:16px 0 0}@media(max-width:440px){.triple{grid-template-columns:minmax(0,1fr)}}
 #physics h3,#technical h3{font-size:1rem;margin:16px 0 0}#technical{grid-column:1/-1}
+#studio3d{grid-column:1/-1}#scene-canvas{touch-action:none;cursor:grab}#scene-canvas:active{cursor:grabbing}#studio3d input[type=range]{padding:0}#scene-wire[aria-pressed=true],#scene-play[aria-pressed=true]{background:#1d4ed8}
 """
 JS="""
 'use strict';
@@ -295,4 +304,104 @@ $('block-form').addEventListener('submit',async e=>{
  }catch{if(rev===blockRev)out.textContent='Dimensions invalides : trois longueurs strictement positives requises.';}
 });
 $('block-export').addEventListener('click',()=>exportCanvas('block-canvas','plan-bloc.png'));
+
+/* Convex 3D geometry, orthographic CPU renderer. No external engine or GPU lease. */
+let scene=null,sceneRevision=0,wire=false,animation=null,lastFrame=null,drag=null;
+const sceneCanvas=$('scene-canvas'),sceneCtx=sceneCanvas.getContext('2d');
+const radians=v=>v*Math.PI/180;
+const normalizedYaw=v=>((v+180)%360+360)%360-180;
+function stopScene(){
+ if(animation!==null)cancelAnimationFrame(animation);
+ animation=null;lastFrame=null;$('scene-play').textContent='Animer';$('scene-play').setAttribute('aria-pressed','false');
+}
+function sceneInputs(){
+ const shape=$('solid-shape').value,box=shape==='box',sphere=shape==='sphere';
+ $('solid-label1').textContent=box?'Longueur (mm)':'Diamètre (mm)';
+ $('solid-label2').textContent=box?'Profondeur (mm)':'Hauteur (mm)';
+ $('solid-field2').hidden=sphere;$('solid-d2').disabled=sphere;
+ $('solid-field3').hidden=!box;$('solid-d3').disabled=!box;
+}
+$('solid-shape').addEventListener('change',sceneInputs);sceneInputs();
+function renderScene(){
+ const g=sceneCtx,w=sceneCanvas.width,h=sceneCanvas.height;
+ g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+ g.fillStyle='#475569';g.font='16px system-ui';g.textAlign='left';g.textBaseline='top';
+ g.fillText('Projection orthographique · coordonnées en mm',20,18);
+ if(!scene){g.fillText('Créer un solide pour commencer.',20,50);return;}
+ const yaw=radians(Number($('scene-yaw').value)),pitch=radians(Number($('scene-pitch').value));
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+ function rotate([x,y,z]){const u=cy*x+sy*z,v=-sy*x+cy*z;return [u,cx*y-sx*v,sx*y+cx*v];}
+ const radius=Math.max(...scene.vertices.map(p=>Math.hypot(...p)));
+ const scale=Math.min(w,h)*.39/radius*Number($('scene-zoom').value);
+ const project=p=>[w/2+p[0]*scale,h/2-p[1]*scale,p[2]];
+ const rotated=scene.vertices.map(rotate),points=rotated.map(project);
+ const depth=scene.faces.map((face,index)=>({face,index,z:face.reduce((sum,i)=>sum+rotated[i][2],0)/face.length})).sort((a,b)=>a.z-b.z);
+ g.lineJoin='round';g.lineWidth=1;
+ for(const {face} of depth){
+  const p=rotated[face[0]],q=rotated[face[1]],r=rotated[face[2]];
+  const u=q.map((v,i)=>v-p[i]),v=r.map((v,i)=>v-p[i]);
+  const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+  const norm=Math.hypot(...n)||1;
+  g.beginPath();face.forEach((i,j)=>{const [x,y]=points[i];if(j)g.lineTo(x,y);else g.moveTo(x,y);});g.closePath();
+  if(!wire){
+   const light=.35+.6*Math.abs((.25*n[0]+.5*n[1]+.83*n[2])/norm);
+   g.fillStyle='rgb('+Math.round(43+100*light)+','+Math.round(91+117*light)+','+Math.round(150+100*light)+')';g.fill();
+  }
+  g.strokeStyle=wire?'#2563eb':'#334155';g.stroke();
+ }
+ const axes=[[[1,0,0],'X','#dc2626'],[[0,1,0],'Y','#15803d'],[[0,0,1],'Z','#2563eb']];
+ for(const [axis,label,color] of axes){const [x,y]=rotate(axis);g.strokeStyle=color;g.fillStyle=color;g.lineWidth=2;g.beginPath();g.moveTo(65,h-65);g.lineTo(65+x*40,h-65-y*40);g.stroke();g.fillText(label,65+x*47,h-65-y*47);}
+}
+function sceneButtons(enabled){for(const id of ['scene-play','scene-png','scene-obj'])$(id).disabled=!enabled;}
+$('solid-form').addEventListener('submit',async e=>{
+ e.preventDefault();stopScene();const rev=++sceneRevision,out=$('scene-status');scene=null;sceneButtons(false);renderScene();
+ const shape=$('solid-shape').value,count=shape==='box'?3:shape==='cylinder'?2:1;
+ try{
+  const r=await request('/workspace/3d/solid',{shape,dimensions:Array.from({length:count},(_,i)=>$('solid-d'+(i+1)).value)});
+  if(rev!==sceneRevision)return;scene=r;renderScene();sceneButtons(true);
+  out.textContent='Solide créé · '+r.vertices.length+' sommets · '+r.faces.length+' faces\\nVolume théorique : '+(r.volume_exact_mm3===null?r.volume_pi_factor_mm3+' × π':r.volume_exact_mm3)+' mm³\\n'+(r.mesh_approximate?'Surface polygonisée.':'Bloc à faces planes.');
+ }catch{if(rev===sceneRevision)out.textContent='Solide invalide : dimensions strictement positives requises.';}
+});
+for(const id of ['scene-yaw','scene-pitch','scene-zoom'])$(id).addEventListener('input',()=>{stopScene();renderScene();});
+function view(yaw,pitch){stopScene();$('scene-yaw').value=String(yaw);$('scene-pitch').value=String(pitch);renderScene();}
+$('scene-iso').addEventListener('click',()=>view(45,35.264));
+$('scene-front').addEventListener('click',()=>view(0,0));
+$('scene-top').addEventListener('click',()=>view(0,90));
+$('scene-side').addEventListener('click',()=>view(90,0));
+$('scene-wire').addEventListener('click',()=>{wire=!wire;$('scene-wire').setAttribute('aria-pressed',String(wire));renderScene();});
+function animateScene(t){
+ if(animation===null)return;
+ const dt=lastFrame===null?0:Math.min((t-lastFrame)/1000,.1);lastFrame=t;
+ $('scene-yaw').value=String(normalizedYaw(Number($('scene-yaw').value)+dt*Number($('scene-speed').value)));
+ renderScene();animation=requestAnimationFrame(animateScene);
+}
+$('scene-play').addEventListener('click',()=>{
+ if(!scene)return;if(animation!==null){stopScene();return;}
+ $('scene-play').textContent='Pause';$('scene-play').setAttribute('aria-pressed','true');
+ lastFrame=null;animation=requestAnimationFrame(animateScene);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScene();});
+sceneCanvas.addEventListener('pointerdown',e=>{if(!scene||drag||e.button!==0)return;stopScene();drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:Number($('scene-yaw').value),pitch:Number($('scene-pitch').value)};sceneCanvas.setPointerCapture(e.pointerId);});
+sceneCanvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;$('scene-yaw').value=String(normalizedYaw(drag.yaw+(e.clientX-drag.x)*.45));$('scene-pitch').value=String(Math.max(-90,Math.min(90,drag.pitch+(e.clientY-drag.y)*.45)));renderScene();});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])sceneCanvas.addEventListener(event,e=>{if(drag&&drag.id===e.pointerId)drag=null;});
+$('scene-png').addEventListener('click',()=>{if(scene)exportCanvas('scene-canvas','solide-3d.png');});
+$('scene-obj').addEventListener('click',()=>{
+ if(!scene)return;
+ const lines=['# SUPER PROFESSEUR educational mesh; coordinates in mm; not manufacturing approved','o '+scene.shape,...scene.vertices.map(p=>'v '+p.join(' ')),...scene.faces.map(f=>'f '+f.map(i=>i+1).join(' '))];
+ const url=URL.createObjectURL(new Blob([lines.join('\\n')+'\\n'],{type:'text/plain'})),a=document.createElement('a');a.href=url;a.download='solide-3d.obj';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+renderScene();
+let trajectoryRev=0;
+$('trajectory-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++trajectoryRev,out=$('trajectory-status');$('trajectory-export').disabled=true;
+ try{
+  const r=await request('/workspace/lab/projectile',fields('trajectory-',['speed','angle','gravity']));
+  if(rev!==trajectoryRev)return;
+  const {g,X,Y}=frame($('trajectory-canvas'),0,r.range_m*1.05,0,r.peak_m*1.15);
+  g.strokeStyle='#2563eb';g.lineWidth=3;g.beginPath();r.points.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();
+  out.textContent='Portée ≈ '+fmtGeo(r.range_m)+' m\\nHauteur maximale ≈ '+fmtGeo(r.peak_m)+' m\\nDurée ≈ '+fmtGeo(r.duration_s)+' s';
+  $('trajectory-export').disabled=false;
+ }catch{if(rev===trajectoryRev)out.textContent='Trajectoire invalide : angle entre 0 et 90° exclus, vitesse et gravité positives.';}
+});
+$('trajectory-export').addEventListener('click',()=>exportCanvas('trajectory-canvas','trajectoire.png'));
 """

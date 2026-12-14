@@ -12,6 +12,7 @@ from . import professor_workspace_ui as workspace_ui
 from . import professor_workspace_math as workspace_math
 from . import professor_workspace_geometry as workspace_geometry
 from . import professor_scientific_lab as scientific_lab
+from . import professor_workspace_3d as workspace_3d
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -78,6 +79,15 @@ class TechnicalBlock(Request):
     length:Coordinate
     width:Coordinate
     height:Coordinate
+
+class WorkspaceSolid(Request):
+    shape:Literal["box","cylinder","sphere"]
+    dimensions:list[Coordinate]=Field(min_length=1,max_length=3)
+
+class LabProjectile(Request):
+    speed:Coordinate
+    angle:Coordinate
+    gravity:Coordinate
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -219,6 +229,20 @@ def create_app(*,experimental_provider=None):
             return scientific_lab.block(**req.model_dump())
         except (ValueError,ZeroDivisionError,OverflowError):
             raise HTTPException(status_code=422,detail="Invalid dimensions")
+
+    @app.post("/workspace/3d/solid")
+    def workspace_solid(req:WorkspaceSolid):
+        try:
+            return workspace_3d.solid(req.shape,req.dimensions)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid solid")
+
+    @app.post("/workspace/lab/projectile")
+    def lab_projectile(req:LabProjectile):
+        try:
+            return workspace_3d.projectile(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid trajectory")
 
     @app.get("/health")
     def health():

@@ -400,3 +400,52 @@ def test_workspace_scientific_lab_and_technical_drawing(page,serve):
     pw.expect(page.locator("#block-status")).to_contain_text("Dimensions invalides")
     pw.expect(page.locator("#block-export")).to_be_disabled()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_3d_animation_and_mesh_export(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#solid-form button").click()
+    pw.expect(page.locator("#scene-status")).to_contain_text("8 sommets")
+    pw.expect(page.locator("#scene-status")).to_contain_text("120000 mm³")
+    canvas=page.locator("#scene-canvas")
+    iso=canvas.evaluate("(c)=>c.toDataURL()")
+    page.locator("#scene-front").click()
+    assert canvas.evaluate("(c)=>c.toDataURL()")!=iso
+    page.locator("#scene-iso").click()
+    assert canvas.evaluate("(c)=>c.toDataURL()")==iso
+    page.locator("#scene-play").click()
+    pw.expect(page.locator("#scene-play")).to_have_attribute("aria-pressed","true")
+    page.wait_for_function("Number(document.getElementById('scene-yaw').value)>46")
+    page.locator("#scene-play").click()
+    pw.expect(page.locator("#scene-play")).to_have_attribute("aria-pressed","false")
+    page.locator("#scene-wire").click()
+    pw.expect(page.locator("#scene-wire")).to_have_attribute("aria-pressed","true")
+    with page.expect_download() as download:
+        page.locator("#scene-obj").click()
+    assert download.value.suggested_filename=="solide-3d.obj"
+    obj=download.value.path().read_text()
+    assert sum(line.startswith("v ") for line in obj.splitlines())==8
+    assert sum(line.startswith("f ") for line in obj.splitlines())==6
+    page.locator("#solid-shape").select_option("sphere")
+    pw.expect(page.locator("#solid-field2")).to_be_hidden()
+    page.locator("#solid-d1").fill("6")
+    page.locator("#solid-form button").click()
+    pw.expect(page.locator("#scene-status")).to_contain_text("266 sommets")
+    pw.expect(page.locator("#scene-status")).to_contain_text("36 × π")
+    page.locator("#solid-d1").fill("0")
+    page.locator("#solid-form button").click()
+    pw.expect(page.locator("#scene-status")).to_contain_text("Solide invalide")
+    pw.expect(page.locator("#scene-play")).to_be_disabled()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_projectile(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#trajectory-gravity").fill("10")
+    page.locator("#trajectory-form button").click()
+    pw.expect(page.locator("#trajectory-status")).to_contain_text("Portée ≈ 40 m")
+    pw.expect(page.locator("#trajectory-status")).to_contain_text("Hauteur maximale ≈ 10 m")
+    page.locator("#trajectory-angle").fill("90")
+    page.locator("#trajectory-form button").click()
+    pw.expect(page.locator("#trajectory-status")).to_contain_text("Trajectoire invalide")
+    pw.expect(page.locator("#trajectory-export")).to_be_disabled()
