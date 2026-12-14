@@ -15,15 +15,15 @@ from urllib.parse import urlsplit
 MAX_CLAIMS=10000
 MAX_QUERY=256
 CONCEPTS={
-    "integer_arithmetic":("math",(), "Arithmétique entière","Integer arithmetic","Addition, soustraction, multiplication et division","Addition subtraction multiplication and division"),
+    "integer_arithmetic":("math",(), "Arithmétique entière","Integer arithmetic","Addition, soustraction et multiplication des entiers ; la division par un entier non nul peut donner un rationnel.","Integer addition, subtraction and multiplication; division by a nonzero integer may give a rational number."),
     "rational_number":("math",("integer_arithmetic",),"Nombre rationnel","Rational number","Fraction, numérateur, dénominateur non nul","Fraction numerator nonzero denominator"),
     "fraction_addition":("math",("rational_number",),"Addition de fractions","Fraction addition","a/b + c/d = (ad+bc)/(bd), b et d non nuls","a/b + c/d = (ad+bc)/(bd), b and d nonzero"),
     "linear_equation":("math",("integer_arithmetic","rational_number"),"Équation linéaire","Linear equation","ax+b=c implique x=(c-b)/a si a est non nul","ax+b=c implies x=(c-b)/a when a is nonzero"),
-    "mean":("statistics",("rational_number",),"Moyenne arithmétique","Arithmetic mean","Somme des valeurs divisée par leur nombre, non vide","Sum divided by count for a nonempty collection"),
-    "rectangle_area":("geometry",("integer_arithmetic",),"Aire du rectangle","Rectangle area","Longueur multipliée par largeur, dans des unités cohérentes","Length times width in consistent units"),
+    "mean":("statistics",("rational_number",),"Moyenne arithmétique","Arithmetic mean","Pour une liste non vide, additionner toutes les valeurs puis diviser par leur nombre.","For a nonempty list, add every value and divide by the number of values."),
+    "rectangle_area":("geometry",("integer_arithmetic",),"Aire du rectangle","Rectangle area","A = longueur × largeur, dimensions positives dans la même unité ; des mètres donnent des m².","A = length × width, positive dimensions in the same unit; metres give m²."),
     "physical_units":("physics",("rational_number",),"Unités physiques","Physical units","Convertir les grandeurs vers des unités cohérentes avant calcul","Convert quantities to consistent units before calculation"),
-    "kinetic_energy":("physics",("physical_units","rational_number"),"Énergie cinétique classique","Classical kinetic energy","E=mv²/2 pour une masse constante en mécanique non relativiste","E=mv²/2 for constant mass in nonrelativistic mechanics"),
-    "ohm_law":("electricity",("physical_units","integer_arithmetic"),"Loi d'Ohm","Ohm's law","U=RI pour un conducteur ohmique dans les conditions spécifiées","V=IR for an ohmic conductor under the specified conditions"),
+    "kinetic_energy":("physics",("physical_units","rational_number"),"Énergie cinétique classique","Classical kinetic energy","E=mv²/2 en mécanique non relativiste ; m en kg, v en m/s et E en J.","E=mv²/2 in nonrelativistic mechanics; m in kg, v in m/s and E in J."),
+    "ohm_law":("electricity",("physical_units","integer_arithmetic"),"Loi d'Ohm","Ohm's law","U=RI pour un conducteur ohmique ; R en Ω, I en A, U en V, dans les conditions où R reste constante.","U=RI (also V=IR) for an ohmic conductor; R in Ω, I in A and voltage in V, under conditions where R is constant."),
 }
 def digest(obj):
     return hashlib.sha256(json.dumps(obj,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode()).hexdigest()
