@@ -10,6 +10,9 @@ from fastapi.responses import HTMLResponse, Response
 from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
 from pydantic import BaseModel, ConfigDict, Field
 from .logos_omega_hybrid import respond
+from .contracts import ModelRequest, ModelResponse
+from .providers import ProviderError
+from .logos_v3_provider import PROVIDER
 from .logos_omega_system import explain,review_lesson
 from .logos_omega_composition import calculate
 from .logos_omega_data import dataset
@@ -51,7 +54,7 @@ class Composition(Request):
 def _bank():
     return {r["id"]:r for r in dataset()}
 
-def create_app():
+def create_app(*,experimental_provider=None):
     app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
                 docs_url=None,redoc_url=None,openapi_url=None)
 
@@ -70,12 +73,26 @@ def create_app():
     @app.get("/health")
     def health():
         return {"status":"ready","scope":"six scoped skills",
-                "neural_available":False,"external_validation":False,
+                "neural_available":experimental_provider is not None,"neural_certified":False,"external_validation":False,
                 "training_enabled":False}
 
     @app.post("/question")
     async def question(req:Question):
         return await respond(req.question,language=req.language)
+
+    @app.post("/experimental/draft")
+    async def experimental_draft(req:Question):
+        if experimental_provider is None:
+            raise HTTPException(status_code=503,detail="Experimental V3 not loaded")
+        try:
+            r=await experimental_provider.generate(ModelRequest(req.question,384))
+        except ProviderError:
+            raise HTTPException(status_code=503,detail="Experimental inference unavailable")
+        if not isinstance(r,ModelResponse) or r.provider!=PROVIDER or not r.text.strip() or len(r.text)>4096:
+            raise HTTPException(status_code=503,detail="Invalid experimental response")
+        return {"status":"unverified_neural_draft","draft":r.text,"provider":PROVIDER,
+                "verified":False,"external_validation":False,"eligible_for_teaching_as_fact":False,
+                "training_performed":False,"automatic_promotion":False}
 
     @app.post("/lesson")
     def lesson(req:Lesson):
