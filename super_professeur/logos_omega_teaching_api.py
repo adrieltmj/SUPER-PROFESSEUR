@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, Response
 from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
 from . import professor_workspace_ui as workspace_ui
 from . import professor_workspace_math as workspace_math
+from . import professor_workspace_geometry as workspace_geometry
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -37,6 +38,29 @@ class WorkspaceConversion(Request):
     value:str=Field(min_length=1,max_length=80)
     source:str=Field(min_length=1,max_length=12)
     target:str=Field(min_length=1,max_length=12)
+
+Coordinate = Annotated[str, Field(min_length=1,max_length=80)]
+
+class WorkspacePlot(Request):
+    family:Literal["linear","quadratic","cubic","sin","cos","abs","reciprocal"]
+    a:Coordinate
+    b:Coordinate
+    c:Coordinate
+    xmin:Coordinate
+    xmax:Coordinate
+
+class WorkspaceTriangle(Request):
+    ax:Coordinate
+    ay:Coordinate
+    bx:Coordinate
+    by:Coordinate
+    cx:Coordinate
+    cy:Coordinate
+
+class WorkspaceCircle(Request):
+    x:Coordinate
+    y:Coordinate
+    radius:Coordinate
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -136,6 +160,27 @@ def create_app(*,experimental_provider=None):
             return workspace_math.convert(req.value,req.source,req.target)
         except (ValueError,ZeroDivisionError,OverflowError):
             raise HTTPException(status_code=422,detail="Invalid conversion")
+
+    @app.post("/workspace/plot")
+    def workspace_plot(req:WorkspacePlot):
+        try:
+            return workspace_geometry.plot(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid plot")
+
+    @app.post("/workspace/triangle")
+    def workspace_triangle(req:WorkspaceTriangle):
+        try:
+            return workspace_geometry.triangle(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid triangle")
+
+    @app.post("/workspace/circle")
+    def workspace_circle(req:WorkspaceCircle):
+        try:
+            return workspace_geometry.circle(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid circle")
 
     @app.get("/health")
     def health():

@@ -351,3 +351,30 @@ def test_workspace_whiteboard_draw_undo_redo_clear_export(page,serve):
     page.locator("#board-clear").click()
     assert board.evaluate("(el)=>el.toDataURL()")==blank
     pw.expect(page.locator("#board-undo")).to_be_disabled()
+
+
+def test_workspace_plot_and_geometry(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#plot-form button").click()
+    pw.expect(page.locator("#plot-status")).to_contain_text("401 échantillons")
+    pw.expect(page.locator("#plot-export")).to_be_enabled()
+    with page.expect_download() as download:
+        page.locator("#plot-export").click()
+    assert download.value.suggested_filename=="fonction.png"
+    page.locator("#plot-xmax").fill("-6")
+    page.locator("#plot-form button").click()
+    pw.expect(page.locator("#plot-status")).to_contain_text("Tracé impossible")
+    pw.expect(page.locator("#plot-export")).to_be_disabled()
+    page.locator("#triangle-form button").click()
+    pw.expect(page.locator("#geo-status")).to_contain_text("Aire exacte : 6")
+    pw.expect(page.locator("#geo-status")).to_contain_text("Périmètre ≈ 12")
+    pw.expect(page.locator("#geo-status")).to_contain_text("90°")
+    page.locator("#circle-form button").click()
+    pw.expect(page.locator("#geo-status")).to_contain_text("Aire exacte : 4 × π")
+    with page.expect_download() as download:
+        page.locator("#geo-export").click()
+    assert download.value.suggested_filename=="geometrie.png"
+    page.locator("#geo-radius").fill("0")
+    page.locator("#circle-form button").click()
+    pw.expect(page.locator("#geo-status")).to_contain_text("Cercle invalide")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

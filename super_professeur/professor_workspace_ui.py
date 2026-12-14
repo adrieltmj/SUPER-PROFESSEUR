@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -29,11 +29,22 @@ print(energie(5, 4))
 <canvas id="drawing-board" width="1200" height="700" aria-label="Zone de dessin libre"></canvas>
 <div class="board-actions"><button id="board-undo" type="button" disabled>Annuler le dernier trait</button><button id="board-redo" type="button" disabled>Rétablir</button><button id="board-clear" type="button">Effacer</button><button id="board-save" type="button">Exporter PNG</button></div>
 <output id="board-status" aria-live="polite"></output><small>La taille du canevas est fixe (1200 × 700 px), adaptée visuellement à l’écran. Les figures ne sont pas des constructions géométriques certifiées.</small></section>
-</div></main><script src="/workspace.js" defer></script></body></html>"""
+<section id="plot"><h2>Traceur de fonctions</h2><p>Sept familles prédéfinies, sans exécuter de code. Les courbes sont échantillonnées ; les angles trigonométriques sont en radians.</p>
+<form id="plot-form"><label for="plot-family">Fonction</label><select id="plot-family"><option value="linear">ax + b</option><option value="quadratic" selected>ax² + bx + c</option><option value="cubic">ax³ + bx + c</option><option value="sin">a sin(bx) + c</option><option value="cos">a cos(bx) + c</option><option value="abs">a |x − b| + c</option><option value="reciprocal">a/(x − b) + c</option></select>
+<div class="triple"><div><label for="plot-a">a</label><input id="plot-a" value="1" required maxlength="80"></div><div><label for="plot-b">b</label><input id="plot-b" value="0" required maxlength="80"></div><div><label for="plot-c">c</label><input id="plot-c" value="0" required maxlength="80"></div></div>
+<div class="pair"><div><label for="plot-xmin">x minimum</label><input id="plot-xmin" value="-5" required maxlength="80"></div><div><label for="plot-xmax">x maximum</label><input id="plot-xmax" value="5" required maxlength="80"></div></div><button>Tracer</button></form>
+<canvas class="math-canvas" id="plot-canvas" width="800" height="500" aria-label="Graphique de la fonction"></canvas><output id="plot-status" aria-live="polite"></output><button id="plot-export" disabled>Exporter PNG</button></section>
+<section id="geometry"><h2>Géométrie — règle, rapporteur et compas numériques</h2><p>Mesures en unités du repère, non en centimètres d’écran. Les constructions sont calculées à partir des coordonnées.</p>
+<form id="triangle-form"><h3>Triangle ABC</h3><div class="pair">
+<div><label for="geo-ax">A · x</label><input id="geo-ax" value="0" required maxlength="80"></div><div><label for="geo-ay">A · y</label><input id="geo-ay" value="0" required maxlength="80"></div><div><label for="geo-bx">B · x</label><input id="geo-bx" value="3" required maxlength="80"></div><div><label for="geo-by">B · y</label><input id="geo-by" value="0" required maxlength="80"></div><div><label for="geo-cx">C · x</label><input id="geo-cx" value="0" required maxlength="80"></div><div><label for="geo-cy">C · y</label><input id="geo-cy" value="4" required maxlength="80"></div>
+</div><button>Construire le triangle</button></form>
+<form id="circle-form"><h3>Cercle</h3><div class="triple"><div><label for="geo-x">Centre x</label><input id="geo-x" value="0" required maxlength="80"></div><div><label for="geo-y">Centre y</label><input id="geo-y" value="0" required maxlength="80"></div><div><label for="geo-radius">Rayon</label><input id="geo-radius" value="2" required maxlength="80"></div></div><button>Construire le cercle</button></form>
+<canvas class="math-canvas" id="geo-canvas" width="800" height="500" aria-label="Construction géométrique"></canvas><output id="geo-status" aria-live="polite"></output><button id="geo-export" disabled>Exporter PNG</button></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
 
+.math-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px}.triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#geometry h3{font-size:1rem;margin:16px 0 0}@media(max-width:440px){.triple{grid-template-columns:minmax(0,1fr)}}
 """
 JS="""
 'use strict';
@@ -140,4 +151,72 @@ $('board-redo').addEventListener('click',()=>{if(!active&&redo.length&&strokes.l
 $('board-clear').addEventListener('click',()=>{if(active)return;if(strokes.length&&!window.confirm('Effacer définitivement les traits du tableau ?'))return;strokes.length=redo.length=0;redraw();status();});
 $('board-save').addEventListener('click',()=>{if(active)return;canvas.toBlob(blob=>{if(!blob){status('Export impossible.');return;}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tableau-professeur.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Téléchargement PNG demandé.');},'image/png');});
 redraw();status();
+
+/* Numeric plotting and coordinate geometry. No dynamic expression execution. */
+function frame(canvas,xlo,xhi,ylo,yhi,equal=false){
+ const g=canvas.getContext('2d'),w=canvas.width,h=canvas.height,pad=48;
+ let sx=(w-2*pad)/(xhi-xlo),sy=(h-2*pad)/(yhi-ylo);
+ if(equal){sx=sy=Math.min(sx,sy);}
+ const ox=w/2-(xlo+xhi)*sx/2,oy=h/2+(ylo+yhi)*sy/2;
+ const X=x=>ox+x*sx,Y=y=>oy-y*sy;
+ g.fillStyle='#ffffff';g.fillRect(0,0,w,h);
+ g.font='14px system-ui';g.lineWidth=1;g.textAlign='center';g.textBaseline='middle';
+ const fmt=v=>Number(v.toPrecision(5)).toString();
+ for(let i=0;i<=5;i++){
+  const x=xlo+(xhi-xlo)*i/5,y=ylo+(yhi-ylo)*i/5;
+  g.strokeStyle='#e2e8f0';g.beginPath();g.moveTo(X(x),Y(ylo));g.lineTo(X(x),Y(yhi));g.moveTo(X(xlo),Y(y));g.lineTo(X(xhi),Y(y));g.stroke();
+  g.fillStyle='#475569';g.fillText(fmt(x),X(x),Y(ylo)+18);g.textAlign='right';g.fillText(fmt(y),X(xlo)-7,Y(y));g.textAlign='center';
+ }
+ g.strokeStyle='#64748b';g.beginPath();
+ if(xlo<=0&&xhi>=0){g.moveTo(X(0),Y(ylo));g.lineTo(X(0),Y(yhi));}
+ if(ylo<=0&&yhi>=0){g.moveTo(X(xlo),Y(0));g.lineTo(X(xhi),Y(0));}g.stroke();
+ return {g,X,Y,sx,sy};
+}
+function exportCanvas(id,name){$(id).toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);},'image/png');}
+const fields=(prefix,ids)=>Object.fromEntries(ids.map(k=>[k,$(prefix+k).value]));
+let plotRevision=0,geoRevision=0;
+$('plot-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++plotRevision,out=$('plot-status');$('plot-export').disabled=true;
+ try{
+  const r=await request('/workspace/plot',fields('plot-',['family','a','b','c','xmin','xmax']));
+  if(rev!==plotRevision)return;
+  const {g,X,Y}=frame($('plot-canvas'),...r.domain,...r.y_range);
+  g.strokeStyle='#2563eb';g.lineWidth=2.8;g.beginPath();let first=true;
+  for(const p of r.points){if(p===null){first=true;continue;}const [x,y]=p;if(first){g.moveTo(X(x),Y(y));first=false;}else g.lineTo(X(x),Y(y));}
+  g.stroke();out.textContent=r.samples+' échantillons · tracé approximatif';$('plot-export').disabled=false;
+ }catch{if(rev===plotRevision){out.textContent='Tracé impossible : vérifier les coefficients et le domaine.';}}
+});
+$('plot-export').addEventListener('click',()=>exportCanvas('plot-canvas','fonction.png'));
+function geoFrame(points){
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+ const lo=Math.min(...xs),hi=Math.max(...xs),bottom=Math.min(...ys),top=Math.max(...ys);
+ const margin=Math.max((hi-lo),(top-bottom),.001)*.2;
+ return frame($('geo-canvas'),lo-margin,hi+margin,bottom-margin,top+margin,true);
+}
+const fmtGeo=v=>Number(v.toPrecision(7)).toString();
+$('triangle-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++geoRevision,out=$('geo-status');$('geo-export').disabled=true;
+ try{
+  const r=await request('/workspace/triangle',fields('geo-',['ax','ay','bx','by','cx','cy']));
+  if(rev!==geoRevision)return;
+  const {g,X,Y}=geoFrame(r.points);
+  g.strokeStyle='#2563eb';g.lineWidth=3;g.beginPath();r.points.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.closePath();g.stroke();
+  g.fillStyle='#172554';g.font='bold 18px system-ui';r.points.forEach(([x,y],i)=>{g.beginPath();g.arc(X(x),Y(y),4,0,2*Math.PI);g.fill();g.fillText('ABC'[i],X(x)+13,Y(y)-13);});
+  out.textContent='Aire exacte : '+r.area_exact+' u²\\nAB ≈ '+fmtGeo(r.lengths[2])+' · BC ≈ '+fmtGeo(r.lengths[0])+' · CA ≈ '+fmtGeo(r.lengths[1])+'\\nPérimètre ≈ '+fmtGeo(r.perimeter)+' u\\nAngles A, B, C ≈ '+r.angles_deg.map(v=>fmtGeo(v)+'°').join(' · ');
+  $('geo-export').disabled=false;
+ }catch{if(rev===geoRevision)out.textContent='Triangle invalide : coordonnées distinctes et non alignées requises.';}
+});
+$('circle-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++geoRevision,out=$('geo-status');$('geo-export').disabled=true;
+ try{
+  const r=await request('/workspace/circle',fields('geo-',['x','y','radius']));
+  if(rev!==geoRevision)return;
+  const [x,y]=r.center,rad=r.radius,{g,X,Y,sx}=geoFrame([[x-rad,y-rad],[x+rad,y+rad]]);
+  g.strokeStyle='#2563eb';g.lineWidth=3;g.beginPath();g.arc(X(x),Y(y),rad*sx,0,2*Math.PI);g.stroke();
+  g.beginPath();g.moveTo(X(x),Y(y));g.lineTo(X(x+rad),Y(y));g.stroke();g.fillStyle='#172554';g.fillText('O',X(x)-12,Y(y)-12);
+  out.textContent='Rayon exact : '+r.radius_exact+' u\\nAire exacte : '+r.area_pi_factor+' × π u² (≈ '+fmtGeo(r.area)+')\\nCirconférence exacte : '+r.circumference_pi_factor+' × π u (≈ '+fmtGeo(r.circumference)+')';
+  $('geo-export').disabled=false;
+ }catch{if(rev===geoRevision)out.textContent='Cercle invalide : rayon strictement positif requis.';}
+});
+$('geo-export').addEventListener('click',()=>exportCanvas('geo-canvas','geometrie.png'));
 """
