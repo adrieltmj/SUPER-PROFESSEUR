@@ -54,6 +54,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install '.[test]' 'playwright==1.51.1'
+      - run: python -m pip install '.[test]' 'playwright==1.66.0'
       - run: python -m playwright install --with-deps chromium
       - run: python -m pytest -q tests/browser/test_logos_atelier_browser.py
