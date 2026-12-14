@@ -58,6 +58,24 @@ jobs:
           packet={'version':'omega-review-v1','corpus_sha256':PIN,'sample_sha256':digest(sample),'records':len(sample),'unique_problems':len({r['canonical_problem_id'] for r in sample}),'selection':'two bilingual problems per domain/level/source, stable SHA-256 order without answer-based selection','sources':SOURCES,'review_criteria':['clarity and fidelity of prompt to parameters','correctness of intermediate reasoning and final answer','units and physical assumptions','difficulty and prerequisites','French and English equivalence','source provenance and permission evidence'],'review_status':'pending_independent_educator','independent_pedagogy_review':False,'license_clearance_independently_verified':False,'rows':sample}
           (root/'review.json').write_text(json.dumps(packet,indent=2,ensure_ascii=False),encoding='utf-8')
           print(json.dumps({k:v for k,v in packet.items() if k!='rows'},ensure_ascii=False,indent=2))
+          from fractions import Fraction
+          from super_professeur.logos_omega_knowledge import graph
+          nodes=graph()
+          manifest=json.loads((root/'manifest.json').read_text())
+          assert digest(nodes)==manifest['knowledge_sha256']
+          issues=[]
+          for r in rows:
+              if r['topic']=='ohm_law' and r['source']=='omega-exact-teacher-v1' and Fraction(r['parameters'][1])==1:
+                  resistance=Fraction(r['parameters'][0])
+                  assert Fraction(r['counterexample'].removesuffix(' V'))==resistance+1
+                  issues.append(r['id'])
+          review_notes={'knowledge_sha256':digest(nodes),'rules':nodes,'corpus_sha256':PIN,
+                        'ohm_unit_current_counterexample_rows':issues,
+                        'ohm_unit_current_counterexample_count':len(issues),
+                        'note':'At 1 A the numerical values of R/I and R*I coincide; the arbitrary wrong value is not a demonstration of the division error. Review illustrative metadata separately, never silently alter frozen training rows.',
+                        'independent_review':False}
+          (root/'review-notes.json').write_text(json.dumps(review_notes,ensure_ascii=False,indent=2),encoding='utf-8')
+          print(json.dumps({'knowledge_sha256':digest(nodes),'ohm_unit_current_counterexample_count':len(issues)}))
           PY
       - uses: actions/download-artifact@v4
         with:
