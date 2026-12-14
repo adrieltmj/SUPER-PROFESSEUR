@@ -94,6 +94,83 @@ def verify_files(root,first):
             "adapter_parameter_sha256":t["adapter_after"],"base_parameter_sha256":BASE_SHA,
             "checkpoint_manifest_sha256":manifests,"rescored":rescored,"checkpoint":r["checkpoint"]}
 
+
+def backup_members(root,first):
+    """Only pinned historical evidence and adapter files; never cache or secrets."""
+    root=Path(root);first=Path(first)
+    entries={"v3/exit_code":root/"exit_code",
+             "first/recovery/diagnostic-report.json":first/"recovery/diagnostic-report.json",
+             "first/recovery/predictions.jsonl":first/"recovery/predictions.jsonl"}
+    entries.update({"v3/"+name:root/name for name in ARCHIVE_SHA256})
+    for name,expected in CHECKPOINT_SHA256.items():
+        p=root/"output"/name
+        manifest=adapter_manifest(p,expected)
+        for filename in ["manifest.json",*sorted(manifest)]:
+            entries[f"v3/output/{name}/{filename}"]=p/filename
+    return entries
+
+def verify_backup(path):
+    """Extract only bounded, regular allowlisted members to a temporary directory."""
+    import tempfile
+    import zipfile
+    import stat
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(path) as z:
+        root=Path(tmp)
+        names=set()
+        allowed={"v3/exit_code","first/recovery/diagnostic-report.json",
+                 "first/recovery/predictions.jsonl",*("v3/"+n for n in ARCHIVE_SHA256)}
+        for n in CHECKPOINT_SHA256:
+            allowed.update(f"v3/output/{n}/{f}" for f in
+                           ("manifest.json","adapter_config.json","adapter_model.safetensors","README.md"))
+        total=0
+        for item in z.infolist():
+            name=item.filename
+            if (name not in allowed or name in names or item.is_dir()
+                or stat.S_ISLNK(item.external_attr>>16) or not 0<item.file_size<=64*1024**2):
+                raise ValueError("Unexpected backup member")
+            names.add(name);total+=item.file_size
+            if total>1024*1024**2:raise ValueError("Backup size limit")
+            p=root/name;p.parent.mkdir(parents=True,exist_ok=True)
+            with z.open(item) as src,p.open("xb") as dst:
+                import shutil
+                shutil.copyfileobj(src,dst)
+        expected=set(backup_members(root/"v3",root/"first"))
+        if names!=expected:raise ValueError("Incomplete or unexpected backup inventory")
+        evidence=verify_files(root/"v3",root/"first")
+    return {"archive_sha256":sha(path),"bytes":Path(path).stat().st_size,
+            "members":len(names),"evidence":evidence,"base_model":MODEL,
+            "base_revision":REVISION,"base_parameter_sha256":BASE_SHA,
+            "base_weights_included":False,"training_performed":False,
+            "file_verification_passed":True,"external_storage_verified":False,
+            "gpu_restoration_performed":False}
+
+def export_backup(root,first,out):
+    """Create a verified ZIP, without uploading, loading weights or training."""
+    import zipfile
+    import os
+    verify_files(root,first)
+    entries=backup_members(root,first)
+    out=Path(out);tmp=out.with_name(out.name+".partial")
+    if out.exists() or out.is_symlink():raise FileExistsError(out)
+    for p in entries.values():
+        if p.is_symlink() or not p.is_file() or not 0<p.stat().st_size<=64*1024**2:
+            raise ValueError("Invalid source file")
+    if sum(p.stat().st_size for p in entries.values())>1024*1024**2:
+        raise ValueError("Backup size limit")
+    with tmp.open("xb") as raw:
+        try:
+            with zipfile.ZipFile(raw,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+                for name,p in sorted(entries.items()):z.write(p,name)
+            raw.flush();os.fsync(raw.fileno())
+            result=verify_backup(tmp)
+            os.link(tmp,out)
+        finally:
+            tmp.unlink()
+    fd=os.open(out.parent,os.O_RDONLY)
+    try:os.fsync(fd)
+    finally:os.close(fd)
+    return result
+
 def run(root,first,out,*,confirm=False):
     if not confirm:raise ValueError("Explicit recovery authorization required")
     start=time.monotonic();root=Path(root);out=Path(out)
@@ -141,6 +218,17 @@ def run(root,first,out,*,confirm=False):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--v3",type=Path,required=True);p.add_argument("--first",type=Path,required=True)
-    p.add_argument("--output",type=Path,required=True);p.add_argument("--confirm-recovery",action="store_true")
-    a=p.parse_args();print(json.dumps(run(a.v3,a.first,a.output,confirm=a.confirm_recovery),indent=2))
+    p.add_argument("--v3",type=Path);p.add_argument("--first",type=Path)
+    p.add_argument("--output",type=Path)
+    mode=p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--confirm-recovery",action="store_true")
+    mode.add_argument("--export-backup",action="store_true")
+    mode.add_argument("--verify-backup",type=Path)
+    a=p.parse_args()
+    if a.verify_backup:
+        if any((a.v3,a.first,a.output)):p.error("Only --verify-backup is required")
+        result=verify_backup(a.verify_backup)
+    else:
+        if not all((a.v3,a.first,a.output)):p.error("--v3, --first and --output are required")
+        result=export_backup(a.v3,a.first,a.output) if a.export_backup else run(a.v3,a.first,a.output,confirm=a.confirm_recovery)
+    print(json.dumps(result,indent=2))
