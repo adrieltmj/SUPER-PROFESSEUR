@@ -1,0 +1,66 @@
+name: RC6 portable Python package
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rc6-portable-package.yml'
+      - 'pyproject.toml'
+      - 'super_professeur/**'
+permissions:
+  contents: read
+concurrency:
+  group: rc6-package-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build
+      - name: Inspect wheel and source distribution and hash artifacts
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, tarfile, zipfile
+          dist = pathlib.Path("dist")
+          wheels = list(dist.glob("*.whl"))
+          sdists = list(dist.glob("*.tar.gz"))
+          assert len(wheels) == len(sdists) == 1
+          with zipfile.ZipFile(wheels[0]) as z:
+              names = z.namelist()
+              for name in ("professor_infinity_platform.py", "professor_workspace_ui.py",
+                           "professor_infinity_local_guard.py", "logos_omega_teaching_api.py"):
+                  assert "super_professeur/" + name in names
+              assert not any(n.endswith((".safetensors",".sqlite",".sqlite3",".pt",".pth")) for n in names)
+              assert z.testzip() is None
+          with tarfile.open(sdists[0], "r:gz") as t:
+              assert not any(n.endswith((".safetensors",".sqlite",".sqlite3",".pt",".pth")) for n in t.getnames())
+          files = []
+          for path in sorted(wheels + sdists):
+              files.append({"name":path.name,"bytes":path.stat().st_size,
+                            "sha256":hashlib.sha256(path.read_bytes()).hexdigest()})
+          (dist/"manifest.json").write_text(json.dumps({"commit":os.environ["GITHUB_SHA"],
+              "scope":"portable_python_package","native_installer":False,
+              "signed":False,"files":files},indent=2)+"\n",encoding="utf-8")
+      - name: Install built wheel in clean environment and run smoke outside checkout
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/sp-package-smoke"
+          envpy="$RUNNER_TEMP/sp-package-smoke/bin/python"
+          "$envpy" -m pip install dist/*.whl
+          "$envpy" -m pip check
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/sp-package-smoke/bin/super-professeur"
+      - name: Retain tested candidate packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: super-professeur-portable-python-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
