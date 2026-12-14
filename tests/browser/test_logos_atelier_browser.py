@@ -1,0 +1,284 @@
+"""Actual Chromium interaction tests, optional in the ordinary CPU test suite.
+
+Run the dedicated browser workflow; no model weights, GPU, or paid inference.
+The experimental provider here is a test double, not LOGOS V3 itself.
+"""
+import socket
+import threading
+import time
+
+import pytest
+import uvicorn
+
+pw=pytest.importorskip("playwright.sync_api")
+from super_professeur.contracts import ModelResponse
+from super_professeur.logos_omega_teaching_api import create_app
+from super_professeur.logos_v3_provider import PROVIDER
+
+class MockV3:
+    def __init__(self):
+        self.calls=0
+    async def generate(self,request):
+        self.calls+=1
+        return ModelResponse("<img src=x onerror=alert(1)> Test draft",PROVIDER)
+
+@pytest.fixture
+def serve():
+    servers=[]
+    def start(provider=None):
+        sock=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
+        sock.bind(("127.0.0.1",0))
+        sock.listen(128)
+        port=sock.getsockname()[1]
+        server=uvicorn.Server(uvicorn.Config(create_app(experimental_provider=provider),
+                              host="127.0.0.1",port=port,log_level="error",access_log=False))
+        thread=threading.Thread(target=server.run,kwargs={"sockets":[sock]},daemon=True)
+        servers.append((server,thread,sock))
+        thread.start()
+        deadline=time.monotonic()+15
+        while not server.started and thread.is_alive() and time.monotonic()<deadline:
+            time.sleep(.05)
+        assert server.started
+        return f"http://127.0.0.1:{port}/"
+    yield start
+    for server,thread,sock in reversed(servers):
+        server.should_exit=True
+        thread.join(10)
+        sock.close()
+        assert not thread.is_alive()
+
+@pytest.fixture
+def page():
+    with pw.sync_playwright() as p:
+        browser=p.chromium.launch(headless=True)
+        context=browser.new_context(viewport={"width":800,"height":1280},has_touch=True,is_mobile=True)
+        page=context.new_page()
+        page.set_default_timeout(12000)
+        errors=[]
+        page.on("pageerror",lambda exc: errors.append(str(exc)))
+        yield page
+        context.close()
+        browser.close()
+        assert not errors,errors
+
+def test_tablet_symbolic_learning_workflow(page,serve):
+    page.goto(serve())
+    pw.expect(page.locator("#model-status")).to_contain_text("non connecté")
+    pw.expect(page.locator("#experimental")).to_be_hidden()
+    page.locator("#ask").click()
+    pw.expect(page.locator("#question-result")).to_contain_text("Calcul symbolique vérifié")
+    pw.expect(page.locator("#question-result pre").first).to_have_text("3")
+    page.locator("#question").fill("What is photosynthesis?")
+    page.locator("#ask").click()
+    pw.expect(page.locator("#question-result")).to_contain_text("Aucune réponse inventée")
+    page.locator("#lang").select_option("en")
+    pw.expect(page.locator("html")).to_have_attribute("lang","en")
+    page.locator("#topic").select_option("3")
+    page.locator("#level").select_option("2")
+    page.locator("#start").click()
+    lesson=page.locator("#lessons article").first
+    pw.expect(lesson).to_be_visible()
+    lesson.locator("summary").click()
+    pw.expect(lesson.locator("details")).to_have_attribute("open","")
+    lesson.locator("input").fill("not a number")
+    lesson.get_by_role("button",name="Check",exact=True).click()
+    pw.expect(lesson.locator("output")).to_contain_text("Try again")
+    pw.expect(lesson.locator(".adaptive-feedback")).to_contain_text("Write an exact value")
+    pw.expect(lesson.locator("output pre")).to_have_count(0)
+    lesson.get_by_role("button",name="Show solution",exact=True).click()
+    pw.expect(lesson.locator("output pre")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+def test_experimental_draft_requires_explicit_consent_and_text_rendering(page,serve):
+    provider=MockV3()
+    page.goto(serve(provider))
+    panel=page.locator("#experimental")
+    pw.expect(panel).to_be_visible()
+    pw.expect(page.locator("#model-status")).to_contain_text("non certifié")
+    button=page.locator("#draft-ask")
+    pw.expect(button).to_be_disabled()
+    page.locator("#draft-question").fill("Explique les fractions.")
+    page.locator("#ask").click()
+    pw.expect(page.locator("#question-result pre").first).to_have_text("3")
+    assert provider.calls==0
+    page.locator("#draft-consent").check()
+    pw.expect(button).to_be_enabled()
+    button.click()
+    pw.expect(page.locator("#draft-result")).to_contain_text("Réponse expérimentale non vérifiée")
+    pw.expect(page.locator("#draft-result pre")).to_have_text("<img src=x onerror=alert(1)> Test draft")
+    pw.expect(page.locator("#draft-result img")).to_have_count(0)
+    assert provider.calls==1
+    page.locator("#lang").select_option("en")
+    pw.expect(page.locator("#draft-consent")).not_to_be_checked()
+    pw.expect(button).to_be_disabled()
+    pw.expect(page.locator("#draft-result")).to_be_empty()
+
+
+def test_revoked_consent_discards_inflight_draft_even_after_reconsent(page,serve):
+    import asyncio
+    class DelayedV3(MockV3):
+        def __init__(self):
+            super().__init__()
+            self.started=threading.Event()
+            self.release=threading.Event()
+        async def generate(self,request):
+            self.calls+=1
+            if self.calls==1:
+                self.started.set()
+                if not await asyncio.to_thread(self.release.wait,10):
+                    raise RuntimeError("Test synchronization timeout")
+            return ModelResponse("Draft "+str(self.calls),PROVIDER)
+    provider=DelayedV3()
+    page.goto(serve(provider))
+    consent=page.locator("#draft-consent")
+    button=page.locator("#draft-ask")
+    result=page.locator("#draft-result")
+    pw.expect(page.locator("#experimental")).to_be_visible()
+    page.locator("#draft-question").fill("Explique les fractions.")
+    consent.check()
+    button.click()
+    try:
+        assert provider.started.wait(5)
+        consent.uncheck()
+        pw.expect(result).to_be_empty()
+        consent.check()
+        pw.expect(button).to_be_disabled()
+    finally:
+        provider.release.set()
+    pw.expect(button).to_be_enabled()
+    pw.expect(result).to_be_empty()
+    button.click()
+    pw.expect(result.locator("pre")).to_have_text("Draft 2")
+    consent.uncheck()
+    pw.expect(result).to_be_empty()
+    pw.expect(button).to_be_disabled()
+    assert provider.calls==2
+
+
+def test_pedagogical_trace_visible_in_both_languages(page,serve):
+    page.goto(serve())
+    page.locator("#ask").click()
+    trace=page.locator(".pedagogical-trace")
+    pw.expect(trace).to_contain_text("Méthode expliquée")
+    pw.expect(trace).to_contain_text("11 − 2 = 9")
+    pw.expect(trace).to_contain_text("9 ÷ 3 = 3")
+    page.locator("#lang").select_option("en")
+    page.locator("#question").fill("What number x satisfies 7x - 11 = -32?")
+    page.locator("#ask").click()
+    pw.expect(trace).to_contain_text("Explained method")
+    pw.expect(trace).to_contain_text("Divide both sides")
+    pw.expect(page.locator("#question-result pre").first).to_have_text("-3")
+    page.locator("#question").fill("What is photosynthesis?")
+    page.locator("#ask").click()
+    pw.expect(trace).to_have_count(0)
+
+
+def test_progression_from_three_distinct_unassisted_answers(page,serve):
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("3")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    pw.expect(cards).to_have_count(3)
+    rows=explain("arithmetic mean",language="en",level=2,examples=3)["lessons"]
+    for i,row in enumerate(rows):
+        card=cards.nth(i)
+        card.locator("input").fill(_bank()[row["id"]]["expected"])
+        card.get_by_role("button",name="Check",exact=True).click()
+        pw.expect(card.locator("output")).to_contain_text("Correct.")
+    result=page.locator("#progression")
+    pw.expect(result).to_contain_text("Recommended level: 3")
+    plan=result.locator(".review-plan")
+    pw.expect(plan).to_contain_text("Spaced review plan")
+    pw.expect(plan.locator("li")).to_have_count(3)
+    pw.expect(plan.locator("li").first).to_contain_text("3 exercises at level 2")
+    pw.expect(plan).to_contain_text("no automatic reminders or retention measurement")
+    result.get_by_role("button",name="Use recommended level").click()
+    pw.expect(page.locator("#level")).to_have_value("3")
+    page.locator("#lang").select_option("fr")
+    pw.expect(result).to_be_empty()
+
+
+def test_new_practice_batches_and_language_switch_do_not_repeat(page,serve):
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("3")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    pw.expect(cards).to_have_count(3)
+    initial=explain("arithmetic mean",language="en",level=2,examples=3)["lessons"]
+    first=cards.locator(":scope > p").all_text_contents()
+    seen={_bank()[r["id"]]["canonical_problem_id"] for r in initial}
+    page.locator("#start").click()
+    expected=explain("arithmetic mean",language="en",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
+    pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+expected[0]["question"])
+    assert not set(first)&set(cards.locator(":scope > p").all_text_contents())
+    seen.update(_bank()[r["id"]]["canonical_problem_id"] for r in expected)
+    page.locator("#lang").select_option("fr")
+    page.locator("#start").click()
+    expected_fr=explain("moyenne arithmétique",language="fr",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
+    pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+expected_fr[0]["question"])
+
+
+def test_consolidation_summary_and_fresh_same_level_practice(page,serve):
+    from fractions import Fraction
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("1")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    row=explain("arithmetic mean",language="en",level=2,examples=1)["lessons"][0]
+    first="1. "+row["question"]
+    pw.expect(cards.first.locator(":scope > p")).to_have_text(first)
+    wrong=str(sum(map(Fraction,_bank()[row["id"]]["parameters"])))
+    cards.first.locator("input").fill(wrong)
+    cards.first.get_by_role("button",name="Check",exact=True).click()
+    recap=page.locator("#progression")
+    pw.expect(recap).to_contain_text("Practice summary")
+    pw.expect(recap).to_contain_text("Possible review focus")
+    pw.expect(recap.locator(".review-plan li")).to_have_count(3)
+    pw.expect(recap).to_contain_text("Check whether you divided the sum")
+    pw.expect(recap).to_contain_text("Not enough unassisted")
+    recap.get_by_role("button",name="New practice at the same level").click()
+    pw.expect(cards.first.locator(":scope > p")).not_to_have_text(first)
+    pw.expect(page.locator("#level")).to_have_value("2")
+    pw.expect(recap).to_be_empty()
+
+
+def test_autonomy_comparison_uses_fresh_batches(page,serve):
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("3")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    first=explain("arithmetic mean",language="en",level=2,examples=3)["lessons"]
+    seen={_bank()[r["id"]]["canonical_problem_id"] for r in first}
+    second=explain("arithmetic mean",language="en",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
+    for rows in (first,second):
+        pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+rows[0]["question"])
+        for i,row in enumerate(rows):
+            card=cards.nth(i)
+            card.locator("input").fill(_bank()[row["id"]]["expected"])
+            card.get_by_role("button",name="Check",exact=True).click()
+            pw.expect(card.locator("output")).to_contain_text("Correct.")
+        pw.expect(page.locator("#progression .practice-summary")).to_be_visible()
+        if rows is first:
+            page.get_by_role("button",name="New practice at the same level").click()
+    pw.expect(page.locator(".autonomy-comparison")).to_contain_text("3/3 → 3/3")
+    pw.expect(page.locator(".autonomy-comparison")).to_contain_text("not proof of lasting mastery")

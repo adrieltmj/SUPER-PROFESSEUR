@@ -1,4 +1,4 @@
-"""Bounded CPU LoRA pilot on the original curriculum. Never promotes a model."""
+"""Bounded CPU/CUDA LoRA pilot on the original curriculum. Never promotes a model."""
 import argparse
 import asyncio
 import hashlib
@@ -73,8 +73,8 @@ def attach(model,torch):
         def __init__(self,base):
             super().__init__()
             self.base=base
-            self.a=nn.Parameter(torch.empty(RANK,base.in_features))
-            self.b=nn.Parameter(torch.zeros(base.out_features,RANK))
+            self.a=nn.Parameter(torch.empty(RANK,base.in_features,device=base.weight.device,dtype=base.weight.dtype))
+            self.b=nn.Parameter(torch.zeros(base.out_features,RANK,device=base.weight.device,dtype=base.weight.dtype))
             nn.init.kaiming_uniform_(self.a,a=5**0.5)
         def forward(self,x):
             return self.base(x)+(x @ self.a.T @ self.b.T)*(ALPHA/RANK)
@@ -83,7 +83,7 @@ def attach(model,torch):
              if name.rsplit(".",1)[-1] in ("q_proj","v_proj") and isinstance(module,nn.Linear)]
     if not 1<=len(targets)<=100:raise ValueError("Unexpected attention layout")
     for name,module in targets:
-        parent,leaf=name.rsplit(".",1)
+        parent,_,leaf=name.rpartition(".")
         setattr(model.get_submodule(parent),leaf,Adapter(module))
     adapters={name:p for name,p in model.named_parameters() if p.requires_grad}
     if not adapters or any(not name.endswith((".a",".b")) for name in adapters):
@@ -98,39 +98,61 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows):
+def train(cpu,rows,*,epochs=1,lr=LR,resume=None):
+    if type(epochs) is not int or not 1<=epochs<=4:
+        raise ValueError("Invalid epoch count")
+    if type(lr) not in (int,float) or not 0.00001<=lr<=0.002:
+        raise ValueError("Invalid learning rate")
+    if not 1<=len(rows)<=192:
+        raise ValueError("Invalid training size")
     torch=cpu.torch
     torch.manual_seed(SEED)
     model=cpu.model
-    adapters=attach(model,torch)
+    device=next(model.parameters()).device
+    if resume is None:
+        adapters=attach(model,torch)
+    else:
+        if set(resume)!={"adapter_sha256","base_sha256"}:
+            raise ValueError("Expected verified adapter and base digests")
+        adapters={n:p for n,p in model.named_parameters() if p.requires_grad}
+        if not adapters or any(not n.endswith((".a",".b")) for n in adapters):
+            raise ValueError("Restored adapters required")
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
-    optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
+    if resume is not None and (before!=resume["adapter_sha256"] or base_before!=resume["base_sha256"]):
+        raise ValueError("Resume digest mismatch")
+    optimizer=torch.optim.AdamW(list(adapters.values()),lr=lr)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
-    order=list(range(len(encoded)));random.Random(SEED).shuffle(order)
+    rng=random.Random(SEED)
+    orders=[]
+    for _ in range(epochs):
+        order=list(range(len(encoded)))
+        rng.shuffle(order)
+        orders.append(order)
     pad=cpu.tokenizer.pad_token_id
     if pad is None:pad=cpu.tokenizer.eos_token_id
     losses=[]
     model.train()
     try:
-        for start in range(0,len(order),BATCH):
-            batch=[encoded[i] for i in order[start:start+BATCH]]
-            length=max(len(x) for x,_ in batch)
-            inputs=torch.tensor([x+[pad]*(length-len(x)) for x,_ in batch])
-            labels=torch.tensor([y+[-100]*(length-len(y)) for _,y in batch])
-            attention=torch.tensor([[1]*len(x)+[0]*(length-len(x)) for x,_ in batch])
-            optimizer.zero_grad(set_to_none=True)
-            loss=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False).loss
-            if not torch.isfinite(loss):raise RuntimeError("Nonfinite training loss")
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
-            optimizer.step()
-            losses.append(float(loss.detach()))
+        for order in orders:
+            for start in range(0,len(order),BATCH):
+                batch=[encoded[i] for i in order[start:start+BATCH]]
+                length=max(len(x) for x,_ in batch)
+                inputs=torch.tensor([x+[pad]*(length-len(x)) for x,_ in batch],device=device)
+                labels=torch.tensor([y+[-100]*(length-len(y)) for _,y in batch],device=device)
+                attention=torch.tensor([[1]*len(x)+[0]*(length-len(x)) for x,_ in batch],device=device)
+                optimizer.zero_grad(set_to_none=True)
+                loss=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False).loss
+                if not torch.isfinite(loss):raise RuntimeError("Nonfinite training loss")
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
+                optimizer.step()
+                losses.append(float(loss.detach()))
     finally:model.eval()
     after=tensor_digest(adapters)
     base_after=tensor_digest(frozen)
     if before==after or base_before!=base_after:raise RuntimeError("Parameter integrity check failed")
-    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":1,
+    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":epochs,"learning_rate":lr,
                      "trainable_parameters":sum(p.numel() for p in adapters.values()),
                      "frozen_parameters":sum(p.numel() for p in frozen.values()),
                      "adapter_before_sha256":before,"adapter_after_sha256":after,
@@ -141,25 +163,35 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-download",action="store_true")
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--device",choices=("cpu","cuda"),default="cpu")
     args=parser.parse_args()
     if not args.allow_download:parser.error("Explicit model download permission required")
     splits=generate();manifest=validate(splits)
     if manifest["corpus_sha256"]!=CORPUS:raise ValueError("Pinned corpus mismatch")
     from .sapiens_cpu import CPUModel
     from safetensors.torch import save_file
-    cpu=CPUModel(MODEL,REVISION,True)
+    cpu=CPUModel(MODEL,REVISION,True,device=args.device)
     before={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     adapters,training=train(cpu,splits["train"])
+    args.output.mkdir(parents=True,exist_ok=True)
+    # Save the unapproved adapter before potentially expensive evaluation.
+    tmp=args.output/"experimental_adapter.tmp"
+    save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
+              str(tmp),
+              metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
+    tmp.replace(args.output/"experimental_adapter.safetensors")
+    pending=args.output/"training_pending_evaluation.json"
+    pending.write_text(json.dumps({"model":MODEL,"revision":REVISION,"training":training,
+                                  "automatic_promotion":False,"device":args.device},indent=2),encoding="utf-8")
     after={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     quality=compare(before,after)
-    args.output.mkdir(parents=True,exist_ok=True)
-    save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
-              str(args.output/"experimental_adapter.safetensors"),
-              metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     report={"model":MODEL,"revision":REVISION,"corpus_sha256":CORPUS,"training":training,
-            "before":before,"after":after,"quality":quality,"training_performed":True,
+            "before":before,"after":after,"quality":quality,"training_performed":True,"device":args.device,
             "scope":"small synthetic pilot; no external benchmark or independent semantic review"}
-    (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+    tmp_report=args.output/"report.json.tmp"
+    tmp_report.write_text(json.dumps(report,indent=2),encoding="utf-8")
+    tmp_report.replace(args.output/"report.json")
+    pending.unlink()
     print(json.dumps({"training":{k:v for k,v in training.items() if k!="losses"},
                       "before":{k:{n:v for n,v in r.items() if n!="records"} for k,r in before.items()},
                       "after":{k:{n:v for n,v in r.items() if n!="records"} for k,r in after.items()},

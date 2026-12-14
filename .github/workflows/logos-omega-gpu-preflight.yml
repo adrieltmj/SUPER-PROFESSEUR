@@ -1,0 +1,33 @@
+name: LOGOS OMEGA GPU offline preflight
+on:
+  push:
+    branches: [integration/logos-runpod-pilot]
+    paths: ['.github/workflows/logos-omega-gpu-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Offline validation only
+        run: |
+          python -m pip install '.[test]'
+          python -m pytest -q tests/test_logos_omega_gpu_diagnostic.py tests/test_runpod_guard.py tests/test_runpod_operator.py tests/test_runpod_omega_operator.py
+          bash -n scripts/runpod_omega_gpu_worker.sh
+          python - <<'PY'
+          import hashlib,subprocess
+          from super_professeur.runpod_omega_operator import bundle,LEASE_MINUTES
+          from super_professeur.runpod_guard import check_pod
+          sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          data=bundle(sha)
+          check_pod({"name":"SUPER-PROFESSEUR-TEST","status":"EXITED","locked":False,"gpu":{"id":"NVIDIA A40","count":1},"cost":0.59},LEASE_MINUTES)
+          print("Offline bundle SHA-256:",hashlib.sha256(data).hexdigest())
+          print("No cloud calls; no GPU start.")
+          PY

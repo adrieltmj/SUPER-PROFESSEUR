@@ -4,23 +4,28 @@ import threading
 from .contracts import ModelRequest,ModelResponse
 from .providers import ProviderError
 
-MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-1.5B-Instruct","Qwen/Qwen2.5-Math-1.5B-Instruct")
+MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-0.5B-Instruct","Qwen/Qwen2.5-1.5B-Instruct","Qwen/Qwen2.5-Math-1.5B-Instruct")
 
 class CPUModel:
-    def __init__(self,name,revision=None,allow_download=False):
+    def __init__(self,name,revision=None,allow_download=False,device="cpu"):
         if name not in MODELS:
             raise ValueError("Model not allowlisted")
         if not revision:
             raise ValueError("Resolved checkpoint revision required")
+        if device not in ("cpu", "cuda"):
+            raise ValueError("Unsupported device")
         import re
         if not re.fullmatch(r"[0-9a-f]{40}",revision):
             raise ValueError("Expected immutable checkpoint SHA")
         import torch
         from transformers import AutoModelForCausalLM,AutoTokenizer
+        if device == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("CUDA required; no CPU fallback")
+        self.device = torch.device(device)
         torch.set_num_threads(2)
         options=dict(revision=revision,trust_remote_code=False,local_files_only=not allow_download)
         self.tokenizer=AutoTokenizer.from_pretrained(name,**options)
-        self.model=AutoModelForCausalLM.from_pretrained(name,use_safetensors=True,**options).to("cpu").eval()
+        self.model=AutoModelForCausalLM.from_pretrained(name,use_safetensors=True,**options).to(self.device).eval()
         self.name,self.revision,self.torch=name,revision,torch
         self._lock=threading.Lock()
 
@@ -29,7 +34,7 @@ class CPUModel:
             raise ProviderError("Prompt too large")
         with self._lock,self.torch.inference_mode():
             prompt=self.tokenizer.apply_chat_template([{"role":"user","content":request.instruction}],tokenize=False,add_generation_prompt=True)
-            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
+            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False).to(self.device)
             if inputs["input_ids"].shape[-1]>3072:
                 raise ProviderError("Context exceeds diagnostic bound")
             # Keep expensive CPU generation bounded.
@@ -55,7 +60,7 @@ class CPUModel:
             prompt=self.tokenizer.apply_chat_template(
                 [{"role":"system","content":system_prompt},{"role":"user","content":question}],
                 tokenize=False,add_generation_prompt=True)
-            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
+            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False).to(self.device)
             n=inputs["input_ids"].shape[-1]
             if n>3072:raise ProviderError("Context exceeds diagnostic bound")
             start=time.monotonic()

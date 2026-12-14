@@ -1,0 +1,201 @@
+"""G6 local bilingual teaching API, independent of neural/GPU availability.
+
+Explicit practice and review operations. No externally accessible deployment,
+no persistent user data, training or automatic neural fallback.
+"""
+from functools import lru_cache
+from typing import Annotated, Literal
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, Response
+from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from .logos_omega_hybrid import respond
+from .logos_question_generalization import answer_question
+from .logos_omega_reasoning import verify
+from .logos_pedagogical_trace import pedagogical_trace
+from .logos_learner_feedback import feedback as learner_feedback
+from .logos_practice_progression import recommend, compare_autonomy
+from .contracts import ModelRequest, ModelResponse
+from .providers import ProviderError
+from .logos_v3_provider import PROVIDER
+from .logos_omega_system import explain,review_lesson
+from .logos_omega_composition import calculate
+from .logos_omega_data import dataset
+from .logos_omega_foundation import parse
+
+class Request(BaseModel):
+    model_config=ConfigDict(extra="forbid",strict=True)
+
+class Question(Request):
+    question:str=Field(min_length=1,max_length=1024)
+    language:Literal["fr","en"]="fr"
+
+    @field_validator("question")
+    @classmethod
+    def nonblank_question(cls,value):
+        value=value.strip()
+        if not value:raise ValueError("Question must not be blank")
+        return value
+
+class Lesson(Request):
+    query:str=Field(min_length=1,max_length=256)
+    language:Literal["fr","en"]="fr"
+    level:int=Field(default=1,ge=1,le=3)
+    examples:int=Field(default=1,ge=1,le=3)
+    exclude_ids:list[Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]]=Field(default_factory=list,max_length=1200)
+
+class Submission(Request):
+    lesson_id:str=Field(pattern=r"^[a-f0-9]{64}$")
+    answer:str=Field(min_length=1,max_length=4096)
+    reveal_solution:bool=False
+
+class FirstAttempt(Request):
+    lesson_id:str=Field(pattern=r"^[a-f0-9]{64}$")
+    answer:str=Field(min_length=1,max_length=4096)
+    assisted:bool
+
+class Progression(Request):
+    attempts:list[FirstAttempt]=Field(min_length=1,max_length=3)
+
+class AutonomyComparison(Request):
+    before:list[FirstAttempt]=Field(min_length=1,max_length=3)
+    after:list[FirstAttempt]=Field(min_length=1,max_length=3)
+
+class Quantity(Request):
+    value:str|int
+    unit:str=Field(min_length=1,max_length=8)
+
+class Step(Request):
+    id:str=Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")
+    op:Literal["add","sub","mean","mul","div","square"]
+    args:list[str]=Field(min_length=1,max_length=16)
+
+class Composition(Request):
+    inputs:dict[str,Quantity]=Field(min_length=1,max_length=16)
+    steps:list[Step]=Field(min_length=1,max_length=16)
+    output:str=Field(pattern=r"^[a-z][a-z0-9_]{0,31}$")
+
+@lru_cache(maxsize=1)
+def _bank():
+    return {r["id"]:r for r in dataset()}
+
+def create_app(*,experimental_provider=None):
+    app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
+                docs_url=None,redoc_url=None,openapi_url=None)
+
+    @app.get("/",response_class=HTMLResponse)
+    def atelier():
+        return HTMLResponse(HTML,headers=HEADERS)
+
+    @app.get("/atelier.css")
+    def atelier_css():
+        return Response(CSS,media_type="text/css",headers=HEADERS)
+
+    @app.get("/atelier.js")
+    def atelier_js():
+        return Response(JS,media_type="application/javascript",headers=HEADERS)
+
+    @app.get("/health")
+    def health():
+        return {"status":"ready","scope":"six scoped skills",
+                "neural_available":experimental_provider is not None,"neural_certified":False,"external_validation":False,
+                "training_enabled":False}
+
+    @app.post("/question")
+    async def question(req:Question):
+        # Preserve established calculations, unit conversions, knowledge and
+        # invalid/ambiguous handling. Extend only an explicit old abstention.
+        previous = await respond(req.question, language=req.language)
+        if previous["status"] != "abstained":
+            if previous["status"] == "verified_calculation":
+                trace = pedagogical_trace(previous["domain"], previous["normalized_operands"],
+                                          previous["proof"], req.language)
+                if trace is not None:
+                    previous = {**previous, "pedagogical_trace": trace}
+            return previous
+        extended = answer_question(req.question)
+        if extended["status"] != "answered":
+            return previous
+        domain, operands, proof = extended["domain"], extended["operands"], extended["proof"]
+        if not verify(domain, operands, proof) or proof["answer"] != extended["answer"]:
+            return previous
+        return {"status": "verified_calculation", "answer": proof["answer"],
+                "domain": domain, "proof": proof, "normalized_operands": operands,
+                "mode": "tool_assisted", "neural_used": False,
+                "verification_scope": "canonical arithmetic only",
+                "external_validation": False, "question_protocol": extended["protocol"],
+                "question_route": extended["route"],
+                "pedagogical_trace": pedagogical_trace(domain, operands, proof, req.language)}
+
+    @app.post("/experimental/draft")
+    async def experimental_draft(req:Question):
+        if experimental_provider is None:
+            raise HTTPException(status_code=503,detail="Experimental V3 not loaded")
+        prefix= "Réponds en français.\n\n" if req.language=="fr" else "Answer in English.\n\n"
+        instruction=prefix+req.question
+        if len(instruction)>1024:
+            raise HTTPException(status_code=422,detail="Question exceeds experimental instruction limit")
+        try:
+            r=await experimental_provider.generate(ModelRequest(instruction,384))
+        except ProviderError:
+            raise HTTPException(status_code=503,detail="Experimental inference unavailable")
+        if not isinstance(r,ModelResponse) or r.provider!=PROVIDER or not r.text.strip() or len(r.text)>4096:
+            raise HTTPException(status_code=503,detail="Invalid experimental response")
+        return {"status":"unverified_neural_draft","draft":r.text,"provider":PROVIDER,
+                "verified":False,"external_validation":False,"eligible_for_teaching_as_fact":False,
+                "training_performed":False,"automatic_promotion":False}
+
+    @app.post("/lesson")
+    def lesson(req:Lesson):
+        excluded = set()
+        if req.exclude_ids:
+            bank = _bank()
+            if len(set(req.exclude_ids)) != len(req.exclude_ids) or any(i not in bank for i in req.exclude_ids):
+                raise HTTPException(status_code=422, detail="Invalid practice history")
+            excluded = {bank[i]["canonical_problem_id"] for i in req.exclude_ids}
+        return explain(req.query,language=req.language,level=req.level,examples=req.examples,
+                       exclude_problem_ids=excluded)
+
+    @app.post("/review")
+    def review(req:Submission):
+        row=_bank().get(req.lesson_id)
+        if row is None:
+            raise HTTPException(status_code=404,detail="Unknown practice lesson")
+        actual=parse(req.answer,row["topic"])
+        correct=actual is not None and actual==parse(row["expected"],row["topic"])
+        fr=row["language"]=="fr"
+        result={"correct":correct,"format_valid":actual is not None,"language":row["language"],
+                "feedback":(("Correct." if fr else "Correct.") if correct else
+                 ("Vérifie la valeur et l'unité, puis réessaie." if fr else "Check the value and unit, then try again.")),
+                "solution_revealed":req.reveal_solution,"external_validation":False}
+        result["adaptive_feedback"] = learner_feedback(row, req.answer)
+        if req.reveal_solution:
+            result.update(review_lesson(req.lesson_id,req.answer))
+        return result
+
+    @app.post("/practice/recommendation")
+    def progression(req:Progression):
+        try:
+            return recommend([a.model_dump() for a in req.attempts], _bank())
+        except (ValueError, TypeError, KeyError, ZeroDivisionError):
+            raise HTTPException(status_code=422, detail="Invalid practice evidence")
+
+    @app.post("/practice/compare")
+    def compare(req:AutonomyComparison):
+        try:
+            return compare_autonomy([a.model_dump() for a in req.before],
+                                    [a.model_dump() for a in req.after], _bank())
+        except (ValueError, TypeError, KeyError, ZeroDivisionError):
+            raise HTTPException(status_code=422, detail="Invalid comparison evidence")
+
+    @app.post("/composition")
+    def composition(req:Composition):
+        try:
+            return calculate({k:v.model_dump() for k,v in req.inputs.items()},
+                             [s.model_dump() for s in req.steps],req.output)
+        except (ValueError,TypeError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid calculation or dimensions")
+
+    return app
+
+app=create_app()

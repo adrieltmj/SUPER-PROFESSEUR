@@ -1,0 +1,41 @@
+name: LOGOS OMEGA G3 final math candidate
+on:
+  push:
+    branches: [integration/logos-runpod-pilot]
+    paths: ['.github/workflows/logos-omega-stronger-base.yml']
+permissions:
+  contents: read
+concurrency:
+  group: omega-g3-stronger-base
+  cancel-in-progress: true
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate protocol and install CPU runtime
+        run: |
+          python -m pip install '.[test]'
+          python -m pytest -q tests/test_logos_omega_stronger_base.py
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.48.3 huggingface-hub==0.28.1 safetensors==0.5.3
+      - name: Evaluate final math candidate without training
+        run: timeout --signal=TERM --kill-after=10s 8m python -m super_professeur.logos_omega_stronger_base --confirm-evaluation --candidate math --output /tmp/omega-g3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: omega-g3-final-math
+          path: /tmp/omega-g3/
+          if-no-files-found: warn
+          retention-days: 14

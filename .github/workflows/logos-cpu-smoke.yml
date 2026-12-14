@@ -1,0 +1,52 @@
+name: LOGOS teacher-driven CPU pilot V5
+on:
+  push:
+    branches: [integration/logos-runpod-pilot]
+    paths: ['.github/workflows/logos-cpu-smoke.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: logos-checkpoint-smoke
+  cancel-in-progress: true
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install bounded CPU environment
+        run: |
+          python -m pip install --disable-pip-version-check torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check '.[test]' transformers==4.48.3 huggingface-hub==0.28.1 safetensors==0.5.3
+      - name: Verify actual gradient and serialization
+        run: |
+          python -c 'import torch, safetensors; assert not torch.cuda.is_available()'
+          python -m pytest -q tests/test_logos_real_cpu.py tests/test_training_device.py tests/test_logos_intensive.py tests/test_logos_reasoning_pilot.py tests/test_logos_retention.py tests/test_logos_expansion.py tests/test_logos_deep_learning.py tests/test_logos_generalization.py tests/test_logos_expansion_gate.py tests/test_logos_self_correction.py tests/test_logos_reasoning_verifier.py -k 'not cuda'
+      - name: Restore exact V3 experimental artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: logos-reasoning-v3-evidence
+          run-id: 49129854187
+          github-token: ${{ github.token }}
+          path: /tmp/logos-v3-parent
+      - name: Run teacher-driven cumulative pilot
+        run: timeout --signal=TERM --kill-after=10s 8m python -m super_professeur.logos_v5 --previous /tmp/logos-v3-parent --confirm-training --allow-download --output /tmp/logos-teacher-v5
+      - name: Publish experimental evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logos-teacher-v5-evidence
+          path: /tmp/logos-teacher-v5/
+          if-no-files-found: warn
+          retention-days: 7
