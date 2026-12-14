@@ -35,3 +35,40 @@ def test_result_commitments():
     op.validate_result(report,b,b,rows,0,12)
     with pytest.raises(ValueError,match="commitment"):op.validate_result(report,b,b+b" ",rows,0,12)
     with pytest.raises(ValueError,match="commitment"):op.validate_result(report,b,b,rows,12,12)
+
+
+def test_transient_read_retries_without_restart(monkeypatch):
+    from urllib.error import URLError,HTTPError
+    monkeypatch.setattr(op.time,"sleep",lambda s:None)
+    calls=[]
+    def read(command):
+        calls.append(command)
+        if len(calls)==1:raise URLError(ConnectionResetError(104,"reset"))
+        return "0"
+    assert op.read_retry(read,["status"],op.time.monotonic()+120)=="0"
+    assert calls==[["status"],["status"]]
+    def denied(command):raise HTTPError("https://example.invalid",401,"denied",None,None)
+    with pytest.raises(HTTPError):op.read_retry(denied,["status"],op.time.monotonic()+120)
+    with pytest.raises(RuntimeError,match="deadline"):
+        op.read_retry(read,["status"],op.time.monotonic()+1)
+
+def test_recovery_path():
+    root="/workspace/super-professeur-diagnostic-"+"a"*32
+    assert op.recovery_path(root)==root
+    for x in ("../x",root+"/extra","/workspace/other"):
+        with pytest.raises(ValueError):op.recovery_path(x)
+
+def test_recovery_avoids_new_inference(monkeypatch,tmp_path):
+    events=[]
+    root="/workspace/super-professeur-diagnostic-"+"a"*32
+    monkeypatch.setattr(op,"diagnostic_rows",lambda:[])
+    monkeypatch.setattr(op,"api",lambda id:{})
+    monkeypatch.setattr(op,"policy",lambda *a:None)
+    monkeypatch.setattr(op,"start_guarded",lambda *a,**k:{"stopAt":"verified"})
+    monkeypatch.setattr(op,"ready",lambda *a,**k:None)
+    monkeypatch.setattr(op,"remote",lambda *a,**k:"complete")
+    monkeypatch.setattr(op,"send",lambda *a,**k:pytest.fail("Must not send or launch"))
+    monkeypatch.setattr(op,"save_result",lambda call,r,*a:events.append(r) or r)
+    monkeypatch.setattr(op,"stop_with_retry",lambda id:events.append(id))
+    assert op.execute(b"bundle",tmp_path/"out",48,72,recover_root=root)==root
+    assert events==[root,op.POD]
