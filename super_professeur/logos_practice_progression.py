@@ -1,0 +1,58 @@
+"""Conservative difficulty recommendation from a single local practice batch.
+
+The client declares whether the submitted first attempt was assisted.
+This is a formative heuristic, not an authenticated mastery measurement.
+No persistent learner state or model training.
+"""
+from .logos_omega_foundation import parse
+from .logos_omega_data import recompute
+
+
+def recommend(attempts, bank):
+    if type(attempts) is not list or not 1 <= len(attempts) <= 3:
+        raise ValueError("Expected one to three first attempts")
+    seen = set()
+    identity = None
+    correct = wrong = assisted = invalid = 0
+    for attempt in attempts:
+        if type(attempt) is not dict or set(attempt) != {"lesson_id", "answer", "assisted"}:
+            raise ValueError("Invalid attempt")
+        ident, answer, helped = attempt["lesson_id"], attempt["answer"], attempt["assisted"]
+        if type(ident) is not str or ident in seen or ident not in bank:
+            raise ValueError("Unknown or duplicate practice lesson")
+        if type(answer) is not str or not 1 <= len(answer) <= 4096 or type(helped) is not bool:
+            raise ValueError("Invalid attempt values")
+        seen.add(ident)
+        row = bank[ident]
+        scope = (row["topic"], row["language"], row["level"])
+        if identity is None:
+            identity = scope
+        elif identity != scope:
+            raise ValueError("Mixed skill, language or difficulty")
+        if helped:
+            assisted += 1
+            continue
+        target = parse(recompute(row), row["topic"])
+        if target is None:
+            raise ValueError("Invalid reference")
+        actual = parse(answer, row["topic"])
+        if actual is None:
+            invalid += 1
+        elif actual == target:
+            correct += 1
+        else:
+            wrong += 1
+    domain, language, level = identity
+    if correct + wrong < 3:
+        next_level, reason = level, "insufficient_evidence"
+    elif correct == 3:
+        next_level, reason = min(3, level + 1), "challenge" if level < 3 else "maintain"
+    elif wrong >= 2:
+        next_level, reason = max(1, level - 1), "consolidate" if level > 1 else "maintain"
+    else:
+        next_level, reason = level, "maintain"
+    return {"domain": domain, "language": language, "level": level,
+            "recommended_level": next_level, "reason": reason,
+            "observations": {"correct": correct, "wrong": wrong, "assisted": assisted, "invalid": invalid},
+            "mastery_certified": False, "first_attempt_independently_verified": False,
+            "external_validation": False, "training_performed": False}

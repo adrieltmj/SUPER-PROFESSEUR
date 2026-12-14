@@ -14,6 +14,7 @@ from .logos_question_generalization import answer_question
 from .logos_omega_reasoning import verify
 from .logos_pedagogical_trace import pedagogical_trace
 from .logos_learner_feedback import feedback as learner_feedback
+from .logos_practice_progression import recommend
 from .contracts import ModelRequest, ModelResponse
 from .providers import ProviderError
 from .logos_v3_provider import PROVIDER
@@ -46,6 +47,14 @@ class Submission(Request):
     lesson_id:str=Field(pattern=r"^[a-f0-9]{64}$")
     answer:str=Field(min_length=1,max_length=4096)
     reveal_solution:bool=False
+
+class FirstAttempt(Request):
+    lesson_id:str=Field(pattern=r"^[a-f0-9]{64}$")
+    answer:str=Field(min_length=1,max_length=4096)
+    assisted:bool
+
+class Progression(Request):
+    attempts:list[FirstAttempt]=Field(min_length=1,max_length=3)
 
 class Quantity(Request):
     value:str|int
@@ -151,6 +160,13 @@ def create_app(*,experimental_provider=None):
         if req.reveal_solution:
             result.update(review_lesson(req.lesson_id,req.answer))
         return result
+
+    @app.post("/practice/recommendation")
+    def progression(req:Progression):
+        try:
+            return recommend([a.model_dump() for a in req.attempts], _bank())
+        except (ValueError, TypeError, KeyError, ZeroDivisionError):
+            raise HTTPException(status_code=422, detail="Invalid practice evidence")
 
     @app.post("/composition")
     def composition(req:Composition):

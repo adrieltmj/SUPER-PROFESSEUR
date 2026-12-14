@@ -37,7 +37,7 @@ const topics=[
  ['rectangle area','Aire du rectangle','Rectangle area'],['ohm law','Loi d’Ohm','Ohm’s law']
 ];
 const queries={fr:['équation linéaire','moyenne arithmétique','addition de fractions','énergie cinétique','aire du rectangle','loi d’Ohm'],en:topics.map(t=>t[0])};
-let lang='fr',revision=0,consentRevision=0,neuralReady=false,draftBusy=false;
+let lang='fr',revision=0,consentRevision=0,neuralReady=false,draftBusy=false,practiceBatch=null;
 function syncDraft(){
  $('experimental').hidden=!neuralReady;
  $('model-status').textContent=word(neuralReady?'draftReady':'draftOffline');
@@ -51,7 +51,7 @@ function translate(){
  const index=$('topic').selectedIndex;
  $('topic').replaceChildren(...topics.map((t,i)=>{const n=node('option',t[lang==='fr'?1:2]);n.value=String(i);return n;}));
  $('topic').selectedIndex=Math.max(0,index);
- $('question-result').replaceChildren();$('lessons').replaceChildren();
+ $('question-result').replaceChildren();$('lessons').replaceChildren();practiceBatch=null;$('progression').replaceChildren();
  $('draft-result').replaceChildren();$('draft-consent').checked=false;syncDraft();
 }
 async function post(path,body){
@@ -82,9 +82,38 @@ $('question-form').addEventListener('submit',async e=>{
   }else out.textContent=word('unsupported');
  }catch{if(rev===revision)out.textContent=word('error');}finally{button.disabled=false;}
 });
-function card(lesson,index,rev){
+const progressionWords={
+ fr:{insufficient_evidence:"Pas assez de premières réponses sans aide pour ajuster la difficulté.",challenge:"Essaie un niveau plus difficile.",consolidate:"Consolide les bases avec un niveau plus accessible.",maintain:"Continue à ce niveau.",level:"Niveau conseillé : ",apply:"Utiliser le niveau conseillé"},
+ en:{insufficient_evidence:"Not enough unassisted first answers to adjust difficulty.",challenge:"Try a more challenging level.",consolidate:"Consolidate the basics at a more accessible level.",maintain:"Continue at this level.",level:"Recommended level: ",apply:"Use recommended level"}
+};
+async function updateProgression(batch){
+ if(batch!==practiceBatch||batch.attempts.size!==batch.total||batch.total!==3)return;
+ const out=$('progression');
+ try{
+  const result=await post('/practice/recommendation',{attempts:Array.from(batch.attempts.values())});
+  if(batch!==practiceBatch||batch.rev!==revision)return;
+  const words=progressionWords[lang],level=result.recommended_level;
+  if(result.language!==lang||result.level!==batch.level||result.mastery_certified!==false||!Object.prototype.hasOwnProperty.call(words,result.reason)||!Number.isInteger(level)||level<1||level>3)throw new Error('progression contract');
+  out.replaceChildren(node('p',words[result.reason]));
+  if(result.reason!=='insufficient_evidence'){
+   out.append(node('strong',words.level+level));
+   if(level!==batch.level){
+    const apply=node('button',words.apply);apply.type='button';
+    apply.addEventListener('click',()=>{
+     if(batch!==practiceBatch)return;
+     $('topic').value=String(batch.topic);$('level').value=String(level);apply.disabled=true;
+    });
+    out.append(apply);
+   }
+  }
+ }catch{if(batch===practiceBatch)out.textContent=word('error');}
+}
+function card(lesson,index,rev,batch){
  const a=node('article',''),q=node('p',String(index+1)+'. '+lesson.question),hint=node('details','');
  hint.append(node('summary',word('hint')),node('p',lesson.hint));a.append(q,hint);
+ let helped=false,firstRecorded=false;
+ hint.addEventListener('toggle',()=>{if(hint.open)helped=true;});
+ hint.querySelector('summary').addEventListener('click',()=>{if(!hint.open)helped=true;});
  const form=node('form',''),label=node('label',word('answer')),input=node('input','');
  input.id='answer-'+index;input.maxLength=4096;input.required=true;label.htmlFor=input.id;
  const check=node('button',word('check'));check.type='submit';check.className='primary';
@@ -93,11 +122,18 @@ function card(lesson,index,rev){
  form.append(label,input,check,reveal,out);a.append(form);
  async function submit(show){
   if(rev!==revision||!input.value.trim()) {input.reportValidity();return;}
+  if(show||hint.open)helped=true;
+  const answer=input.value.trim(),assisted=helped;
   check.disabled=reveal.disabled=true;
   out.textContent=word('working');
   try{
-   const r=await post('/review',{lesson_id:lesson.id,answer:input.value.trim(),reveal_solution:show});
-   if(rev!==revision||!a.isConnected)return;
+   const r=await post('/review',{lesson_id:lesson.id,answer:answer,reveal_solution:show});
+   if(rev!==revision||!a.isConnected||batch!==practiceBatch)return;
+   if(!firstRecorded){
+    firstRecorded=true;batch.attempts.set(lesson.id,{lesson_id:lesson.id,answer:answer,assisted:assisted});
+    void updateProgression(batch);
+   }
+   if(r.correct!==true)helped=true;
    out.replaceChildren(node('strong',word(r.correct?'correct':'wrong')));
    const adaptive=r.adaptive_feedback;
    if(!r.correct&&adaptive&&adaptive.reasoning_inferred===false&&typeof adaptive.hint==='string'){
@@ -114,11 +150,15 @@ function card(lesson,index,rev){
 }
 $('lesson-form').addEventListener('submit',async e=>{
  e.preventDefault();const rev=revision,out=$('lessons'),button=$('start');button.disabled=true;out.textContent=word('working');
+ practiceBatch=null;$('progression').replaceChildren();
+ const topic=Number($('topic').value),level=Number($('level').value);
  try{
-  const r=await post('/lesson',{query:queries[lang][Number($('topic').value)],language:lang,level:Number($('level').value),examples:Number($('count').value)});
+  const r=await post('/lesson',{query:queries[lang][topic],language:lang,level:level,examples:Number($('count').value)});
   if(rev!==revision)return;
   if(r.status!=='lesson'||!Array.isArray(r.lessons)||!r.lessons.length){out.textContent=word('none');return;}
-  out.replaceChildren(...r.lessons.map((l,i)=>card(l,i,rev)));
+  const batch={rev,topic,level,total:r.lessons.length,attempts:new Map()};
+  practiceBatch=batch;
+  out.replaceChildren(...r.lessons.map((l,i)=>card(l,i,rev,batch)));
  }catch{if(rev===revision)out.textContent=word('error');}finally{button.disabled=false;}
 });
 translate();
@@ -156,7 +196,7 @@ HTML = """<!doctype html>
 <body><main><header><h1>LOGOS · Atelier</h1><p data-t="scope">Mode local : calcul vérifié. Modèle neuronal non connecté.</p>
 <p id="model-status" role="status"></p><label for="lang" data-t="language">Langue</label><select id="lang"><option value="fr">Français</option><option value="en">English</option></select></header>
 <section><h2 data-t="question">Poser une question</h2><form id="question-form"><label for="question" data-t="query">Question</label><textarea id="question" rows="3" maxlength="1024" required>Résous 3x + 2 = 11.</textarea><button id="ask" class="primary" data-t="ask">Vérifier le calcul</button></form><output id="question-result" aria-live="polite"></output></section>
-<section><h2 data-t="practice">S’entraîner</h2><form id="lesson-form"><label for="topic" data-t="topic">Compétence</label><select id="topic" required></select><label for="level" data-t="level">Niveau</label><select id="level"><option>1</option><option>2</option><option>3</option></select><label for="count" data-t="count">Exercices</label><select id="count"><option>1</option><option>2</option><option>3</option></select><br><button id="start" class="primary" data-t="start">Créer les exercices</button></form><div id="lessons" aria-live="polite"></div></section>
+<section><h2 data-t="practice">S’entraîner</h2><form id="lesson-form"><label for="topic" data-t="topic">Compétence</label><select id="topic" required></select><label for="level" data-t="level">Niveau</label><select id="level"><option>1</option><option>2</option><option>3</option></select><label for="count" data-t="count">Exercices</label><select id="count"><option>1</option><option>2</option><option>3</option></select><br><button id="start" class="primary" data-t="start">Créer les exercices</button></form><div id="lessons" aria-live="polite"></div><div id="progression" aria-live="polite"></div></section>
 <section id="experimental" hidden><h2 data-t="draftTitle">Laboratoire neuronal V3</h2><p id="draft-warning" data-t="draftWarning">Réponse expérimentale non vérifiée.</p><form id="draft-form"><label for="draft-question" data-t="query">Question</label><textarea id="draft-question" rows="3" maxlength="1024" required></textarea><label><input id="draft-consent" type="checkbox"> <span data-t="draftConsent">Je comprends que la réponse peut être incorrecte.</span></label><button id="draft-ask" disabled data-t="draftAsk">Générer un brouillon</button></form><output id="draft-result" aria-live="polite"></output></section>
 </main><script src="/atelier.js" defer></script></body></html>"""
 

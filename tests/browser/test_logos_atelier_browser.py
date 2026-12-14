@@ -171,3 +171,28 @@ def test_pedagogical_trace_visible_in_both_languages(page,serve):
     page.locator("#question").fill("What is photosynthesis?")
     page.locator("#ask").click()
     pw.expect(trace).to_have_count(0)
+
+
+def test_progression_from_three_distinct_unassisted_answers(page,serve):
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("3")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    pw.expect(cards).to_have_count(3)
+    rows=explain("arithmetic mean",language="en",level=2,examples=3)["lessons"]
+    for i,row in enumerate(rows):
+        card=cards.nth(i)
+        card.locator("input").fill(_bank()[row["id"]]["expected"])
+        card.get_by_role("button",name="Check",exact=True).click()
+        pw.expect(card.locator("output")).to_contain_text("Correct.")
+    result=page.locator("#progression")
+    pw.expect(result).to_contain_text("Recommended level: 3")
+    result.get_by_role("button",name="Use recommended level").click()
+    pw.expect(page.locator("#level")).to_have_value("3")
+    page.locator("#lang").select_option("fr")
+    pw.expect(result).to_be_empty()
