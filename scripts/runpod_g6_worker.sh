@@ -7,7 +7,7 @@ adapter="$3"
 python="$4"
 [[ "$root" =~ ^/workspace/super-professeur-g6-[a-f0-9]{32}$ && "$duration" =~ ^[0-9]+$ ]]
 (( duration >= 120 && duration <= 1200 ))
-[[ "$adapter" == /workspace/super-professeur-omega-lora-api-03/output/adapter-step-144 ]]
+[[ "$adapter" == /workspace/super-professeur-omega-lora-api-03/output/adapter-step-144 || "$adapter" == "$root/adapter" ]]
 trap 'rc=$?; printf "%s\n" "$rc" > "$root/exit_code.tmp"; mv "$root/exit_code.tmp" "$root/exit_code"' EXIT
 export HF_HOME=/workspace/super-professeur-cache
 export PIP_CACHE_DIR=/workspace/pip-cache

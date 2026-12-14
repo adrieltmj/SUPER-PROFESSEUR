@@ -47,7 +47,7 @@ def bundle(commit):
         raise ValueError("Bundle too large")
     return data
 
-def execute(data, report, *, python="python"):
+def execute(data, report, *, python="python", restored=False):
     policy(api(POD),MINUTES)
     call=partial(remote,pod_id=POD)
     root="/workspace/super-professeur-g6-"+uuid.uuid4().hex
@@ -62,7 +62,7 @@ def execute(data, report, *, python="python"):
             raise RuntimeError("Insufficient lease remaining")
         # All imports and dependency preparation run inside the bounded worker.
         launch="import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); f=(p/'worker.log').open('xb'); subprocess.Popen(['bash',str(p/'source/scripts/runpod_g6_worker.sh'),sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4]],stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,start_new_session=True); f.close()"
-        call(["python","-c",launch,root,str(duration),ADAPTER,python])
+        call(["python","-c",launch,root,str(duration),root+"/adapter" if restored else ADAPTER,python])
         print("Persistent evidence:",root,flush=True)
         while time.monotonic()<until:
             status=call(["python","-c","import pathlib,sys; p=pathlib.Path(sys.argv[1]); print(p.read_text().strip() if p.exists() else 'pending')",root+"/exit_code"]).strip()
