@@ -69,13 +69,18 @@ jobs:
                   resistance=Fraction(r['parameters'][0])
                   assert Fraction(r['counterexample'].removesuffix(' V'))==resistance+1
                   issues.append(r['id'])
+          from super_professeur.logos_omega_corpus_freeze import review_errata
+          errata=json.loads((root/'review-errata.json').read_text())
+          assert errata==review_errata(rows)
+          assert set(issues)=={e['row_id'] for e in errata['entries']}
           review_notes={'knowledge_sha256':digest(nodes),'rules':nodes,'corpus_sha256':PIN,
+                        'pedagogy_errata_sha256':errata['entries_sha256'],'corrected_review_records':errata['records'],
                         'ohm_unit_current_counterexample_rows':issues,
                         'ohm_unit_current_counterexample_count':len(issues),
-                        'note':'At 1 A the numerical values of R/I and R*I coincide; the arbitrary wrong value is not a demonstration of the division error. Review illustrative metadata separately, never silently alter frozen training rows.',
+                        'note':'At 1 A the numerical values of R/I and R*I coincide; the arbitrary wrong value is not a demonstration of the division error. Use the explicit versioned review-errata.json correction for every affected row; frozen training rows remain unchanged.',
                         'independent_review':False}
           (root/'review-notes.json').write_text(json.dumps(review_notes,ensure_ascii=False,indent=2),encoding='utf-8')
-          print(json.dumps({'knowledge_sha256':digest(nodes),'ohm_unit_current_counterexample_count':len(issues)}))
+          print(json.dumps({'knowledge_sha256':digest(nodes),'ohm_unit_current_counterexample_count':len(issues),'corrected_review_records':errata['records'],'pedagogy_errata_sha256':errata['entries_sha256']}))
           PY
       - uses: actions/download-artifact@v4
         with:
