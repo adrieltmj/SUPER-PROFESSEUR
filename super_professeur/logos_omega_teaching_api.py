@@ -6,6 +6,8 @@ no persistent user data, training or automatic neural fallback.
 from functools import lru_cache
 from typing import Literal
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, Response
+from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
 from pydantic import BaseModel, ConfigDict, Field
 from .logos_omega_hybrid import respond
 from .logos_omega_system import explain,review_lesson
@@ -52,6 +54,18 @@ def _bank():
 def create_app():
     app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
                 docs_url=None,redoc_url=None,openapi_url=None)
+
+    @app.get("/",response_class=HTMLResponse)
+    def atelier():
+        return HTMLResponse(HTML,headers=HEADERS)
+
+    @app.get("/atelier.css")
+    def atelier_css():
+        return Response(CSS,media_type="text/css",headers=HEADERS)
+
+    @app.get("/atelier.js")
+    def atelier_js():
+        return Response(JS,media_type="application/javascript",headers=HEADERS)
 
     @app.get("/health")
     def health():
