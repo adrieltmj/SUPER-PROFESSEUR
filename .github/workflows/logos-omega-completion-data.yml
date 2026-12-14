@@ -25,6 +25,40 @@ jobs:
           python -m pip install '.[test]'
           python -m pytest -q tests/test_logos_omega_completion_data.py
           python -m super_professeur.logos_omega_corpus_freeze --output /tmp/omega-final/corpus
+      - name: Audit worked explanations and export balanced educator review sample
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          from collections import Counter
+          from super_professeur.logos_omega_foundation import digest,DOMAINS,LANGS
+          from super_professeur.logos_omega_corpus_freeze import PIN,SOURCES
+          root=pathlib.Path('/tmp/omega-final/corpus')
+          rows=[json.loads(line) for line in (root/'corpus.jsonl').read_text().splitlines()]
+          assert len(rows)==14400 and digest(rows)==PIN
+          groups={}
+          for r in rows:
+              original={k:v for k,v in r.items() if k not in ('id','canonical_problem_id')}
+              assert digest(original)==r['id'], 'Lesson identity mismatch'
+              label='Réponse : ' if r['language']=='fr' else 'Answer: '
+              assert r['steps'] and r['chosen']=='\n'.join(r['steps']+[label+r['expected']]), 'Worked completion mismatch'
+              cell=(r['topic'],r['level'],r['source'])
+              groups.setdefault(cell,{}).setdefault(r['canonical_problem_id'],[]).append(r)
+          assert set(groups)=={(d,l,s) for d in DOMAINS for l in (1,2,3) for s in SOURCES}
+          sample=[]
+          for cell,pairs in sorted(groups.items()):
+              for pair in pairs.values():
+                  assert len(pair)==2 and {r['language'] for r in pair}==set(LANGS)
+                  assert all(pair[0][k]==pair[1][k] for k in ('parameters','expected','steps','prerequisites','level','source'))
+              keys=sorted(pairs,key=lambda key:digest(['omega-review-v1',key]))[:2]
+              assert len(keys)==2
+              for key in keys:
+                  sample.extend(sorted(pairs[key],key=lambda r:r['language']))
+          cells=Counter((r['topic'],r['level'],r['source'],r['language']) for r in sample)
+          assert len(sample)==144 and len(cells)==72 and set(cells.values())=={2}
+          packet={'version':'omega-review-v1','corpus_sha256':PIN,'sample_sha256':digest(sample),'records':len(sample),'unique_problems':len({r['canonical_problem_id'] for r in sample}),'selection':'two bilingual problems per domain/level/source, stable SHA-256 order without answer-based selection','sources':SOURCES,'review_criteria':['clarity and fidelity of prompt to parameters','correctness of intermediate reasoning and final answer','units and physical assumptions','difficulty and prerequisites','French and English equivalence','source provenance and permission evidence'],'review_status':'pending_independent_educator','independent_pedagogy_review':False,'license_clearance_independently_verified':False,'rows':sample}
+          (root/'review.json').write_text(json.dumps(packet,indent=2,ensure_ascii=False),encoding='utf-8')
+          print(json.dumps({k:v for k,v in packet.items() if k!='rows'},ensure_ascii=False,indent=2))
+          PY
       - uses: actions/download-artifact@v4
         with:
           name: omega-pretrained-experimental-evidence
