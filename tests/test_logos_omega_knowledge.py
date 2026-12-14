@@ -51,3 +51,16 @@ def test_provenance_bounds_and_tampering(tmp_path):
         db.execute("UPDATE omega_claims SET body=replace(body,'A bounded claim','Altered claim')")
     with pytest.raises(ValueError,match="integrity"):
         k.inspect("kinetic_energy","classical_energy")
+
+
+def test_scoped_rules_explain_conditions_in_both_languages():
+    g=graph()
+    assert "non nul" in g["integer_arithmetic"]["fr"]["rule"]
+    assert "nonzero" in g["integer_arithmetic"]["en"]["rule"]
+    assert "non vide" in g["mean"]["fr"]["rule"]
+    assert "nonempty" in g["mean"]["en"]["rule"]
+    for lang in ("fr","en"):
+        assert "m²" in g["rectangle_area"][lang]["rule"]
+        assert all(unit in g["kinetic_energy"][lang]["rule"] for unit in ("kg","m/s","J"))
+        assert all(unit in g["ohm_law"][lang]["rule"] for unit in ("U=RI","Ω","A","V"))
+    assert all(not node["external_validation"] for node in g.values())
