@@ -5,6 +5,7 @@ storage or model upload. A paid start requires the existing native stop lease.
 """
 import argparse
 import base64
+from decimal import Decimal, InvalidOperation
 from functools import partial
 import hashlib
 import json
@@ -15,8 +16,8 @@ import stat
 import time
 from urllib.error import HTTPError
 
-from .runpod_g6_operator import POD, MINUTES, policy
-from .runpod_guard import api, start_guarded
+from .runpod_g6_operator import POD, NAME, MINUTES, policy
+from .runpod_guard import api, start_guarded, deadline, MAX_COMPUTE
 from .runpod_operator import ready, remote, stop_with_retry
 from .runpod_diagnostic_operator import read_retry
 
@@ -110,19 +111,42 @@ def provider_error(exc):
     return f"RunPod HTTP {exc.code}: {raw}; no automatic restart"
 
 
-def execute(directory):
+
+def cpu_policy(pod, minutes, *, running=False):
+    """Only the same retained zero-GPU allocation, at the observed CPU tariff."""
+    deadline(minutes)
+    if pod.get("id") != POD or pod.get("name") != NAME:
+        raise ValueError("Unexpected retained pod")
+    if pod.get("locked") is not False or pod.get("status") not in (("RUNNING", "PROVISIONING") if running else ("EXITED",)):
+        raise ValueError("Unexpected CPU pod state")
+    mount = (pod.get("mounts") or {}).get("persistent") or {}
+    gpu = pod.get("gpu") or {}
+    if mount.get("path") != "/workspace" or mount.get("size") != 100 or gpu.get("id") != "NVIDIA A40" or type(gpu.get("count")) is not int or gpu["count"] != 0:
+        raise ValueError("Expected retained 100 GB zero-GPU allocation")
+    try:
+        rate = Decimal(str(pod["cost"]))
+    except (KeyError, InvalidOperation):
+        raise ValueError("Unknown CPU price") from None
+    if not rate.is_finite() or not 0 < rate <= Decimal("0.295") or rate * (minutes+2)/60 > MAX_COMPUTE:
+        raise ValueError("CPU price exceeds authorization")
+
+
+def execute(directory, *, cpu_only=False):
     final, part, offset = prepare(directory)
     if verify_file(final):
         print("Local archive already verified:", final)
         return final
-    policy(api(POD), MINUTES)
+    selected_policy = cpu_policy if cpu_only else policy
+    selected_policy(api(POD), MINUTES)
     call = partial(remote, pod_id=POD)
     until = time.monotonic() + (MINUTES-2)*60
     try:
         try:
-            lease = start_guarded(POD, MINUTES, policy=policy)
+            lease = start_guarded(POD, MINUTES, policy=selected_policy)
         except HTTPError as exc:
             raise RuntimeError(provider_error(exc)) from None
+        if cpu_only:
+            cpu_policy(api(POD), MINUTES, running=True)
         print("Native stop lease:", lease["stopAt"], flush=True)
         read = partial(read_retry, call, until=until)
         ready(min(until,time.monotonic()+120), call=read)
@@ -137,16 +161,17 @@ def execute(directory):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--confirm-paid-start", action="store_true")
+    p.add_argument("--cpu-only", action="store_true", help="Require retained zero-GPU allocation and CPU price")
     args = p.parse_args()
     directory = Path.home() / "logos-private-backup"
     final, part, offset = prepare(directory)
     if verify_file(final):
         print("Local archive already verified:", final, SHA)
         return
-    policy(api(POD), MINUTES)
+    (cpu_policy if args.cpu_only else policy)(api(POD), MINUTES)
     print(f"Preflight passed; {offset}/{SIZE} bytes locally; private destination {final}")
     if args.confirm_paid_start:
-        execute(directory)
+        execute(directory, cpu_only=args.cpu_only)
     else:
         print("Preflight only; GPU remains stopped")
 

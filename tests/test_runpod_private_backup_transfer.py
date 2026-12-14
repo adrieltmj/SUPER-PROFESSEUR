@@ -109,3 +109,36 @@ def test_provider_error_non_json():
     from urllib.error import HTTPError
     err=HTTPError("https://api.runpod.io",400,"Bad Request",None,io.BytesIO(b"not json"))
     assert "No readable provider detail" in t.provider_error(err)
+
+
+
+def cpu_pod():
+    return {"id":t.POD,"name":t.NAME,"status":"EXITED","locked":False,
+            "mounts":{"persistent":{"path":"/workspace","size":100}},
+            "gpu":{"id":"NVIDIA A40","count":0},"cost":0.295}
+
+
+def test_cpu_policy_accepts_retained_zero_gpu():
+    t.cpu_policy(cpu_pod(),30)
+
+
+@pytest.mark.parametrize("key,value",[
+    ("cost",0.59),("cost","NaN"),("cost",None),
+    ("gpu",{"id":"NVIDIA A40","count":1}),
+    ("gpu",{"id":"NVIDIA A40","count":False}),
+    ("mounts",{"persistent":{"path":"/workspace","size":99}}),
+    ("id","different"),("locked",True),("status","RUNNING")])
+def test_cpu_policy_refuses_changed_allocation(key,value):
+    p=cpu_pod()
+    p[key]=value
+    with pytest.raises(ValueError):
+        t.cpu_policy(p,30)
+
+
+def test_cpu_policy_checks_running_mode():
+    p=cpu_pod()
+    p["status"]="RUNNING"
+    t.cpu_policy(p,30,running=True)
+    p["gpu"]["count"]=1
+    with pytest.raises(ValueError):
+        t.cpu_policy(p,30,running=True)
