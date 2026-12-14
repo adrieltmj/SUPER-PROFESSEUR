@@ -117,3 +117,45 @@ def test_seal_validates_key_before_export(fixture_exam,tmp_path):
         seal_exam(q,k,private_sha256=qs,key_sha256=hashlib.sha256(k.read_bytes()).hexdigest(),
                   output_dir=tmp_path/"invalid")
     assert not (tmp_path/"tampered").exists() and not (tmp_path/"invalid").exists()
+
+
+def test_sealed_grading_binds_model_and_files(fixture_exam,tmp_path):
+    from super_professeur.logos_omega_examiner import seal_exam,grade_sealed
+    from super_professeur.logos_v3_provider import MANIFEST_SHA,ADAPTER_SHA
+    from super_professeur.logos_omega_gpu_exam import BASE_SHA
+    rows,key=fixture_exam
+    def write(name,value):
+        p=tmp_path/name
+        p.write_text(json.dumps(value))
+        return p,hashlib.sha256(p.read_bytes()).hexdigest()
+    q,qs=write("questions.json",rows)
+    k,ks=write("key.json",key)
+    b,bs=write("base.json",key)
+    c,cs=write("candidate.json",key)
+    root=tmp_path/"sealed"
+    seal=seal_exam(q,k,private_sha256=qs,key_sha256=ks,output_dir=root)
+    sp=root/"seal.json";ss=hashlib.sha256(sp.read_bytes()).hexdigest()
+    report={"question_file_sha256":seal["inference_questions_sha256"],
+            "inference_questions_digest":digest([{"id":r["id"],"prompt":r["prompt"]} for r in rows]),
+            "cases":len(rows),"base_parameter_sha256":BASE_SHA,
+            "adapter_manifest_sha256":MANIFEST_SHA,"adapter_parameter_sha256":ADAPTER_SHA,
+            "mode":"neural_only","training_performed":False,"answer_key_loaded":False,
+            "external_validation":False,"automatic_promotion":False,
+            "base_predictions_sha256":bs,"candidate_predictions_sha256":cs}
+    rp,rs=write("report.json",report)
+    result=grade_sealed(q,k,b,c,sp,rp,seal_sha256=ss,report_sha256=rs)
+    assert result["numeric_paired_gate_passed"]
+    assert not result["external_gate_passed"]
+    assert result["sealed_evidence"]["commitments_consistent"]
+    assert not result["sealed_evidence"]["operator_authenticity_verified"]
+    for change in ({"question_file_sha256":"0"*64},{"adapter_parameter_sha256":"0"*64},
+                   {"answer_key_loaded":True},{"mode":"tool_assisted"}):
+        rp,rs=write("report.json",{**report,**change})
+        with pytest.raises(ValueError,match="GPU"):
+            grade_sealed(q,k,b,c,sp,rp,seal_sha256=ss,report_sha256=rs)
+    rp,rs=write("report.json",report)
+    c.write_text("{}")
+    with pytest.raises(ValueError,match="commitment"):
+        grade_sealed(q,k,b,c,sp,rp,seal_sha256=ss,report_sha256=rs)
+    with pytest.raises(ValueError,match="commitment"):
+        grade_sealed(q,k,b,b,sp,rp,seal_sha256="0"*64,report_sha256=rs)

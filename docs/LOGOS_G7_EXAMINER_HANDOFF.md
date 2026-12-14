@@ -26,3 +26,19 @@ Calculer les empreintes des fichiers avec sha256sum avant le scellement. Le doss
 ## Correction et décision
 
 Après inférence autorisée, vérifier les engagements du rapport GPU (question_file_sha256, base_predictions_sha256 et candidate_predictions_sha256) contre le fichier scellé et les prédictions reçues. Utiliser la commande existante de correction hors ligne avec les quatre fichiers et leurs SHA-256. Conserver les résultats neural_only, tool_assisted et symbolic_reference séparés, sans mélanger leurs scores. Exiger au minimum 90 % par cellule, borne inférieure Wilson 95 % d'au moins 80 %, rétention d'au moins 95 % et aucune régression agrégée par cellule. Aucune retouche de l'examen ou du modèle après observation des scores. L'évaluateur indépendant décide de la validité de la procédure; aucun succès automatique ne vaut qualification G8.
+
+
+## Correction liée au scellement (mode neuronal)
+
+Conserver avant inférence l'empreinte SHA-256 de seal.json auprès de l'évaluateur. Après inférence, calculer et conserver l'empreinte du rapport GPU. Utiliser la commande suivante pour vérifier automatiquement les liaisons entre le scellement, les questions projetées, le modèle V3 épinglé, le rapport et les prédictions :
+
+```sh
+python -m super_professeur.logos_omega_examiner grade-sealed \
+  --questions questions.json --key key.json \
+  --base base.json --candidate candidate.json \
+  --seal seal.json --seal-sha256 <SHA256_SCELLEMENT> \
+  --report report.json --report-sha256 <SHA256_RAPPORT_GPU> \
+  --output notation.json
+```
+
+Cette commande est réservée au mode neural_only. Elle refuse les empreintes incohérentes, les identités de modèle différentes et les déclarations d'exécution incompatibles. Les résultats restent non certifiés : les empreintes ne prouvent ni l'origine authentique du rapport GPU ni l'indépendance de l'examen. La commande antérieure reste disponible pour les autres modes et les vérifications non scellées.

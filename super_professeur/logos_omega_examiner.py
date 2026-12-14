@@ -204,9 +204,63 @@ def grade_paired_committed(questions_path,key_path,base_path,candidate_path,*,qu
     return report
 
 
+def grade_sealed(questions_path,key_path,base_path,candidate_path,seal_path,report_path,*,seal_sha256,report_sha256):
+    """Bind offline scoring to an independently retained pre-inference seal.
+    Hashes verify consistency, not the authenticity of the GPU operator.
+    """
+    from .logos_v3_provider import MANIFEST_SHA,ADAPTER_SHA
+    from .logos_omega_gpu_exam import BASE_SHA
+    seal=read_committed(seal_path,seal_sha256)
+    gpu=read_committed(report_path,report_sha256)
+    if type(seal) is not dict or seal.get("protocol")!="omega-g7-seal-v1":
+        raise ValueError("Invalid exam seal")
+    rows=read_committed(questions_path,seal.get("private_questions_sha256"))
+    key=read_committed(key_path,seal.get("answer_key_sha256"))
+    manifest=validate_questions(rows)
+    validate_answer_key(rows,key)
+    projection=[{"id":r["id"],"prompt":r["prompt"]} for r in rows]
+    projected_bytes=json.dumps(projection,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    projected_sha=hashlib.sha256(projected_bytes).hexdigest()
+    if (seal.get("inference_questions_sha256")!=projected_sha or
+        seal.get("cases")!=len(rows) or seal.get("cells")!=manifest["cells"]):
+        raise ValueError("Sealed projection mismatch")
+    expected={"question_file_sha256":projected_sha,
+              "inference_questions_digest":digest(projection),"cases":len(rows),
+              "base_parameter_sha256":BASE_SHA,"adapter_manifest_sha256":MANIFEST_SHA,
+              "adapter_parameter_sha256":ADAPTER_SHA,"mode":"neural_only"}
+    if type(gpu) is not dict or any(gpu.get(k)!=v for k,v in expected.items()):
+        raise ValueError("GPU report commitment or model identity mismatch")
+    for field in ("training_performed","answer_key_loaded","external_validation","automatic_promotion"):
+        if gpu.get(field) is not False:
+            raise ValueError("Invalid GPU execution declaration")
+    before=read_committed(base_path,gpu.get("base_predictions_sha256"))
+    after=read_committed(candidate_path,gpu.get("candidate_predictions_sha256"))
+    result=grade_paired(rows,key,before,after,mode="neural_only")
+    result["sealed_evidence"]={"seal_sha256":seal_sha256,"gpu_report_sha256":report_sha256,
+        "private_questions_sha256":seal["private_questions_sha256"],
+        "answer_key_sha256":seal["answer_key_sha256"],"inference_questions_sha256":projected_sha,
+        "base_predictions_sha256":gpu["base_predictions_sha256"],
+        "candidate_predictions_sha256":gpu["candidate_predictions_sha256"],
+        "commitments_consistent":True,"operator_authenticity_verified":False}
+    return result
+
+
 def main():
     import argparse
     import sys
+    if len(sys.argv)>1 and sys.argv[1]=="grade-sealed":
+        g=argparse.ArgumentParser(description="Grade a sealed G7 neural exam offline.")
+        for name in ("questions","key","base","candidate","seal","report","output"):
+            g.add_argument("--"+name,required=True,type=Path)
+        g.add_argument("--seal-sha256",required=True)
+        g.add_argument("--report-sha256",required=True)
+        a=g.parse_args(sys.argv[2:])
+        result=grade_sealed(a.questions,a.key,a.base,a.candidate,a.seal,a.report,
+                            seal_sha256=a.seal_sha256,report_sha256=a.report_sha256)
+        with a.output.open("x",encoding="utf-8") as f:json.dump(result,f,ensure_ascii=False,indent=2)
+        print(json.dumps({"cases":result["after"]["manifest"]["cases"],
+                          "checks":result["checks"],"external_gate_passed":False},indent=2))
+        return
     if len(sys.argv)>1 and sys.argv[1]=="seal":
         s=argparse.ArgumentParser(description="Offline G7 exam sealing; keep key and seal private.")
         s.add_argument("--questions",required=True,type=Path)
