@@ -41,10 +41,20 @@ def adapter_manifest(path,expected_sha):
         raise ValueError("Unexpected adapter configuration")
     return m
 
-def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,confirm=False):
+def select_range(rows,offset=0,count=None):
+    if type(offset) is not int or not 0<=offset<len(rows):
+        raise ValueError("Invalid exam offset")
+    if count is None:count=len(rows)-offset
+    if type(count) is not int or not 1<=count<=len(rows)-offset:
+        raise ValueError("Invalid exam count")
+    return rows[offset:offset+count]
+
+def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,confirm=False,offset=0,count=None):
     if confirm is not True:raise ValueError("Explicit evaluation authorization required")
     rows=read_committed(questions,question_sha)
     manifest=validate_inference_questions(rows)
+    total_cases=len(rows)
+    rows=select_range(rows,offset,count)
     files=adapter_manifest(adapter,manifest_sha)
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
     start=time.monotonic()
@@ -86,6 +96,7 @@ def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,conf
     summary={"question_file_sha256":question_sha,"inference_questions_digest":manifest["question_sha256"],
              "adapter_manifest_sha256":manifest_sha,"adapter_parameter_sha256":adapter_sha,
              "adapter_files":files,"base_parameter_sha256":BASE_SHA,"cases":len(rows),
+             "offset":offset,"end":offset+len(rows),"total_cases":total_cases,
              "base_predictions_sha256":hashlib.sha256((root/"base.json").read_bytes()).hexdigest(),
              "candidate_predictions_sha256":hashlib.sha256((root/"candidate.json").read_bytes()).hexdigest(),
              "seconds":time.monotonic()-start,"mode":"neural_only","training_performed":False,
@@ -93,7 +104,63 @@ def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,conf
     write_json(root/"report.json",summary)
     return summary
 
+def merge_shards(questions,question_sha,reports,root):
+    """CPU-only assembly of completed contiguous shards, never infer or grade."""
+    from .logos_v3_provider import MANIFEST_SHA,ADAPTER_SHA
+    rows=read_committed(questions,question_sha)
+    manifest=validate_inference_questions(rows)
+    expected={"question_file_sha256":question_sha,
+              "inference_questions_digest":manifest["question_sha256"],
+              "base_parameter_sha256":BASE_SHA,"adapter_manifest_sha256":MANIFEST_SHA,
+              "adapter_parameter_sha256":ADAPTER_SHA,"mode":"neural_only","total_cases":len(rows)}
+    if not 1<=len(reports)<=len(rows):raise ValueError("Invalid shard count")
+    shards=[]
+    for report_path,report_sha in reports:
+        report_path=Path(report_path)
+        report=read_committed(report_path,report_sha)
+        if type(report) is not dict or any(report.get(k)!=v for k,v in expected.items()):
+            raise ValueError("Shard identity mismatch")
+        for field in ("training_performed","answer_key_loaded","external_validation","automatic_promotion"):
+            if report.get(field) is not False:raise ValueError("Invalid shard execution declaration")
+        offset=report.get("offset");count=report.get("cases")
+        if type(count) is not int:raise ValueError("Missing shard count")
+        subset=select_range(rows,offset,count)
+        if report.get("end")!=offset+count:raise ValueError("Shard range mismatch")
+        ids={r["id"] for r in subset}
+        b=read_committed(report_path.parent/"base.json",report.get("base_predictions_sha256"))
+        c=read_committed(report_path.parent/"candidate.json",report.get("candidate_predictions_sha256"))
+        for m in (b,c):
+            if type(m) is not dict or set(m)!=ids or any(type(v) is not str or len(v)>4096 for v in m.values()):
+                raise ValueError("Shard prediction coverage mismatch")
+        shards.append((offset,offset+count,b,c,report_sha))
+    shards.sort(key=lambda x:x[0])
+    cursor=0;before={};after={};commitments=[]
+    for offset,end,b,c,sha in shards:
+        if offset!=cursor:raise ValueError("Shard gap or overlap")
+        before.update(b);after.update(c);cursor=end
+        commitments.append({"offset":offset,"end":end,"report_sha256":sha})
+    if cursor!=len(rows):raise ValueError("Incomplete shard coverage")
+    root=Path(root);root.mkdir(mode=0o700,exist_ok=False)
+    write_json(root/"base.json",before);write_json(root/"candidate.json",after)
+    summary={**expected,"cases":len(rows),"offset":0,"end":len(rows),
+             "base_predictions_sha256":hashlib.sha256((root/"base.json").read_bytes()).hexdigest(),
+             "candidate_predictions_sha256":hashlib.sha256((root/"candidate.json").read_bytes()).hexdigest(),
+             "training_performed":False,"answer_key_loaded":False,"external_validation":False,
+             "automatic_promotion":False,"shards":commitments,"operator_authenticity_verified":False}
+    write_json(root/"report.json",summary)
+    return summary
+
 def main():
+    import sys
+    if len(sys.argv)>1 and sys.argv[1]=="merge":
+        m=argparse.ArgumentParser(description="Assemble completed G7 shards offline.")
+        m.add_argument("--questions",required=True,type=Path)
+        m.add_argument("--questions-sha256",required=True)
+        m.add_argument("--shard-report",action="append",nargs=2,required=True,metavar=("PATH","SHA256"))
+        m.add_argument("--output",required=True,type=Path)
+        a=m.parse_args(sys.argv[2:])
+        print(json.dumps(merge_shards(a.questions,a.questions_sha256,a.shard_report,a.output),indent=2))
+        return
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--questions",required=True,type=Path)
     p.add_argument("--questions-sha256",required=True)
@@ -101,8 +168,10 @@ def main():
     p.add_argument("--adapter-manifest-sha256",required=True)
     p.add_argument("--adapter-parameter-sha256",required=True)
     p.add_argument("--output",required=True,type=Path)
+    p.add_argument("--offset",type=int,default=0)
+    p.add_argument("--count",type=int)
     p.add_argument("--confirm-evaluation",action="store_true")
     a=p.parse_args()
-    print(json.dumps(evaluate(a.questions,a.questions_sha256,a.adapter,a.adapter_manifest_sha256,a.adapter_parameter_sha256,a.output,confirm=a.confirm_evaluation),indent=2))
+    print(json.dumps(evaluate(a.questions,a.questions_sha256,a.adapter,a.adapter_manifest_sha256,a.adapter_parameter_sha256,a.output,confirm=a.confirm_evaluation,offset=a.offset,count=a.count),indent=2))
 
 if __name__=="__main__":main()

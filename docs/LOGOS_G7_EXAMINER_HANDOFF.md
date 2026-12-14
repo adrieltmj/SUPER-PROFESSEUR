@@ -42,3 +42,20 @@ python -m super_professeur.logos_omega_examiner grade-sealed \
 ```
 
 Cette commande est réservée au mode neural_only. Elle refuse les empreintes incohérentes, les identités de modèle différentes et les déclarations d'exécution incompatibles. Les résultats restent non certifiés : les empreintes ne prouvent ni l'origine authentique du rapport GPU ni l'indépendance de l'examen. La commande antérieure reste disponible pour les autres modes et les vérifications non scellées.
+
+
+## Exécution fractionnée (G7)
+
+Les 1 200 problèmes exigent au minimum 2 400 générations appariées. Une session unique de 30 minutes n'est pas garantie suffisante. L'évaluateur fixe avant toute inférence des plages contiguës sur le fichier inference.json scellé (indices à partir de zéro). Le programme GPU existant accepte --offset et --count pour traiter une plage sans modifier les paramètres de génération ni le modèle. Chaque plage terminée produit ses propres base.json, candidate.json et report.json, avec engagements du fichier complet, du modèle et de la plage. Un dossier interrompu sans rapport final ne constitue pas une preuve exploitable; conserver l'incident, ne pas sélectionner les réponses selon leur exactitude.
+
+L'opérateur doit disposer d'une autorisation de budget et d'une limite native de temps avant chaque démarrage; aucune taille de plage ne garantit une durée GPU. Ne pas enchaîner automatiquement des redémarrages. Mesurer les temps sur un lot technique distinct de l'examen si nécessaire, sans retoucher le modèle ni le barème après consultation du véritable examen. L'outil de fusion s'exécute sur CPU avec tous les rapports et leurs empreintes, sans corrigé :
+
+```sh
+python -m super_professeur.logos_omega_gpu_exam merge \
+  --questions inference.json --questions-sha256 <SHA256_INFERENCE> \
+  --shard-report lot1/report.json <SHA256_RAPPORT_1> \
+  --shard-report lot2/report.json <SHA256_RAPPORT_2> \
+  --output merged
+```
+
+Ajouter un argument --shard-report pour chaque lot. La fusion refuse toute lacune, duplication, identité différente ou prédiction altérée. Le rapport agrégé et les deux fichiers de prédictions sont utilisables avec grade-sealed. Les engagements doivent être conservés indépendamment; la fusion ne prouve pas l'authenticité des rapports. Aucun examen réel exécuté ni coût mesuré à ce stade.
