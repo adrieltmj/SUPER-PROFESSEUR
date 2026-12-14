@@ -33,6 +33,8 @@ def validate_questions(rows):
     if type(rows) is not list or not MIN_CELL*len(DOMAINS)*len(LANGS)<=len(rows)<=MAX_CASES:
         raise ValueError("Exam size out of bounds")
     excluded=protected_keys()|{r["canonical_problem_id"] for r in dataset()}
+    from .logos_omega_internal_diagnostic import diagnostic_rows
+    excluded.update(problem_key(r["domain"],r["parameters"]) for r in diagnostic_rows(excluded))
     cells={d+":"+l:0 for d in DOMAINS for l in LANGS}
     ids=set();problems=set();prompts=set()
     for row in rows:

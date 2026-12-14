@@ -49,10 +49,16 @@ def select_range(rows,offset=0,count=None):
         raise ValueError("Invalid exam count")
     return rows[offset:offset+count]
 
-def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,confirm=False,offset=0,count=None):
+def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,confirm=False,offset=0,count=None,internal_diagnostic=False):
     if confirm is not True:raise ValueError("Explicit evaluation authorization required")
     rows=read_committed(questions,question_sha)
-    manifest=validate_inference_questions(rows)
+    if internal_diagnostic is True:
+        from .logos_omega_internal_diagnostic import validate_transport,MODE
+        manifest=validate_transport(rows)
+        mode=MODE
+    else:
+        manifest=validate_inference_questions(rows)
+        mode="neural_only"
     total_cases=len(rows)
     rows=select_range(rows,offset,count)
     files=adapter_manifest(adapter,manifest_sha)
@@ -99,7 +105,7 @@ def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,conf
              "offset":offset,"end":offset+len(rows),"total_cases":total_cases,
              "base_predictions_sha256":hashlib.sha256((root/"base.json").read_bytes()).hexdigest(),
              "candidate_predictions_sha256":hashlib.sha256((root/"candidate.json").read_bytes()).hexdigest(),
-             "seconds":time.monotonic()-start,"mode":"neural_only","training_performed":False,
+             "seconds":time.monotonic()-start,"mode":mode,"training_performed":False,
              "answer_key_loaded":False,"external_validation":False,"automatic_promotion":False}
     write_json(root/"report.json",summary)
     return summary
@@ -170,8 +176,9 @@ def main():
     p.add_argument("--output",required=True,type=Path)
     p.add_argument("--offset",type=int,default=0)
     p.add_argument("--count",type=int)
+    p.add_argument("--internal-diagnostic",action="store_true")
     p.add_argument("--confirm-evaluation",action="store_true")
     a=p.parse_args()
-    print(json.dumps(evaluate(a.questions,a.questions_sha256,a.adapter,a.adapter_manifest_sha256,a.adapter_parameter_sha256,a.output,confirm=a.confirm_evaluation,offset=a.offset,count=a.count),indent=2))
+    print(json.dumps(evaluate(a.questions,a.questions_sha256,a.adapter,a.adapter_manifest_sha256,a.adapter_parameter_sha256,a.output,confirm=a.confirm_evaluation,offset=a.offset,count=a.count,internal_diagnostic=a.internal_diagnostic),indent=2))
 
 if __name__=="__main__":main()

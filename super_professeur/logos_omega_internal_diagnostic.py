@@ -1,0 +1,88 @@
+"""Fixed internal 120-case diagnostic; never a G7 independent exam or training set."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import random
+from .logos_omega_data import dataset,protected_keys,problem_key,draw,worked,recompute
+from .logos_omega_foundation import DOMAINS,LANGS,digest,parse,wilson
+from .logos_omega_reasoning import solve
+
+SEED=2026121407
+MODE="internal_diagnostic"
+CASES=120
+
+def diagnostic_rows(excluded=None):
+    excluded=set(excluded) if excluded is not None else protected_keys()|{r["canonical_problem_id"] for r in dataset()}
+    rng=random.Random(SEED)
+    rows=[]
+    for i in range(10):
+        for d in DOMAINS:
+            for l in LANGS:
+                for _ in range(30000):
+                    p=draw(d,1+i%3,rng)
+                    if p is None:continue
+                    key=problem_key(d,p)
+                    if key not in excluded:break
+                else:raise RuntimeError("Diagnostic uniqueness budget exhausted")
+                excluded.add(key)
+                p=[str(x) for x in p]
+                q,_,answer=worked(d,p,l)
+                if answer!=recompute({"topic":d,"parameters":p}) or answer!=solve(d,p)["answer"]:
+                    raise ValueError("Diagnostic arithmetic mismatch")
+                q+=(" Réponds uniquement par la valeur exacte avec son unité si nécessaire." if l=="fr" else
+                    " Reply only with the exact value and its unit if required.")
+                row={"domain":d,"language":l,"parameters":p,"prompt":q}
+                row["id"]=digest(row)
+                rows.append(row)
+    return rows
+
+def transport(rows):
+    return [{"id":r["id"],"prompt":r["prompt"]} for r in rows]
+
+def validate_transport(rows):
+    if rows!=transport(diagnostic_rows()):
+        raise ValueError("Expected exact fixed internal diagnostic")
+    return {"cases":CASES,"question_sha256":digest(rows)}
+
+def prepare(root):
+    rows=diagnostic_rows()
+    root=Path(root);root.mkdir(mode=0o700,exist_ok=False)
+    data=json.dumps(transport(rows),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    with (root/"inference.json").open("xb") as f:f.write(data)
+    report={"mode":MODE,"cases":CASES,"question_file_sha256":hashlib.sha256(data).hexdigest(),
+            "private_rows_digest":digest(rows),"external_gate_passed":False,"training_performed":False}
+    with (root/"manifest.json").open("x",encoding="utf-8") as f:json.dump(report,f,indent=2)
+    return report
+
+def score(before,after):
+    rows=diagnostic_rows()
+    ids={r["id"] for r in rows}
+    for m in (before,after):
+        if type(m) is not dict or set(m)!=ids or any(type(v) is not str or len(v)>4096 for v in m.values()):
+            raise ValueError("Complete diagnostic prediction coverage required")
+    cells={d+":"+l:{"total":10,"before":0,"after":0,"lost":0,"gained":0} for d in DOMAINS for l in LANGS}
+    for r in rows:
+        d=r["domain"];ident=r["id"]
+        target=parse(recompute({"topic":d,"parameters":r["parameters"]}),d)
+        if target is None:raise ValueError("Invalid diagnostic answer")
+        b=parse(before[ident],d)==target
+        a=parse(after[ident],d)==target
+        c=cells[d+":"+r["language"]]
+        c["before"]+=int(b);c["after"]+=int(a)
+        c["lost"]+=int(b and not a);c["gained"]+=int(a and not b)
+    b=sum(c["before"] for c in cells.values());a=sum(c["after"] for c in cells.values())
+    lost=sum(c["lost"] for c in cells.values())
+    for c in cells.values():
+        c["after_wilson_95"]=wilson(c["after"],10)
+    return {"mode":MODE,"cases":CASES,"cells":cells,"before":b,"after":a,"lost":lost,
+            "gained":sum(c["gained"] for c in cells.values()),"retention":(b-lost)/b if b else None,
+            "external_gate_passed":False,"automatic_promotion":False}
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--output",required=True,type=Path)
+    a=p.parse_args()
+    print(json.dumps(prepare(a.output),indent=2))
+
+if __name__=="__main__":main()
