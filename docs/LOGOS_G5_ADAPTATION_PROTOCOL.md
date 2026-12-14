@@ -25,3 +25,8 @@ La commande génère exclusivement les curricula et leurs empreintes, sans charg
 4. Demander une autorisation GPU distincte, spécifique au premier cycle et à ses évaluations. Deuxième cycle seulement si le premier satisfait les garde-fous et si le budget spécifique est autorisé.
 
 Aucune formation supplémentaire n'a eu lieu. Aucun GPU autorisé par le présent document. Programmation, apprentissage sur nouvelles sources et recherche scientifique reproductible restent des extensions distinctes, sans affirmation de compétence acquise.
+
+
+## Primitives de reprise (étape technique)
+
+Le module logos_g5_resume fournit preflight(cycle, tokenizer), inspect_v3_parent(path) et load_v3_parent(base, path, confirm_restore=True). Le préflight vérifie chaque masque de supervision, les limites et les empreintes des encodages. Le chargement reprend V3 en mode LoRA entraînable, vérifie les 112 tenseurs et 2 523 136 paramètres et les empreintes réelles de la base et de l'adapter; il ne modifie aucun poids. Le futur opérateur devra encore contrôler l'autorisation, les données et la chaîne du parent C1, l'arrêt natif, les évaluations et les sauvegardes avant toute optimisation. Aucun point d'entrée d'entraînement n'est exposé ici. Tests en attente; le tokenizer réel, le chargement 7B et la reprise effective restent non exécutés.
