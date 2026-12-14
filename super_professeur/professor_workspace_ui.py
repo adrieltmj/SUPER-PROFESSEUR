@@ -4,10 +4,10 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p><label for="energy-mode">Profil énergétique des animations</label><select id="energy-mode"><option value="auto">Automatique</option><option value="eco">Économie</option><option value="balanced">Équilibré</option><option value="performance">Performance</option></select><output id="energy-status" aria-live="polite"></output></header>
-<nav aria-label="Outils"><a href="#infinity-control">Ressources</a><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a><a href="#bibliography">Publications</a></nav>
+<nav aria-label="Outils"><a href="#infinity-control">Ressources</a><a href="#infinity-compute">Calcul contrôlé</a><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a><a href="#bibliography">Publications</a></nav>
 <div class="workspace">
 <section id="infinity-control"><h2>T. INFINITY · Ressources et sauvegardes</h2><p>Diagnostic du serveur local, recommandations de ressources et sauvegardes manuelles. Les recommandations ne limitent pas encore les processus du système.</p><button id="resource-refresh" type="button">Actualiser les ressources</button><output id="resource-status" aria-live="polite">Diagnostic en attente.</output><output id="offline-status" aria-live="polite">Vérification du mode hors ligne…</output><h3>Sauvegarde de travail</h3><p>Inclure les brouillons valides de votre choix. Aucun poids neuronal ni synchronisation automatique. Le fichier exporté n’est pas chiffré.</p><label><input id="backup-document" type="checkbox" checked> Rapport scientifique</label><label><input id="backup-research" type="checkbox"> Dossier de recherche</label><button id="backup-export" type="button">Exporter la sauvegarde</button><label for="backup-import">Restaurer une sauvegarde JSON (600 000 octets maximum)</label><input id="backup-import" type="file" accept=".json,application/json"><output id="backup-status" aria-live="polite"></output></section>
-<section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
+<section id="infinity-compute"><h2>T. INFINITY · Calcul local contrôlé</h2><p>Une tâche active à la fois, quatre maximum en cours ou en attente. Annulation des tâches en attente seulement. Résultats temporaires, sans réseau ni GPU.</p><label for="compute-kind">Opération</label><select id="compute-kind"><option value="sum">Somme</option><option value="sum_squares">Somme des carrés</option><option value="benchmark">Benchmark CPU</option><option value="footprint">Empreinte des ressources</option></select><label for="compute-values">Entiers séparés par des virgules (256 maximum)</label><input id="compute-values" value="1,2,3" maxlength="3200"><label for="compute-iterations">Itérations du benchmark</label><input id="compute-iterations" type="number" min="1" max="30" value="5"><button id="compute-submit" type="button">Lancer la tâche</button><label for="compute-task">Tâche de cette session</label><select id="compute-task"><option value="">Aucune tâche</option></select><div class="board-actions"><button id="compute-refresh" type="button" disabled>Actualiser</button><button id="compute-cancel" type="button" disabled>Annuler si en attente</button></div><output id="compute-status" aria-live="polite"></output></section><section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
 <label for="operation">Opération</label><select id="operation"><option value="add">Addition +</option><option value="sub">Soustraction −</option><option value="mul">Multiplication ×</option><option value="div">Division ÷</option><option value="pow">Puissance ^</option></select>
 <label for="right">Deuxième nombre</label><input id="right" value="1/6" maxlength="80" required><button>Calculer</button></form><output id="calc-result" aria-live="polite"></output></section>
@@ -126,6 +126,7 @@ CSS="""
 #research-studio{grid-column:1/-1}#research-studio textarea{width:100%;box-sizing:border-box}#research-studio fieldset{min-width:0;border:1px solid #94a3b8;border-radius:8px;margin:10px 0;padding:12px}#research-status{overflow-wrap:anywhere}
 #bibliography{grid-column:1/-1}#bib-results article{border:1px solid #94a3b8;border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}#bib-consent{width:auto;display:inline-block}#bib-status{overflow-wrap:anywhere}
 #infinity-control{grid-column:1/-1}#infinity-control input[type=checkbox]{width:auto;min-height:0;vertical-align:middle}#resource-status,#backup-status{overflow-wrap:anywhere}
+#infinity-compute{grid-column:1/-1}#compute-status{max-height:24rem;overflow:auto;overflow-wrap:anywhere}
 """
 JS="""
 'use strict';
@@ -1182,4 +1183,56 @@ $('resource-refresh').addEventListener('click',refreshResources);
 $('energy-mode').addEventListener('change',refreshResources);
 if(typeof energyPreference.addEventListener==='function')energyPreference.addEventListener('change',()=>{if($('energy-mode').value==='auto')refreshResources();});
 void refreshOffline();void refreshResources();
+
+let computeBusy=false;
+function computeControls(busy){
+ computeBusy=busy;$('compute-submit').disabled=busy;$('compute-task').disabled=busy;
+ for(const id of ['compute-refresh','compute-cancel'])$(id).disabled=busy||!$('compute-task').value;
+}
+function displayCompute(r){
+ const labels={queued:'En attente',running:'En cours',completed:'Terminé',failed:'Échec',cancelled:'Annulé'};
+ $('compute-status').textContent=(labels[r.status]??'État inconnu')+' · '+r.kind+
+ (r.result===null?'':'\\n'+JSON.stringify(r.result,null,2));
+}
+async function computeRequest(method,id,body){
+ const url='/workspace/compute/tasks'+(id?'/'+encodeURIComponent(id):'');
+ const options={method,cache:'no-store'};
+ if(body){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body);}
+ const res=await fetch(url,options);
+ if(!res.ok)throw Error('task refused');
+ return res.json();
+}
+$('compute-submit').addEventListener('click',async()=>{
+ if(computeBusy)return;
+ const kind=$('compute-kind').value,body={kind};
+ if(kind==='sum'||kind==='sum_squares'){
+  const parts=$('compute-values').value.split(',').map(s=>s.trim());
+  if(parts.length>256||parts.some(s=>!/^[-+]?[0-9]{1,10}$/.test(s)||Math.abs(Number(s))>1000000000)){
+   $('compute-status').textContent='Entiers invalides ou trop nombreux.';return;
+  }
+  body.values=parts.map(Number);
+ }else if(kind==='benchmark'){
+  body.iterations=Number($('compute-iterations').value);
+  if(!Number.isInteger(body.iterations)||body.iterations<1||body.iterations>30){$('compute-status').textContent='Itérations : 1 à 30.';return;}
+ }
+ computeControls(true);
+ try{
+  const r=await computeRequest('POST',null,body);
+  const select=$('compute-task'),entry=option(r.id);
+  entry.textContent=r.kind+' · '+r.id.slice(0,8);select.append(entry);
+  if(select.options.length>25)select.remove(1);
+  select.value=r.id;displayCompute(r);
+ }catch{$('compute-status').textContent='Tâche refusée ou file pleine.';}
+ finally{computeControls(false);}
+});
+async function inspectCompute(method='GET'){
+ const id=$('compute-task').value;if(!id||computeBusy)return;
+ computeControls(true);
+ try{displayCompute(await computeRequest(method,id));}
+ catch{$('compute-status').textContent=method==='DELETE'?'Annulation impossible : la tâche n’est peut-être plus en attente.':'Tâche indisponible ou expirée.';}
+ finally{computeControls(false);}
+}
+$('compute-refresh').addEventListener('click',()=>inspectCompute());
+$('compute-cancel').addEventListener('click',()=>inspectCompute('DELETE'));
+$('compute-task').addEventListener('change',()=>{computeControls(false);if($('compute-task').value)void inspectCompute();else $('compute-status').textContent='';});
 """
