@@ -37,7 +37,7 @@ const topics=[
  ['rectangle area','Aire du rectangle','Rectangle area'],['ohm law','Loi d’Ohm','Ohm’s law']
 ];
 const queries={fr:['équation linéaire','moyenne arithmétique','addition de fractions','énergie cinétique','aire du rectangle','loi d’Ohm'],en:topics.map(t=>t[0])};
-let lang='fr',revision=0,neuralReady=false,draftBusy=false;
+let lang='fr',revision=0,consentRevision=0,neuralReady=false,draftBusy=false;
 function syncDraft(){
  $('experimental').hidden=!neuralReady;
  $('model-status').textContent=word(neuralReady?'draftReady':'draftOffline');
@@ -115,19 +115,23 @@ async function checkNeural(){
  }catch{neuralReady=false;}
  syncDraft();
 }
-$('draft-consent').addEventListener('change',syncDraft);
+$('draft-consent').addEventListener('change',()=>{
+ consentRevision++;
+ if(!$('draft-consent').checked)$('draft-result').replaceChildren();
+ syncDraft();
+});
 $('draft-form').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!neuralReady||draftBusy||!$('draft-consent').checked)return;
  const q=$('draft-question').value.trim();
  if(!q)return;
- const rev=revision,out=$('draft-result');draftBusy=true;syncDraft();out.textContent=word('working');
+ const rev=revision,consent=consentRevision,out=$('draft-result');draftBusy=true;syncDraft();out.textContent=word('working');
  try{
   const r=await post('/experimental/draft',{question:q,language:lang});
-  if(rev!==revision)return;
+  if(rev!==revision||consent!==consentRevision||!$('draft-consent').checked)return;
   if(r.status!=='unverified_neural_draft'||r.provider!=='logos-v3-experimental'||r.verified!==false||r.external_validation!==false||r.eligible_for_teaching_as_fact!==false||typeof r.draft!=='string'||r.draft.length>4096)throw new Error('draft contract');
   out.replaceChildren(node('strong',word('draftWarning')),node('pre',r.draft));
- }catch{if(rev===revision)out.textContent=word('error');}
+ }catch{if(rev===revision&&consent===consentRevision&&$('draft-consent').checked)out.textContent=word('error');}
  finally{draftBusy=false;syncDraft();}
 });
 checkNeural();

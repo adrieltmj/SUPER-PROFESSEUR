@@ -111,3 +111,44 @@ def test_experimental_draft_requires_explicit_consent_and_text_rendering(page,se
     pw.expect(page.locator("#draft-consent")).not_to_be_checked()
     pw.expect(button).to_be_disabled()
     pw.expect(page.locator("#draft-result")).to_be_empty()
+
+
+def test_revoked_consent_discards_inflight_draft_even_after_reconsent(page,serve):
+    import asyncio
+    class DelayedV3(MockV3):
+        def __init__(self):
+            super().__init__()
+            self.started=threading.Event()
+            self.release=threading.Event()
+        async def generate(self,request):
+            self.calls+=1
+            if self.calls==1:
+                self.started.set()
+                if not await asyncio.to_thread(self.release.wait,10):
+                    raise RuntimeError("Test synchronization timeout")
+            return ModelResponse("Draft "+str(self.calls),PROVIDER)
+    provider=DelayedV3()
+    page.goto(serve(provider))
+    consent=page.locator("#draft-consent")
+    button=page.locator("#draft-ask")
+    result=page.locator("#draft-result")
+    pw.expect(page.locator("#experimental")).to_be_visible()
+    page.locator("#draft-question").fill("Explique les fractions.")
+    consent.check()
+    button.click()
+    try:
+        assert provider.started.wait(5)
+        consent.uncheck()
+        pw.expect(result).to_be_empty()
+        consent.check()
+        pw.expect(button).to_be_disabled()
+    finally:
+        provider.release.set()
+    pw.expect(button).to_be_enabled()
+    pw.expect(result).to_be_empty()
+    button.click()
+    pw.expect(result.locator("pre")).to_have_text("Draft 2")
+    consent.uncheck()
+    pw.expect(result).to_be_empty()
+    pw.expect(button).to_be_disabled()
+    assert provider.calls==2
