@@ -96,6 +96,41 @@ def export_inference_questions(private_path,private_sha256,output):
     return {"cases":len(projected),"private_questions_sha256":private_sha256,
             "inference_questions_sha256":hashlib.sha256(data).hexdigest()}
 
+def validate_answer_key(rows,key):
+    ids={r["id"] for r in rows}
+    if type(key) is not dict or set(key)!=ids:
+        raise ValueError("Complete answer key required")
+    if any(type(x) is not str or not 1<=len(x)<=4096 for x in key.values()):
+        raise ValueError("Invalid answer record")
+    for row in rows:
+        d=row["domain"]
+        target=parse(key[row["id"]],d)
+        declared=solve(d,row["parameters"])["answer"]
+        independent=recompute({"topic":d,"parameters":row["parameters"]})
+        if target is None or target!=parse(declared,d) or target!=parse(independent,d):
+            raise ValueError("Answer key does not match declared arithmetic")
+
+def seal_exam(private_path,key_path,*,private_sha256,key_sha256,output_dir):
+    """Offline handoff; never send private questions, key, or seal to the GPU."""
+    rows=read_committed(private_path,private_sha256)
+    manifest=validate_questions(rows)
+    key=read_committed(key_path,key_sha256)
+    validate_answer_key(rows,key)
+    projected=[{"id":r["id"],"prompt":r["prompt"]} for r in rows]
+    validate_inference_questions(projected)
+    data=json.dumps(projected,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    if len(data)>MAX_BYTES:
+        raise ValueError("Inference export exceeds byte limit")
+    root=Path(output_dir)
+    root.mkdir(mode=0o700,exist_ok=False)
+    seal={"protocol":"omega-g7-seal-v1","cases":len(rows),"cells":manifest["cells"],
+          "private_questions_sha256":private_sha256,"answer_key_sha256":key_sha256,
+          "inference_questions_sha256":hashlib.sha256(data).hexdigest(),
+          "independence_verified":False,"external_gate_passed":False}
+    with (root/"inference.json").open("xb") as f:f.write(data)
+    with (root/"seal.json").open("x",encoding="utf-8") as f:json.dump(seal,f,indent=2)
+    return seal
+
 def grade(rows,key,predictions,*,mode):
     manifest=validate_questions(rows)
     if mode not in MODES:
@@ -106,13 +141,10 @@ def grade(rows,key,predictions,*,mode):
     if any(type(x) is not str or len(x)>4096 for m in (key,predictions) for x in m.values()):
         raise ValueError("Invalid answer record")
     counts={k:{"total":n,"correct":0,"format_valid":0} for k,n in manifest["cells"].items()}
+    validate_answer_key(rows,key)
     for row in rows:
         ident=row["id"];d=row["domain"];l=row["language"]
         target=parse(key[ident],d)
-        declared=solve(d,row["parameters"])["answer"]
-        independent=recompute({"topic":d,"parameters":row["parameters"]})
-        if target is None or target!=parse(declared,d) or target!=parse(independent,d):
-            raise ValueError("Answer key does not match declared arithmetic")
         v=parse(predictions[ident],d)
         c=counts[d+":"+l]
         c["correct"]+=int(v is not None and v==target)
@@ -174,6 +206,20 @@ def grade_paired_committed(questions_path,key_path,base_path,candidate_path,*,qu
 
 def main():
     import argparse
+    import sys
+    if len(sys.argv)>1 and sys.argv[1]=="seal":
+        s=argparse.ArgumentParser(description="Offline G7 exam sealing; keep key and seal private.")
+        s.add_argument("--questions",required=True,type=Path)
+        s.add_argument("--questions-sha256",required=True)
+        s.add_argument("--key",required=True,type=Path)
+        s.add_argument("--key-sha256",required=True)
+        s.add_argument("--output-dir",required=True,type=Path)
+        a=s.parse_args(sys.argv[2:])
+        seal=seal_exam(a.questions,a.key,private_sha256=a.questions_sha256,
+                       key_sha256=a.key_sha256,output_dir=a.output_dir)
+        print(json.dumps({"cases":seal["cases"],"inference_questions_sha256":seal["inference_questions_sha256"],
+                          "external_gate_passed":False},indent=2))
+        return
     p=argparse.ArgumentParser(description="Offline paired grading; never send the answer key to GPU.")
     for name in ("questions","key","base","candidate"):
         p.add_argument("--"+name,type=Path,required=True)

@@ -91,3 +91,29 @@ def test_private_exam_projection_and_commitments(fixture_exam,tmp_path):
         validate_inference_questions(rows)
     with pytest.raises(ValueError,match="Duplicate"):
         validate_inference_questions(public[:-1]+[public[0]])
+
+
+def test_seal_validates_key_before_export(fixture_exam,tmp_path):
+    from super_professeur.logos_omega_examiner import seal_exam
+    rows,key=fixture_exam
+    q=tmp_path/"private.json";k=tmp_path/"key.json"
+    q.write_text(json.dumps(rows));k.write_text(json.dumps(key))
+    qs=hashlib.sha256(q.read_bytes()).hexdigest()
+    ks=hashlib.sha256(k.read_bytes()).hexdigest()
+    root=tmp_path/"sealed"
+    seal=seal_exam(q,k,private_sha256=qs,key_sha256=ks,output_dir=root)
+    assert seal["cases"]==1200 and seal["answer_key_sha256"]==ks
+    assert not seal["external_gate_passed"] and not seal["independence_verified"]
+    assert json.loads((root/"seal.json").read_text())==seal
+    assert read_committed(root/"inference.json",seal["inference_questions_sha256"])==[
+        {"id":r["id"],"prompt":r["prompt"]} for r in rows]
+    with pytest.raises(FileExistsError):
+        seal_exam(q,k,private_sha256=qs,key_sha256=ks,output_dir=root)
+    bad=key.copy();bad[rows[0]["id"]]=""
+    k.write_text(json.dumps(bad))
+    with pytest.raises(ValueError,match="commitment"):
+        seal_exam(q,k,private_sha256=qs,key_sha256=ks,output_dir=tmp_path/"tampered")
+    with pytest.raises(ValueError,match="Invalid answer"):
+        seal_exam(q,k,private_sha256=qs,key_sha256=hashlib.sha256(k.read_bytes()).hexdigest(),
+                  output_dir=tmp_path/"invalid")
+    assert not (tmp_path/"tampered").exists() and not (tmp_path/"invalid").exists()
