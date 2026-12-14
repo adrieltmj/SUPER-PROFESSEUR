@@ -152,3 +152,21 @@ def test_revoked_consent_discards_inflight_draft_even_after_reconsent(page,serve
     pw.expect(result).to_be_empty()
     pw.expect(button).to_be_disabled()
     assert provider.calls==2
+
+
+def test_pedagogical_trace_visible_in_both_languages(page,serve):
+    page.goto(serve())
+    page.locator("#ask").click()
+    trace=page.locator(".pedagogical-trace")
+    pw.expect(trace).to_contain_text("Méthode expliquée")
+    pw.expect(trace).to_contain_text("11 − 2 = 9")
+    pw.expect(trace).to_contain_text("9 ÷ 3 = 3")
+    page.locator("#lang").select_option("en")
+    page.locator("#question").fill("What number x satisfies 7x - 11 = -32?")
+    page.locator("#ask").click()
+    pw.expect(trace).to_contain_text("Explained method")
+    pw.expect(trace).to_contain_text("Divide both sides")
+    pw.expect(page.locator("#question-result pre").first).to_have_text("-3")
+    page.locator("#question").fill("What is photosynthesis?")
+    page.locator("#ask").click()
+    pw.expect(trace).to_have_count(0)

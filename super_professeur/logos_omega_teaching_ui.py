@@ -67,6 +67,17 @@ $('question-form').addEventListener('submit',async e=>{
   if(r.neural_used!==false){out.textContent=word('error');return;}
   if(r.status==='verified_calculation'||r.status==='scoped_knowledge'){
    out.replaceChildren(node('strong',word(r.status==='verified_calculation'?'verified':'knowledge')),node('pre',String(r.answer)));
+   const trace=r.pedagogical_trace;
+   if(r.status==='verified_calculation'&&trace&&trace.language===lang&&trace.answer===r.answer&&typeof trace.method==='string'&&Array.isArray(trace.steps)){
+    const lesson=node('section','');lesson.className='pedagogical-trace';
+    lesson.append(node('h2',lang==='fr'?'Méthode expliquée':'Explained method'),node('p',trace.method));
+    const list=node('ol','');
+    for(const step of trace.steps){
+     if(typeof step.explanation!=='string'||typeof step.calculation!=='string')continue;
+     const item=node('li','');item.append(node('p',step.explanation),node('pre',step.calculation));list.append(item);
+    }
+    lesson.append(list);out.append(lesson);
+   }
    if(r.proof){const details=node('details','');details.append(node('summary',lang==='fr'?'Trace du calcul':'Calculation trace'),node('pre',JSON.stringify(r.proof,null,2)));out.append(details);}
   }else out.textContent=word('unsupported');
  }catch{if(rev===revision)out.textContent=word('error');}finally{button.disabled=false;}

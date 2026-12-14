@@ -231,3 +231,8 @@ Added docs/LOGOS_G2_G6_EDUCATOR_HANDOFF.md; verified final G2 artifact metadata 
 ## G6 bounded question-engine integration — 2026-12-14
 
 Following successful CI 49314999203 (5/5), extend /question only when legacy respond explicitly abstains; preserve old verified unit conversion, invalid/ambiguous and knowledge paths unchanged. V2 question-only solver returns canonical proof and route, rechecked before adapting to existing response contract; no neural draft promotion or automatic inference. Added four API regression tests covering all 120 known internal problems, 24 known formulations, selected refusals, old unit conversions and knowledge, and fail-closed proof mismatch. CI pending; expectations are not measured results yet. This is scoped G6 integration, not general intelligence, G7 independence or pedagogical certification. Model weights and corpus unchanged, G5 adaptation remains unresolved, no fourth recipe, no paid GPU or main merge.
+
+
+## G6 pedagogical trace — 2026-12-14
+
+CI 49316219735 passed 5/5 (856 Python 3.11 passed, 11 skipped, one warning; Chromium 3 passed). Added deterministic bilingual explanations for canonical verified proofs in all six scoped skills, preserving existing API result and raw trace. Each displayed arithmetic expression derives from reverified proof steps; no neural outputs or learner profiling. SI operands reflect normalization, not a complete unit-conversion lesson; fraction addition explanation remains bounded. Fifteen focused Python cases and one Chromium journey added; CI pending, no claimed results. No new domains, weights, corpus, paid compute or gate changes. Independent pedagogical review and G5/G7 remain open.

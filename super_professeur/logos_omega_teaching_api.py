@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
 from .logos_omega_reasoning import verify
+from .logos_pedagogical_trace import pedagogical_trace
 from .contracts import ModelRequest, ModelResponse
 from .providers import ProviderError
 from .logos_v3_provider import PROVIDER
@@ -91,6 +92,11 @@ def create_app(*,experimental_provider=None):
         # invalid/ambiguous handling. Extend only an explicit old abstention.
         previous = await respond(req.question, language=req.language)
         if previous["status"] != "abstained":
+            if previous["status"] == "verified_calculation":
+                trace = pedagogical_trace(previous["domain"], previous["normalized_operands"],
+                                          previous["proof"], req.language)
+                if trace is not None:
+                    previous = {**previous, "pedagogical_trace": trace}
             return previous
         extended = answer_question(req.question)
         if extended["status"] != "answered":
@@ -103,7 +109,8 @@ def create_app(*,experimental_provider=None):
                 "mode": "tool_assisted", "neural_used": False,
                 "verification_scope": "canonical arithmetic only",
                 "external_validation": False, "question_protocol": extended["protocol"],
-                "question_route": extended["route"]}
+                "question_route": extended["route"],
+                "pedagogical_trace": pedagogical_trace(domain, operands, proof, req.language)}
 
     @app.post("/experimental/draft")
     async def experimental_draft(req:Question):
