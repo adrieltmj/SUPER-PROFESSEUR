@@ -113,16 +113,18 @@ def neural_plan(selection,*,model,revision,license,epochs=1,rank=16,learning_rat
                     ready_to_execute=True)
     return plan
 
-def explain(query,*,language="fr",level=1,examples=1):
+def explain(query,*,language="fr",level=1,examples=1,exclude_problem_ids=()):
     if type(level) is not int or level not in LEVELS or type(examples) is not int or not 1<=examples<=3:
         raise ValueError("Invalid teaching request")
     c=context(query,language=language)
     if c["status"]!="matched":
         return {"status":c["status"],"lessons":[]}
     concept=c["matches"][0]["concept_id"]
-    rows=[r for r in dataset() if r["topic"]==concept and r["language"]==language and r["level"]==level][:examples] if concept in DOMAINS else []
+    excluded=set(exclude_problem_ids)
+    rows=[r for r in dataset() if r["topic"]==concept and r["language"]==language and r["level"]==level
+          and r["canonical_problem_id"] not in excluded][:examples] if concept in DOMAINS else []
     # Practice does not reveal the solution; review is separately explicit.
-    return {"status":"lesson" if rows else "concept_only","concept":concept,
+    return {"status":"lesson" if rows else ("practice_exhausted" if concept in DOMAINS and excluded else "concept_only"),"concept":concept,
             "context":c["context"],"level":level,
             "lessons":[{"id":r["id"],"question":r["prompt"],"prerequisites":r["prerequisites"],
                         "hint":graph()[concept][language]["rule"]} for r in rows],

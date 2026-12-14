@@ -196,3 +196,28 @@ def test_progression_from_three_distinct_unassisted_answers(page,serve):
     pw.expect(page.locator("#level")).to_have_value("3")
     page.locator("#lang").select_option("fr")
     pw.expect(result).to_be_empty()
+
+
+def test_new_practice_batches_and_language_switch_do_not_repeat(page,serve):
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("3")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    pw.expect(cards).to_have_count(3)
+    initial=explain("arithmetic mean",language="en",level=2,examples=3)["lessons"]
+    first=cards.locator(":scope > p").all_text_contents()
+    seen={_bank()[r["id"]]["canonical_problem_id"] for r in initial}
+    page.locator("#start").click()
+    expected=explain("arithmetic mean",language="en",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
+    pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+expected[0]["question"])
+    assert not set(first)&set(cards.locator(":scope > p").all_text_contents())
+    seen.update(_bank()[r["id"]]["canonical_problem_id"] for r in expected)
+    page.locator("#lang").select_option("fr")
+    page.locator("#start").click()
+    expected_fr=explain("moyenne arithmétique",language="fr",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
+    pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+expected_fr[0]["question"])

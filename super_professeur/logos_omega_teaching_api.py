@@ -4,7 +4,7 @@ Explicit practice and review operations. No externally accessible deployment,
 no persistent user data, training or automatic neural fallback.
 """
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
@@ -42,6 +42,7 @@ class Lesson(Request):
     language:Literal["fr","en"]="fr"
     level:int=Field(default=1,ge=1,le=3)
     examples:int=Field(default=1,ge=1,le=3)
+    exclude_ids:list[Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]]=Field(default_factory=list,max_length=1200)
 
 class Submission(Request):
     lesson_id:str=Field(pattern=r"^[a-f0-9]{64}$")
@@ -142,7 +143,14 @@ def create_app(*,experimental_provider=None):
 
     @app.post("/lesson")
     def lesson(req:Lesson):
-        return explain(req.query,language=req.language,level=req.level,examples=req.examples)
+        excluded = set()
+        if req.exclude_ids:
+            bank = _bank()
+            if len(set(req.exclude_ids)) != len(req.exclude_ids) or any(i not in bank for i in req.exclude_ids):
+                raise HTTPException(status_code=422, detail="Invalid practice history")
+            excluded = {bank[i]["canonical_problem_id"] for i in req.exclude_ids}
+        return explain(req.query,language=req.language,level=req.level,examples=req.examples,
+                       exclude_problem_ids=excluded)
 
     @app.post("/review")
     def review(req:Submission):

@@ -38,6 +38,7 @@ const topics=[
 ];
 const queries={fr:['équation linéaire','moyenne arithmétique','addition de fractions','énergie cinétique','aire du rectangle','loi d’Ohm'],en:topics.map(t=>t[0])};
 let lang='fr',revision=0,consentRevision=0,neuralReady=false,draftBusy=false,practiceBatch=null;
+const seenPractice=new Map();
 function syncDraft(){
  $('experimental').hidden=!neuralReady;
  $('model-status').textContent=word(neuralReady?'draftReady':'draftOffline');
@@ -152,10 +153,21 @@ $('lesson-form').addEventListener('submit',async e=>{
  e.preventDefault();const rev=revision,out=$('lessons'),button=$('start');button.disabled=true;out.textContent=word('working');
  practiceBatch=null;$('progression').replaceChildren();
  const topic=Number($('topic').value),level=Number($('level').value);
+ const key=topic+':'+level,seen=seenPractice.get(key)||new Set();
+ function exhausted(){
+  out.replaceChildren(node('p',lang==='fr'?'Plus de nouveaux exercices dans cette série. Tu peux recommencer volontairement.':'No new exercises remain in this series. You may explicitly restart.'));
+  const reset=node('button',lang==='fr'?'Réinitialiser cette série':'Reset this series');reset.type='button';
+  reset.addEventListener('click',()=>{if(rev!==revision||!reset.isConnected)return;seenPractice.delete(key);out.replaceChildren(node('p',lang==='fr'?'Série réinitialisée. Crée de nouveaux exercices.':'Series reset. Create exercises again.'));});
+  out.append(reset);
+ }
  try{
-  const r=await post('/lesson',{query:queries[lang][topic],language:lang,level:level,examples:Number($('count').value)});
+  if(seen.size>=1200){exhausted();return;}
+  const r=await post('/lesson',{query:queries[lang][topic],language:lang,level:level,examples:Math.min(Number($('count').value),1200-seen.size),exclude_ids:Array.from(seen)});
   if(rev!==revision)return;
+  if(r.status==='practice_exhausted'){exhausted();return;}
   if(r.status!=='lesson'||!Array.isArray(r.lessons)||!r.lessons.length){out.textContent=word('none');return;}
+  for(const lesson of r.lessons)seen.add(lesson.id);
+  seenPractice.set(key,seen);
   const batch={rev,topic,level,total:r.lessons.length,attempts:new Map()};
   practiceBatch=batch;
   out.replaceChildren(...r.lessons.map((l,i)=>card(l,i,rev,batch)));
