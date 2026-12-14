@@ -69,3 +69,37 @@ def test_all_atelier_topic_aliases():
         for domain,query in zip(domains,queries):
             r=context(query,language=lang)
             assert r["status"]=="matched" and r["matches"][0]["concept_id"]==domain
+
+
+def test_experimental_draft_separated_from_verified_routes():
+    from super_professeur.contracts import ModelResponse
+    from super_professeur.logos_v3_provider import PROVIDER
+    class Mock:
+        calls=0
+        async def generate(self,request):
+            self.calls+=1
+            return ModelResponse("Unverified test draft",PROVIDER)
+    assert client.post("/experimental/draft",json={"question":"x"}).status_code==503
+    model=Mock()
+    c=TestClient(create_app(experimental_provider=model))
+    health=c.get("/health").json()
+    assert health["neural_available"] and not health["neural_certified"]
+    assert c.post("/question",json={"question":"Solve 3x + 2 = 11.","language":"en"}).json()["answer"]=="3"
+    assert c.post("/question",json={"question":"Unknown topic"}).json()["status"]=="abstained"
+    assert model.calls==0
+    d=c.post("/experimental/draft",json={"question":"Explain fractions"}).json()
+    assert model.calls==1 and d["status"]=="unverified_neural_draft"
+    assert not d["verified"] and not d["eligible_for_teaching_as_fact"]
+    assert not d["training_performed"] and not d["automatic_promotion"]
+
+def test_experimental_provider_failure_and_invalid_identity():
+    from super_professeur.contracts import ModelResponse
+    from super_professeur.providers import ProviderError
+    class Failing:
+        async def generate(self,request):raise ProviderError("busy")
+    class Wrong:
+        async def generate(self,request):return ModelResponse("draft","other")
+    for model in (Failing(),Wrong()):
+        c=TestClient(create_app(experimental_provider=model))
+        assert c.post("/experimental/draft",json={"question":"x"}).status_code==503
+        assert c.post("/question",json={"question":"Solve 3x + 2 = 11."}).json()["answer"]=="3"
