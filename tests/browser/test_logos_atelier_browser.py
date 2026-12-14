@@ -551,3 +551,35 @@ def test_workspace_chemistry_reference_balance_and_molecules(page,serve):
     page.locator("#molecule-play").click()
     pw.expect(page.locator("#molecule-play")).to_have_attribute("aria-pressed","false")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_biology_cell_genetics_and_animation(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#cell-kind").select_option("plant")
+    page.locator("#cell-form button").click()
+    pw.expect(page.locator("#cell-organelle option")).to_have_count(9)
+    page.locator("#cell-organelle").select_option("chloroplast")
+    pw.expect(page.locator("#cell-status")).to_contain_text("photosynthèse")
+    cell=page.locator("#cell-canvas")
+    original=cell.evaluate("(c)=>c.toDataURL()")
+    page.locator("#cell-zoom").fill("1.5")
+    assert cell.evaluate("(c)=>c.toDataURL()")!=original
+    page.locator("#cross-form button").click()
+    pw.expect(page.locator("#cross-grid span")).to_have_count(9)
+    pw.expect(page.locator("#cross-status")).to_contain_text("Phénotype dominant : 3/4")
+    pw.expect(page.locator("#mitosis-status")).to_contain_text("Prophase")
+    page.locator("#mitosis-step").fill("2")
+    pw.expect(page.locator("#mitosis-status")).to_contain_text("Métaphase")
+    page.locator("#mitosis-play").click()
+    pw.expect(page.locator("#mitosis-status")).to_contain_text("Anaphase")
+    page.locator("#mitosis-play").click()
+    pw.expect(page.locator("#mitosis-play")).to_have_attribute("aria-pressed","false")
+    pw.expect(page.locator("#dna-status")).to_contain_text("Paires A–T et G–C")
+    dna=page.locator("#dna-canvas")
+    initial=dna.evaluate("(c)=>c.toDataURL()")
+    page.locator("#dna-angle").fill("85")
+    assert dna.evaluate("(c)=>c.toDataURL()")!=initial
+    with page.expect_download() as download:
+        page.locator("#dna-png").click()
+    assert download.value.suggested_filename=="adn.png"
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

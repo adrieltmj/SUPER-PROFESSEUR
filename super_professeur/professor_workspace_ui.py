@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -78,7 +78,13 @@ print(energie(5, 4))
 <canvas class="math-canvas" id="optics-canvas" width="800" height="500" aria-label="Rayons incident, réfléchi et réfracté"></canvas><output id="optics-status" aria-live="polite"></output><button id="optics-export" disabled>Exporter PNG</button><small>Rayons idéalisés ; pas de calcul d’intensité, polarisation ou dispersion.</small></section><section id="chemistry"><h2>CHEMISTRY LAB · Tableau périodique</h2><p>118 symboles et numéros atomiques. Les masses molaires de référence sont arrondies et disponibles pour une sélection d’éléments ; aucune masse inventée pour les autres.</p><div id="periodic-grid" aria-label="Tableau périodique"></div><output id="element-status" aria-live="polite"></output>
 <h3>Calculs molaires et concentration</h3><form id="molar-form"><label for="molar-formula">Formule neutre (ex. Ca(OH)2)</label><input id="molar-formula" value="H2O" maxlength="80" required><div class="pair"><div><label for="molar-mass">Masse (g)</label><input id="molar-mass" value="18.015" maxlength="80" required></div><div><label for="molar-volume">Volume de solution (L)</label><input id="molar-volume" value="1" maxlength="80" required></div></div><button>Calculer</button></form><output id="molar-status" aria-live="polite"></output>
 <h3>Équilibrage par conservation des atomes</h3><form id="balance-form"><label for="balance-left">Réactifs séparés par +</label><input id="balance-left" value="H2 + O2" maxlength="640" required><label for="balance-right">Produits séparés par +</label><input id="balance-right" value="H2O" maxlength="640" required><button>Équilibrer</button></form><output id="balance-status" aria-live="polite"></output><small>Équilibrage formel des espèces neutres fournies ; ne prédit ni la faisabilité ni les conditions d’une réaction. Aucun protocole expérimental.</small>
-<h3>Molécules en 3D</h3><form id="molecule-form"><label for="molecule-name">Modèle</label><select id="molecule-name"><option>H2O</option><option>CO2</option><option>CH4</option><option>NH3</option><option>O2</option></select><button>Afficher</button></form><canvas class="math-canvas" id="molecule-canvas" width="800" height="440" aria-label="Modèle moléculaire 3D"></canvas><output id="molecule-status" aria-live="polite"></output><label for="molecule-angle">Rotation</label><input type="range" id="molecule-angle" min="-180" max="180" step="1" value="25"><div class="board-actions"><button id="molecule-play" disabled type="button" aria-pressed="false">Animer</button><button id="molecule-png" disabled type="button">Exporter PNG</button></div><small>Géométries schématiques, pas de distances mesurées, d’orbitales ni de dynamique moléculaire.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<h3>Molécules en 3D</h3><form id="molecule-form"><label for="molecule-name">Modèle</label><select id="molecule-name"><option>H2O</option><option>CO2</option><option>CH4</option><option>NH3</option><option>O2</option></select><button>Afficher</button></form><canvas class="math-canvas" id="molecule-canvas" width="800" height="440" aria-label="Modèle moléculaire 3D"></canvas><output id="molecule-status" aria-live="polite"></output><label for="molecule-angle">Rotation</label><input type="range" id="molecule-angle" min="-180" max="180" step="1" value="25"><div class="board-actions"><button id="molecule-play" disabled type="button" aria-pressed="false">Animer</button><button id="molecule-png" disabled type="button">Exporter PNG</button></div><small>Géométries schématiques, pas de distances mesurées, d’orbitales ni de dynamique moléculaire.</small></section><section id="biology"><h2>BIOLOGY LAB · Cellules et génétique</h2><p>Schémas biologiques simplifiés pour apprendre. Aucun diagnostic, modèle clinique ou observation microscopique réelle.</p>
+<h3>Anatomie cellulaire</h3><form id="cell-form"><label for="cell-kind">Type de cellule</label><select id="cell-kind"><option value="animal">Animale</option><option value="plant">Végétale photosynthétique</option></select><button>Observer</button></form>
+<label for="cell-zoom">Grossissement du schéma (non calibré)</label><input type="range" id="cell-zoom" min="1" max="2" step="0.1" value="1">
+<canvas class="math-canvas" id="cell-canvas" width="800" height="440" aria-label="Schéma de cellule"></canvas><label for="cell-organelle">Structure à étudier</label><select id="cell-organelle" disabled></select><output id="cell-status" aria-live="polite"></output><button id="cell-png" type="button" disabled>Exporter PNG</button>
+<h3>Hérédité mendélienne · un locus</h3><form id="cross-form"><div class="pair"><div><label for="cross-p1">Parent 1</label><select id="cross-p1"><option>AA</option><option selected>Aa</option><option>aa</option></select></div><div><label for="cross-p2">Parent 2</label><select id="cross-p2"><option>AA</option><option selected>Aa</option><option>aa</option></select></div></div><button>Construire l’échiquier de Punnett</button></form><div id="cross-grid"></div><output id="cross-status" aria-live="polite"></output><small>Modèle à deux allèles avec dominance complète et ségrégation équiprobable. Ne décrit pas les traits humains complexes.</small>
+<h3>Mitose · animation par étapes</h3><canvas class="math-canvas" id="mitosis-canvas" width="800" height="380" aria-label="Étapes schématiques de division cellulaire"></canvas><label for="mitosis-step">Étape</label><input type="range" id="mitosis-step" min="0" max="5" step="1" value="0" disabled><output id="mitosis-status" aria-live="polite"></output><div class="board-actions"><button id="mitosis-play" type="button" disabled aria-pressed="false">Lire</button><button id="mitosis-png" type="button" disabled>Exporter PNG</button></div>
+<h3>ADN · double hélice schématique</h3><canvas class="math-canvas" id="dna-canvas" width="800" height="440" aria-label="Double hélice de l’ADN"></canvas><label for="dna-angle">Rotation de la représentation 3D</label><input type="range" id="dna-angle" min="-180" max="180" value="30" disabled><output id="dna-status" aria-live="polite"></output><button id="dna-png" type="button" disabled>Exporter PNG</button><small>Exemple fictif de paires complémentaires ; ni structure atomique mesurée ni fonction génétique attribuée.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -89,6 +95,7 @@ CSS="""
 #assembly3d{grid-column:1/-1}#assembly3d input[type=range]{padding:0}#assembly-play[aria-pressed=true]{background:#1d4ed8}
 #precision{grid-column:1/-1}#tube-svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #94a3b8;border-radius:8px}
 #chemistry{grid-column:1/-1}#periodic-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;margin:12px 0}#periodic-grid button{font-size:clamp(8px,1.4vw,14px);min-width:0;padding:4px 0;line-height:1.2;white-space:nowrap}#periodic-grid button[aria-pressed=true]{outline:2px solid #38bdf8;outline-offset:-2px}#chemistry input[type=range]{padding:0}
+#biology{grid-column:1/-1}#biology input[type=range]{padding:0}#cross-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0;max-width:360px}#cross-grid span{padding:10px;text-align:center;background:#e2e8f0;color:#0f172a;border-radius:5px}#cross-grid span[data-offspring=true]{background:#bfdbfe}
 """
 JS="""
 'use strict';
@@ -693,4 +700,109 @@ $('molecule-play').addEventListener('click',()=>{
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMolecule();});
 $('molecule-png').addEventListener('click',()=>{if(moleculeModel)exportCanvas('molecule-canvas','molecule.png');});
+
+/* Biology illustrations use fixed shapes; not to anatomical scale. */
+let cellModel=null,cellRev=0;
+function drawCell(){
+ const c=$('cell-canvas'),g=c.getContext('2d');
+ g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);if(!cellModel)return;
+ const plant=cellModel.kind==='plant',selected=$('cell-organelle').value;
+ const zoom=Number($('cell-zoom').value);
+ g.save();g.translate(400,220);g.scale(zoom,zoom);g.translate(-400,-220);
+ function oval(id,x,y,rx,ry,color){
+  g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*Math.PI);g.fillStyle=color;g.fill();g.strokeStyle=id===selected?'#dc2626':'#334155';g.lineWidth=id===selected?5:2;g.stroke();
+ }
+ function rect(id,x,y,w,h,color){
+  g.fillStyle=color;g.fillRect(x,y,w,h);g.strokeStyle=id===selected?'#dc2626':'#334155';g.lineWidth=id===selected?5:2;g.strokeRect(x,y,w,h);
+ }
+ if(plant){rect('wall',112,53,576,334,'#bbf7d0');rect('membrane',126,67,548,306,'#f0fdf4');oval('vacuole',440,230,169,105,'#bae6fd');}
+ else oval('membrane',400,220,278,166,'#fef3c7');
+ oval('nucleus',plant?244:400,205,65,58,'#c4b5fd');
+ for(const [x,y] of [[205,112],[570,315]]){oval('mitochondria',x,y,41,20,'#fdba74');g.strokeStyle='#9a3412';g.lineWidth=2;g.beginPath();for(let i=0;i<8;i++){const xx=x-28+i*8,yy=y+(i%2?8:-8);if(i)g.lineTo(xx,yy);else g.moveTo(xx,yy);}g.stroke();}
+ if(plant)for(const [x,y] of [[545,110],[170,310],[625,180]])oval('chloroplast',x,y,35,16,'#86efac');
+ for(let i=0;i<4;i++){g.strokeStyle=selected==='golgi'?'#dc2626':'#a855f7';g.lineWidth=5;g.beginPath();g.ellipse(plant?260:535,290+i*8,35,10,0,0,Math.PI);g.stroke();}
+ for(let i=0;i<4;i++){g.strokeStyle=selected==='er'?'#dc2626':'#0f766e';g.lineWidth=4;g.beginPath();g.ellipse(plant?245:400,205,78+i*8,65+i*5,0,Math.PI,1.55*Math.PI);g.stroke();}
+ for(const [x,y] of [[170,190],[235,250],[319,324],[600,245],[455,105],[315,110]])oval('ribosomes',x,y,4,4,'#475569');
+ g.restore();
+ g.fillStyle='#334155';g.font='16px system-ui';g.textAlign='left';g.textBaseline='top';g.fillText('Schéma '+(plant?'végétal':'animal')+' · non à l’échelle',16,13);
+}
+function describeCell(){
+ const organ=cellModel?.organelles.find(o=>o.id===$('cell-organelle').value);
+ if(organ)$('cell-status').textContent=organ.name+' — '+organ.role;
+ drawCell();
+}
+$('cell-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++cellRev,out=$('cell-status');cellModel=null;$('cell-organelle').disabled=true;$('cell-png').disabled=true;drawCell();
+ try{const r=await request('/workspace/biology/cell',{kind:$('cell-kind').value});if(rev!==cellRev)return;cellModel=r;
+  $('cell-organelle').replaceChildren(...r.organelles.map(o=>{const n=option(o.id);n.textContent=o.name;return n;}));$('cell-organelle').disabled=false;$('cell-png').disabled=false;describeCell();
+ }catch{if(rev===cellRev)out.textContent='Modèle indisponible.';}
+});
+$('cell-organelle').addEventListener('change',describeCell);$('cell-zoom').addEventListener('input',drawCell);
+$('cell-png').addEventListener('click',()=>{if(cellModel)exportCanvas('cell-canvas','cellule.png');});
+let crossRev=0;
+$('cross-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++crossRev,out=$('cross-status'),grid=$('cross-grid');
+ try{const r=await request('/workspace/biology/cross',{parent1:$('cross-p1').value,parent2:$('cross-p2').value});if(rev!==crossRev)return;
+  const values=['×',...r.gametes[1],r.gametes[0][0],...r.squares[0],r.gametes[0][1],...r.squares[1]];
+  grid.replaceChildren(...values.map((v,i)=>{const n=document.createElement('span');n.textContent=v;if([4,5,7,8].includes(i))n.dataset.offspring='true';return n;}));
+  out.textContent='Génotypes : '+Object.entries(r.genotype_probabilities).map(([k,v])=>k+' = '+v).join(' · ')+'\\nPhénotype dominant : '+r.phenotype_probabilities.dominant+' ; récessif : '+r.phenotype_probabilities.recessive;
+ }catch{if(rev===crossRev){grid.replaceChildren();out.textContent='Croisement invalide.';}}
+});
+let bioReference=null,mitosisTimer=null;
+function drawMitosis(){
+ if(!bioReference)return;
+ const step=Number($('mitosis-step').value),info=bioReference.mitosis[step],c=$('mitosis-canvas'),g=c.getContext('2d');
+ g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);
+ function boundary(x,y,rx,ry,color){g.beginPath();g.ellipse(x,y,rx,ry,0,0,2*Math.PI);g.fillStyle=color;g.fill();g.strokeStyle='#475569';g.lineWidth=2;g.stroke();}
+ function chrom(x,y){g.strokeStyle='#7c3aed';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x-8,y-13);g.lineTo(x+8,y+13);g.moveTo(x+8,y-13);g.lineTo(x-8,y+13);g.stroke();}
+ function chromatid(x,y,dir){g.strokeStyle='#7c3aed';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x+dir*11,y-13);g.lineTo(x,y);g.lineTo(x+dir*11,y+13);g.stroke();}
+ if(step===5){boundary(245,190,132,126,'#fef3c7');boundary(555,190,132,126,'#fef3c7');}
+ else boundary(400,190,275,145,'#fef3c7');
+ if(step===0)boundary(400,190,100,85,'#ddd6fe');
+ if(step>=4){const offset=step===5?155:135;boundary(400-offset,190,74,76,'#ddd6fe');boundary(400+offset,190,74,76,'#ddd6fe');}
+ if(step<=2){
+  const positions=step===2?[[400,135],[400,190],[400,245]]:[[365,153],[430,173],[395,231]];
+  for(const [x,y] of positions){if(step>0){g.strokeStyle='#94a3b8';g.lineWidth=1;g.beginPath();g.moveTo(180,190);g.lineTo(x,y);g.lineTo(620,190);g.stroke();}chrom(x,y);}
+ }else{
+  const offset=step===5?155:step===4?135:100;
+  for(const y of [145,190,235])for(const dir of [-1,1]){const x=400+dir*offset;if(step===3){g.strokeStyle='#94a3b8';g.lineWidth=1;g.beginPath();g.moveTo(400+dir*220,190);g.lineTo(x,y);g.stroke();}chromatid(x,y,dir);}
+ }
+ g.fillStyle='#334155';g.font='bold 18px system-ui';g.textAlign='center';g.textBaseline='top';g.fillText(info.name,400,14);
+ $('mitosis-status').textContent=(step+1)+'/6 · '+info.name+' — '+info.description;
+}
+function stopMitosis(){
+ if(mitosisTimer!==null)clearInterval(mitosisTimer);
+ mitosisTimer=null;$('mitosis-play').textContent='Lire';$('mitosis-play').setAttribute('aria-pressed','false');
+}
+$('mitosis-step').addEventListener('input',()=>{stopMitosis();drawMitosis();});
+$('mitosis-play').addEventListener('click',()=>{
+ if(!bioReference)return;if(mitosisTimer!==null){stopMitosis();return;}
+ if(Number($('mitosis-step').value)===5){$('mitosis-step').value='0';drawMitosis();}
+ $('mitosis-play').textContent='Pause';$('mitosis-play').setAttribute('aria-pressed','true');
+ mitosisTimer=setInterval(()=>{const n=Number($('mitosis-step').value)+1;$('mitosis-step').value=String(Math.min(n,5));drawMitosis();if(n>=5)stopMitosis();},1100);
+});
+$('mitosis-png').addEventListener('click',()=>{if(bioReference)exportCanvas('mitosis-canvas','mitose.png');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMitosis();});
+function drawDNA(){
+ if(!bioReference)return;
+ const c=$('dna-canvas'),g=c.getContext('2d'),r=bioReference.dna,a=radians(Number($('dna-angle').value));
+ g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+ const p=[[],[]],colors={A:'#15803d',T:'#dc2626',G:'#2563eb',C:'#a16207'};
+ for(let k=0;k<2;k++)for(let i=0;i<r.strand.length;i++){
+  const angle=a+i*Math.PI/5+k*Math.PI;
+  p[k].push({x:400+105*Math.cos(angle),y:45+i*31,z:Math.sin(angle),base:(k?r.complement:r.strand)[i]});
+ }
+ for(let i=0;i<p[0].length;i++){g.strokeStyle='#94a3b8';g.lineWidth=3;g.beginPath();g.moveTo(p[0][i].x,p[0][i].y);g.lineTo(p[1][i].x,p[1][i].y);g.stroke();}
+ for(let k=0;k<2;k++){g.strokeStyle=k?'#0d9488':'#7c3aed';g.lineWidth=5;g.beginPath();p[k].forEach((q,i)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.stroke();}
+ for(const q of p.flat().sort((a,b)=>a.z-b.z)){g.fillStyle=colors[q.base];g.beginPath();g.arc(q.x,q.y,12,0,2*Math.PI);g.fill();g.fillStyle='#fff';g.font='bold 13px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(q.base,q.x,q.y);}
+ $('dna-status').textContent='5′ '+r.strand+' 3′\\n3′ '+r.complement+' 5′ · Paires A–T et G–C';
+}
+$('dna-angle').addEventListener('input',drawDNA);
+$('dna-png').addEventListener('click',()=>{if(bioReference)exportCanvas('dna-canvas','adn.png');});
+async function loadBiology(){
+ try{const r=await fetch('/workspace/biology/reference',{cache:'no-store'});if(!r.ok)throw Error('reference');
+  bioReference=await r.json();for(const id of ['mitosis-step','mitosis-play','mitosis-png','dna-angle','dna-png'])$(id).disabled=false;drawMitosis();drawDNA();
+ }catch{$('mitosis-status').textContent='Référence indisponible.';$('dna-status').textContent='Référence indisponible.';}
+}
+void loadBiology();
 """

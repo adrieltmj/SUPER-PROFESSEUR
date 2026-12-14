@@ -16,6 +16,7 @@ from . import professor_workspace_3d as workspace_3d
 from . import professor_workspace_assembly as workspace_assembly
 from . import professor_workspace_precision as workspace_precision
 from . import professor_workspace_chemistry as chemistry
+from . import professor_workspace_biology as biology
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -125,6 +126,13 @@ class ChemicalBalance(Request):
 
 class ChemicalMolecule(Request):
     name:Literal["H2O","CO2","CH4","NH3","O2"]
+
+class BiologyCross(Request):
+    parent1:Literal["AA","Aa","aa"]
+    parent2:Literal["AA","Aa","aa"]
+
+class BiologyCell(Request):
+    kind:Literal["animal","plant"]
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -330,6 +338,18 @@ def create_app(*,experimental_provider=None):
     @app.post("/workspace/chemistry/molecule")
     def chemistry_molecule(req:ChemicalMolecule):
         return chemistry.molecule(req.name)
+
+    @app.get("/workspace/biology/reference")
+    def biology_reference():
+        return biology.reference()
+
+    @app.post("/workspace/biology/cell")
+    def biology_cell(req:BiologyCell):
+        return biology.cell(req.kind)
+
+    @app.post("/workspace/biology/cross")
+    def biology_cross(req:BiologyCross):
+        return biology.cross(req.parent1,req.parent2)
 
     @app.get("/health")
     def health():
