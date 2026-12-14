@@ -113,3 +113,62 @@ def test_v3_archive_rejects_tampered_reports_and_checkpoints(tmp_path,monkeypatc
     manifest.write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (config,weights)}))
     with pytest.raises(ValueError,match="Adapter manifest commitment mismatch"):
         recovery.verify_archive_identity(root)
+
+
+def test_v3_backup_roundtrip_and_tamper_rejection(tmp_path,monkeypatch):
+    import hashlib
+    import zipfile
+    from super_professeur import logos_omega_gpu_verify_v3 as recovery
+    from super_professeur.logos_omega_gpu_diagnostic import MODEL
+    root=tmp_path/"source"
+    first=tmp_path/"original"
+    checkpoint=root/"output"/"adapter-step-144"
+    checkpoint.mkdir(parents=True)
+    (first/"recovery").mkdir(parents=True)
+    (root/"exit_code").write_text("0")
+    (first/"recovery/diagnostic-report.json").write_text("diagnostic")
+    (first/"recovery/predictions.jsonl").write_text("predictions")
+    reports={}
+    for name in recovery.ARCHIVE_SHA256:
+        p=root/name
+        p.write_text("fixture "+name)
+        reports[name]=recovery.sha(p)
+    config=checkpoint/"adapter_config.json"
+    config.write_text(json.dumps({"base_model_name_or_path":MODEL,"peft_type":"LORA","r":8,"target_modules":["q_proj","v_proj"]}))
+    weights=checkpoint/"adapter_model.safetensors"
+    weights.write_bytes(b"fixture weights")
+    manifest=checkpoint/"manifest.json"
+    manifest.write_text(json.dumps({p.name:recovery.sha(p) for p in (config,weights)}))
+    monkeypatch.setattr(recovery,"ARCHIVE_SHA256",reports)
+    monkeypatch.setattr(recovery,"CHECKPOINT_SHA256",{checkpoint.name:recovery.sha(manifest)})
+    # Exercise the real identity and ZIP checks, not GPU inference or real 7B weights.
+    def fixture_verify(v3,original):
+        assert recovery.verify_archive_identity(v3)
+        assert (v3/"exit_code").read_text()=="0"
+        assert (original/"recovery/diagnostic-report.json").read_text()=="diagnostic"
+        assert (original/"recovery/predictions.jsonl").read_text()=="predictions"
+        return {"fixture":True}
+    monkeypatch.setattr(recovery,"verify_files",fixture_verify)
+    out=tmp_path/"backup.zip"
+    result=recovery.export_backup(root,first,out)
+    assert result==recovery.verify_backup(out)
+    assert result["archive_sha256"]==hashlib.sha256(out.read_bytes()).hexdigest()
+    assert result["file_verification_passed"] and not result["external_storage_verified"]
+    assert not result["base_weights_included"] and not result["gpu_restoration_performed"]
+    assert not result["training_performed"]
+    with pytest.raises(FileExistsError):recovery.export_backup(root,first,out)
+    assert not out.with_name(out.name+".partial").exists()
+    with zipfile.ZipFile(out) as z:
+        members={n:z.read(n) for n in z.namelist()}
+    bad=tmp_path/"bad.zip"
+    with zipfile.ZipFile(bad,"w") as z:
+        for name,data in members.items():z.writestr(name,data)
+        z.writestr("../outside",b"bad")
+    with pytest.raises(ValueError,match="Unexpected backup member"):
+        recovery.verify_backup(bad)
+    assert not (tmp_path/"outside").exists()
+    with zipfile.ZipFile(bad,"w") as z:
+        for name,data in members.items():
+            z.writestr(name,b"altered" if name=="v3/output/report.json" else data)
+    with pytest.raises(ValueError,match="Pinned V3 archive mismatch"):
+        recovery.verify_backup(bad)
