@@ -62,3 +62,54 @@ def test_real_qwen_pilot_loop(tmp_path,kl_weight):
     model.disable_input_require_grads()
     restored=PeftModel.from_pretrained(model.unload(),path,is_trainable=False,local_files_only=True).eval()
     assert parameter_digest(get_peft_model_state_dict(restored))==trained
+
+
+def test_v3_archive_commitments_match_preserved_evidence():
+    from pathlib import Path
+    from super_professeur import logos_omega_gpu_verify_v3 as recovery
+    from super_professeur.logos_v3_provider import ADAPTER_SHA, MANIFEST_SHA
+    evidence=json.loads((Path(__file__).resolve().parents[1]/"docs/evidence/logos-v3-recovery.json").read_text())["recovery"]["evidence"]
+    assert recovery.ARCHIVE_SHA256=={
+        "output/report.json":evidence["report_sha256"],
+        "output/training.json":evidence["training_sha256"],
+        "output/predictions.jsonl":evidence["predictions_sha256"],
+        "anchored-preflight.json":evidence["preflight_sha256"]}
+    assert recovery.CHECKPOINT_SHA256==evidence["checkpoint_manifest_sha256"]
+    assert len(recovery.CHECKPOINT_SHA256)==13
+    assert recovery.CHECKPOINT_SHA256["adapter-step-144"]==MANIFEST_SHA
+    assert recovery.ADAPTER_SHA==evidence["adapter_parameter_sha256"]==ADAPTER_SHA
+
+
+def test_v3_archive_rejects_tampered_reports_and_checkpoints(tmp_path,monkeypatch):
+    import hashlib
+    from super_professeur import logos_omega_gpu_verify_v3 as recovery
+    from super_professeur.logos_omega_gpu_diagnostic import MODEL
+    root=tmp_path/"archive"
+    checkpoint=root/"output"/"adapter-step-144"
+    checkpoint.mkdir(parents=True)
+    reports={}
+    for name in recovery.ARCHIVE_SHA256:
+        path=root/name
+        path.write_text("fixture "+name)
+        reports[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+    config=checkpoint/"adapter_config.json"
+    config.write_text(json.dumps({"base_model_name_or_path":MODEL,"peft_type":"LORA","r":8,"target_modules":["q_proj","v_proj"]}))
+    weights=checkpoint/"adapter_model.safetensors"
+    weights.write_bytes(b"fixture weights")
+    manifest=checkpoint/"manifest.json"
+    manifest.write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (config,weights)}))
+    monkeypatch.setattr(recovery,"ARCHIVE_SHA256",reports)
+    monkeypatch.setattr(recovery,"CHECKPOINT_SHA256",{checkpoint.name:hashlib.sha256(manifest.read_bytes()).hexdigest()})
+    assert recovery.verify_archive_identity(root) is True
+    report=root/"output/report.json"
+    original=report.read_bytes()
+    report.write_bytes(b"changed report")
+    with pytest.raises(ValueError,match="Pinned V3 archive mismatch"):
+        recovery.verify_archive_identity(root)
+    report.write_bytes(original)
+    weights.write_bytes(b"different weights")
+    with pytest.raises(ValueError,match="Adapter hash mismatch"):
+        recovery.verify_archive_identity(root)
+    manifest.write_text(json.dumps({p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (config,weights)}))
+    with pytest.raises(ValueError,match="Adapter manifest commitment mismatch"):
+        recovery.verify_archive_identity(root)
