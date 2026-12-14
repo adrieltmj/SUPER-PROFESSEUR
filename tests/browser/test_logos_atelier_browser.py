@@ -83,6 +83,7 @@ def test_tablet_symbolic_learning_workflow(page,serve):
     lesson.locator("input").fill("not a number")
     lesson.get_by_role("button",name="Check",exact=True).click()
     pw.expect(lesson.locator("output")).to_contain_text("Try again")
+    pw.expect(lesson.locator(".adaptive-feedback")).to_contain_text("Write an exact value")
     pw.expect(lesson.locator("output pre")).to_have_count(0)
     lesson.get_by_role("button",name="Show solution",exact=True).click()
     pw.expect(lesson.locator("output pre")).to_be_visible()

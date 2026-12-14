@@ -13,6 +13,7 @@ from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
 from .logos_omega_reasoning import verify
 from .logos_pedagogical_trace import pedagogical_trace
+from .logos_learner_feedback import feedback as learner_feedback
 from .contracts import ModelRequest, ModelResponse
 from .providers import ProviderError
 from .logos_v3_provider import PROVIDER
@@ -146,6 +147,7 @@ def create_app(*,experimental_provider=None):
                 "feedback":(("Correct." if fr else "Correct.") if correct else
                  ("Vérifie la valeur et l'unité, puis réessaie." if fr else "Check the value and unit, then try again.")),
                 "solution_revealed":req.reveal_solution,"external_validation":False}
+        result["adaptive_feedback"] = learner_feedback(row, req.answer)
         if req.reveal_solution:
             result.update(review_lesson(req.lesson_id,req.answer))
         return result

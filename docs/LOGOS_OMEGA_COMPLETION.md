@@ -236,3 +236,8 @@ Following successful CI 49314999203 (5/5), extend /question only when legacy res
 ## G6 pedagogical trace — 2026-12-14
 
 CI 49316219735 passed 5/5 (856 Python 3.11 passed, 11 skipped, one warning; Chromium 3 passed). Added deterministic bilingual explanations for canonical verified proofs in all six scoped skills, preserving existing API result and raw trace. Each displayed arithmetic expression derives from reverified proof steps; no neural outputs or learner profiling. SI operands reflect normalization, not a complete unit-conversion lesson; fraction addition explanation remains bounded. Fifteen focused Python cases and one Chromium journey added; CI pending, no claimed results. No new domains, weights, corpus, paid compute or gate changes. Independent pedagogical review and G5/G7 remain open.
+
+
+## G6 targeted learner feedback — 2026-12-14
+
+CI 49318516912 passed all five jobs (871 passed/11 skipped/1 warning Python 3.11; Chromium 4 passed). Added stateless bilingual feedback on observable wrong-answer patterns in all six existing skills. Correct answers take precedence over coincidental error values; ambiguous patterns and unrecognized or invalid formats do not imply a learner diagnosis. No solution revealed without existing explicit reveal request, no profiles, data logging, neural adaptation or new domains. Twenty focused Python cases and an extra browser assertion; new CI pending. G2/G6 external pedagogical review, G5 adaptation and G7 independent exam remain mandatory. No paid start, model/corpus change or main merge.

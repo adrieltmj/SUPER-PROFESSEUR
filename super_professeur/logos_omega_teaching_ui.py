@@ -99,6 +99,10 @@ function card(lesson,index,rev){
    const r=await post('/review',{lesson_id:lesson.id,answer:input.value.trim(),reveal_solution:show});
    if(rev!==revision||!a.isConnected)return;
    out.replaceChildren(node('strong',word(r.correct?'correct':'wrong')));
+   const adaptive=r.adaptive_feedback;
+   if(!r.correct&&adaptive&&adaptive.reasoning_inferred===false&&typeof adaptive.hint==='string'){
+    const hint=node('p',adaptive.hint);hint.className='adaptive-feedback';out.append(hint);
+   }
    if(show&&r.solution_revealed===true&&typeof r.worked_solution==='string'){
     out.append(node('p',word('solution')),node('pre',r.worked_solution));
    }
