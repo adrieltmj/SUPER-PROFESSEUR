@@ -61,6 +61,35 @@ def prepare(directory):
     return final, part, offset
 
 
+def finalize_local(final, part):
+    """Verify before publishing; Android may not expose os.link."""
+    if verify_file(final):
+        return final
+    if not verify_file(part):
+        raise ValueError("Full SHA-256 mismatch; partial file retained for inspection")
+    link = getattr(os, "link", None)
+    if link is not None:
+        link(part, final)
+    else:
+        # Exclusive creation prevents overwrite; keep original until verified.
+        if shutil.disk_usage(final.parent).free < SIZE + 10 * 1024 * 1024:
+            raise ValueError("Insufficient local space for verified Android copy")
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        fd = os.open(final, flags, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as dest, part.open("rb") as src:
+                shutil.copyfileobj(src, dest, 1024 * 1024)
+                dest.flush()
+                os.fsync(dest.fileno())
+            if not verify_file(final):
+                raise ValueError("Copied archive failed verification")
+        except BaseException:
+            final.unlink()
+            raise
+    part.unlink()
+    return final
+
+
 def transfer(read, final, part, offset, until):
     """Read fixed offsets; persist partial progress; never overwrite final file."""
     check = "import hashlib,os,sys; p=sys.argv[1]; f=open(p,'rb'); h=hashlib.sha256(); [h.update(b) for b in iter(lambda:f.read(1048576),b'')]; print(os.path.getsize(p),h.hexdigest())"
@@ -84,12 +113,7 @@ def transfer(read, final, part, offset, until):
             offset += n
             if offset % (10 * CHUNK) == 0 or offset == SIZE:
                 print(f"Private transfer: {offset}/{SIZE} bytes", flush=True)
-    if not verify_file(part):
-        raise ValueError("Full SHA-256 mismatch; partial file retained for inspection")
-    # Same filesystem, atomic non-overwriting publication of verified local copy.
-    os.link(part, final)
-    part.unlink()
-    return final
+    return finalize_local(final, part)
 
 
 
@@ -136,6 +160,8 @@ def execute(directory, *, cpu_only=False):
     if verify_file(final):
         print("Local archive already verified:", final)
         return final
+    if offset == SIZE:
+        return finalize_local(final, part)
     selected_policy = cpu_policy if cpu_only else policy
     selected_policy(api(POD), MINUTES)
     call = partial(remote, pod_id=POD)
@@ -161,12 +187,19 @@ def execute(directory, *, cpu_only=False):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--confirm-paid-start", action="store_true")
+    p.add_argument("--finalize-only", action="store_true", help="Verify and finish existing local archive without API or paid start")
     p.add_argument("--cpu-only", action="store_true", help="Require retained zero-GPU allocation and CPU price")
     args = p.parse_args()
     directory = Path.home() / "logos-private-backup"
     final, part, offset = prepare(directory)
     if verify_file(final):
         print("Local archive already verified:", final, SHA)
+        return
+    if args.finalize_only and args.confirm_paid_start:
+        p.error("Local finalization cannot authorize paid start")
+    if args.finalize_only or offset == SIZE:
+        result = finalize_local(final, part)
+        print("Verified private archive:", result, "SHA-256:", SHA, flush=True)
         return
     (cpu_policy if args.cpu_only else policy)(api(POD), MINUTES)
     print(f"Preflight passed; {offset}/{SIZE} bytes locally; private destination {final}")

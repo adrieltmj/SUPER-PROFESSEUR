@@ -142,3 +142,32 @@ def test_cpu_policy_checks_running_mode():
     p["gpu"]["count"]=1
     with pytest.raises(ValueError):
         t.cpu_policy(p,30,running=True)
+
+
+
+def test_android_local_finalization_without_hardlink(archive,monkeypatch):
+    data,folder=archive
+    final,part,_=t.prepare(folder)
+    part.write_bytes(data)
+    monkeypatch.delattr(t.os,"link",raising=False)
+    assert t.finalize_local(final,part)==final
+    assert t.verify_file(final) and not part.exists()
+
+
+def test_complete_partial_execute_never_calls_api(archive,monkeypatch):
+    data,folder=archive
+    final,part,_=t.prepare(folder)
+    part.write_bytes(data)
+    monkeypatch.setattr(t,"api",lambda *a: pytest.fail("Unexpected API call"))
+    assert t.execute(folder,cpu_only=True)==final
+
+
+def test_android_existing_invalid_final_not_overwritten(archive,monkeypatch):
+    data,folder=archive
+    final,part,_=t.prepare(folder)
+    part.write_bytes(data)
+    final.write_bytes(b"existing")
+    monkeypatch.delattr(t.os,"link",raising=False)
+    with pytest.raises(FileExistsError):
+        t.finalize_local(final,part)
+    assert final.read_bytes()==b"existing" and part.read_bytes()==data
