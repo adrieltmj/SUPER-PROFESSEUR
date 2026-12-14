@@ -9,7 +9,6 @@ from hashlib import sha256
 import json
 from threading import Lock
 from time import monotonic
-from typing import Callable
 from uuid import uuid4
 
 MAX_VALUES = 4096
@@ -100,9 +99,13 @@ def _validated(job):
 
 class Controller:
     """One controller per trusted operator/session. No persistence or network by default."""
-    def __init__(self, *, remote_allowed=False, budget_microusd=0):
+    def __init__(self, *, remote_allowed=False, budget_microusd=0, transport=None, destination=None):
         if type(remote_allowed) is not bool:
             raise ValueError("remote_allowed must be bool")
+        if remote_allowed and (not callable(transport) or not isinstance(destination, str) or not 1 <= len(destination) <= 200):
+            raise ValueError("operator transport and destination required")
+        self._transport = transport
+        self._destination = destination
         self._allowed = remote_allowed
         self._remaining = _int(budget_microusd, 0, MAX_ESTIMATE)
         self._approvals = {}
@@ -114,10 +117,10 @@ class Controller:
         with self._lock:
             return self._remaining
 
-    def approve(self, job, *, confirmed_fingerprint, consent=False):
+    def approve(self, job, *, confirmed_fingerprint, confirmed_destination, consent=False):
         """Call only after trusted UI displays data, destination and estimated cost."""
         _validated(job)
-        if not self._allowed or consent is not True or confirmed_fingerprint != job.fingerprint:
+        if not self._allowed or consent is not True or confirmed_fingerprint != job.fingerprint or confirmed_destination != self._destination:
             raise PermissionError("explicit remote approval required")
         with self._lock:
             if job.job_id in self._used or job.job_id in self._approvals:
@@ -128,13 +131,13 @@ class Controller:
                 raise PermissionError("estimated budget exceeded")
             self._approvals[job.job_id] = job.fingerprint
 
-    def execute(self, job, *, transport: Callable | None = None):
+    def execute(self, job, *, remote=False):
         _validated(job)
-        if transport is None:
+        if type(remote) is not bool:
+            raise ValueError("remote must be bool")
+        if not remote:
             return {"result": sum(compute_shard(s)["result"] for s in split(job)),
                     "mode": "local", "shards": job.shards}
-        if not callable(transport):
-            raise ValueError("invalid transport")
         with self._lock:
             if not self._allowed or self._approvals.get(job.job_id) != job.fingerprint:
                 raise PermissionError("remote job not approved")
@@ -151,7 +154,7 @@ class Controller:
             if remaining <= 0:
                 raise TimeoutError("job deadline exceeded")
             expected = compute_shard(request)
-            response = transport(request, remaining)
+            response = self._transport(request, remaining)
             if monotonic() >= deadline:
                 raise TimeoutError("job deadline exceeded")
             if (type(response) is not dict or set(response) != set(expected)
