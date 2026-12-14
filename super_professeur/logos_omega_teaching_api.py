@@ -15,6 +15,7 @@ from . import professor_scientific_lab as scientific_lab
 from . import professor_workspace_3d as workspace_3d
 from . import professor_workspace_assembly as workspace_assembly
 from . import professor_workspace_precision as workspace_precision
+from . import professor_workspace_chemistry as chemistry
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -110,6 +111,20 @@ class LabProjectile(Request):
     speed:Coordinate
     angle:Coordinate
     gravity:Coordinate
+
+class ChemicalFormula(Request):
+    formula:Coordinate
+
+class ChemicalSolution(ChemicalFormula):
+    mass:Coordinate
+    volume:Coordinate
+
+class ChemicalBalance(Request):
+    reactants:list[Coordinate]=Field(min_length=1,max_length=7)
+    products:list[Coordinate]=Field(min_length=1,max_length=7)
+
+class ChemicalMolecule(Request):
+    name:Literal["H2O","CO2","CH4","NH3","O2"]
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -286,6 +301,35 @@ def create_app(*,experimental_provider=None):
             return workspace_precision.optics(**req.model_dump())
         except (ValueError,ZeroDivisionError,OverflowError):
             raise HTTPException(status_code=422,detail="Invalid optics parameters")
+
+    @app.get("/workspace/chemistry/elements")
+    def chemistry_elements():
+        return chemistry.reference()
+
+    @app.post("/workspace/chemistry/molar")
+    def chemistry_molar(req:ChemicalFormula):
+        try:
+            return chemistry.molar(req.formula)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Unsupported chemical formula or reference mass")
+
+    @app.post("/workspace/chemistry/solution")
+    def chemistry_solution(req:ChemicalSolution):
+        try:
+            return chemistry.solution(req.formula,req.mass,req.volume)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid solution quantities")
+
+    @app.post("/workspace/chemistry/balance")
+    def chemistry_balance(req:ChemicalBalance):
+        try:
+            return chemistry.balance(req.reactants,req.products)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="No supported unique positive balance")
+
+    @app.post("/workspace/chemistry/molecule")
+    def chemistry_molecule(req:ChemicalMolecule):
+        return chemistry.molecule(req.name)
 
     @app.get("/health")
     def health():

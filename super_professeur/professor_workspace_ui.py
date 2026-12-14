@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -75,7 +75,10 @@ print(energie(5, 4))
 <small>Les dimensions numériques sont exactes. Les traits, hachures et cotes constituent une représentation pédagogique, sans conformité ISO ni échelle d’impression certifiée.</small></section>
 <section id="optics"><h2>Laboratoire d’optique · interface plane</h2><p>Lois de la réflexion et de Snell-Descartes. Angles mesurés par rapport à la normale.</p>
 <form id="optics-form"><div class="triple"><div><label for="optics-n1">Indice du milieu 1</label><input id="optics-n1" value="1" maxlength="80" required></div><div><label for="optics-n2">Indice du milieu 2</label><input id="optics-n2" value="1.5" maxlength="80" required></div><div><label for="optics-incidence">Incidence (°)</label><input id="optics-incidence" value="30" maxlength="80" required></div></div><button>Tracer les rayons</button></form>
-<canvas class="math-canvas" id="optics-canvas" width="800" height="500" aria-label="Rayons incident, réfléchi et réfracté"></canvas><output id="optics-status" aria-live="polite"></output><button id="optics-export" disabled>Exporter PNG</button><small>Rayons idéalisés ; pas de calcul d’intensité, polarisation ou dispersion.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<canvas class="math-canvas" id="optics-canvas" width="800" height="500" aria-label="Rayons incident, réfléchi et réfracté"></canvas><output id="optics-status" aria-live="polite"></output><button id="optics-export" disabled>Exporter PNG</button><small>Rayons idéalisés ; pas de calcul d’intensité, polarisation ou dispersion.</small></section><section id="chemistry"><h2>CHEMISTRY LAB · Tableau périodique</h2><p>118 symboles et numéros atomiques. Les masses molaires de référence sont arrondies et disponibles pour une sélection d’éléments ; aucune masse inventée pour les autres.</p><div id="periodic-grid" aria-label="Tableau périodique"></div><output id="element-status" aria-live="polite"></output>
+<h3>Calculs molaires et concentration</h3><form id="molar-form"><label for="molar-formula">Formule neutre (ex. Ca(OH)2)</label><input id="molar-formula" value="H2O" maxlength="80" required><div class="pair"><div><label for="molar-mass">Masse (g)</label><input id="molar-mass" value="18.015" maxlength="80" required></div><div><label for="molar-volume">Volume de solution (L)</label><input id="molar-volume" value="1" maxlength="80" required></div></div><button>Calculer</button></form><output id="molar-status" aria-live="polite"></output>
+<h3>Équilibrage par conservation des atomes</h3><form id="balance-form"><label for="balance-left">Réactifs séparés par +</label><input id="balance-left" value="H2 + O2" maxlength="640" required><label for="balance-right">Produits séparés par +</label><input id="balance-right" value="H2O" maxlength="640" required><button>Équilibrer</button></form><output id="balance-status" aria-live="polite"></output><small>Équilibrage formel des espèces neutres fournies ; ne prédit ni la faisabilité ni les conditions d’une réaction. Aucun protocole expérimental.</small>
+<h3>Molécules en 3D</h3><form id="molecule-form"><label for="molecule-name">Modèle</label><select id="molecule-name"><option>H2O</option><option>CO2</option><option>CH4</option><option>NH3</option><option>O2</option></select><button>Afficher</button></form><canvas class="math-canvas" id="molecule-canvas" width="800" height="440" aria-label="Modèle moléculaire 3D"></canvas><output id="molecule-status" aria-live="polite"></output><label for="molecule-angle">Rotation</label><input type="range" id="molecule-angle" min="-180" max="180" step="1" value="25"><div class="board-actions"><button id="molecule-play" disabled type="button" aria-pressed="false">Animer</button><button id="molecule-png" disabled type="button">Exporter PNG</button></div><small>Géométries schématiques, pas de distances mesurées, d’orbitales ni de dynamique moléculaire.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -85,6 +88,7 @@ CSS="""
 #studio3d{grid-column:1/-1}#scene-canvas{touch-action:none;cursor:grab}#scene-canvas:active{cursor:grabbing}#studio3d input[type=range]{padding:0}#scene-wire[aria-pressed=true],#scene-play[aria-pressed=true]{background:#1d4ed8}
 #assembly3d{grid-column:1/-1}#assembly3d input[type=range]{padding:0}#assembly-play[aria-pressed=true]{background:#1d4ed8}
 #precision{grid-column:1/-1}#tube-svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #94a3b8;border-radius:8px}
+#chemistry{grid-column:1/-1}#periodic-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;margin:12px 0}#periodic-grid button{font-size:clamp(8px,1.4vw,14px);min-width:0;padding:4px 0;line-height:1.2;white-space:nowrap}#periodic-grid button[aria-pressed=true]{outline:2px solid #38bdf8;outline-offset:-2px}#chemistry input[type=range]{padding:0}
 """
 JS="""
 'use strict';
@@ -620,4 +624,73 @@ $('optics-form').addEventListener('submit',async e=>{
  }catch{if(rev===opticsRev)out.textContent='Paramètres invalides : indices de 1 à 10, incidence de 0 à moins de 90°.';}
 });
 $('optics-export').addEventListener('click',()=>exportCanvas('optics-canvas','optique.png'));
+
+/* Chemistry reference is loaded from the same origin, no network dependency. */
+async function loadElements(){
+ const out=$('element-status');
+ try{
+  const response=await fetch('/workspace/chemistry/elements',{cache:'no-store'});if(!response.ok)throw Error('reference');
+  const r=await response.json(),lookup=new Map(r.elements.map(e=>[e.symbol,e])),grid=$('periodic-grid');
+  for(const row of r.rows)for(const symbol of row){
+   if(!symbol){grid.append(document.createElement('span'));continue;}
+   const e=lookup.get(symbol),b=document.createElement('button');b.type='button';b.textContent=e.symbol;b.title=e.atomic_number+' · '+e.symbol;b.setAttribute('aria-label',e.symbol+' · numéro '+e.atomic_number);b.setAttribute('aria-pressed','false');
+   b.addEventListener('click',()=>{grid.querySelectorAll('[aria-pressed=true]').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');out.textContent=e.symbol+' · Z = '+e.atomic_number+' · '+(e.mass_g_mol===null?'Masse non renseignée':'Masse molaire ≈ '+e.mass_g_mol+' g/mol');});
+   grid.append(b);
+  }
+  out.textContent=r.elements.length+' éléments · '+r.mass_coverage+' masses de référence.';
+ }catch{out.textContent='Référence indisponible.';}
+}
+void loadElements();
+let molarRev=0,balanceRev=0;
+$('molar-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++molarRev,out=$('molar-status');
+ try{const r=await request('/workspace/chemistry/solution',fields('molar-',['formula','mass','volume']));
+  if(rev!==molarRev)return;out.textContent='Masse molaire ≈ '+fmtGeo(r.mass_g_mol)+' g/mol\\nQuantité ≈ '+fmtGeo(r.amount_mol)+' mol\\nConcentration ≈ '+fmtGeo(r.concentration_mol_L)+' mol/L';
+ }catch{if(rev===molarRev)out.textContent='Formule, masse de référence ou quantités non prises en charge.';}
+});
+$('balance-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++balanceRev,out=$('balance-status');
+ const split=id=>$(id).value.split('+').map(s=>s.trim());
+ try{const r=await request('/workspace/chemistry/balance',{reactants:split('balance-left'),products:split('balance-right')});
+  if(rev!==balanceRev)return;
+  const format=(list,offset)=>list.map((s,i)=>(r.coefficients[offset+i]===1?'':r.coefficients[offset+i]+' ')+s).join(' + ');
+  out.textContent=format(r.reactants,0)+' → '+format(r.products,r.reactants.length)+'\\nAtomes conservés : '+Object.entries(r.atoms_each_side).map(([k,v])=>k+' = '+v).join(' · ');
+ }catch{if(rev===balanceRev)out.textContent='Pas d’équilibrage positif unique pris en charge. Vérifie les espèces et la formule.';}
+});
+let moleculeModel=null,moleculeRev=0,moleculeFrame=null,moleculeLast=null,moleculeYaw=25;
+function stopMolecule(){
+ if(moleculeFrame!==null)cancelAnimationFrame(moleculeFrame);
+ moleculeFrame=null;moleculeLast=null;$('molecule-play').textContent='Animer';$('molecule-play').setAttribute('aria-pressed','false');
+}
+function drawMolecule(){
+ const c=$('molecule-canvas'),g=c.getContext('2d'),w=c.width,h=c.height;
+ g.fillStyle='#ffffff';g.fillRect(0,0,w,h);if(!moleculeModel)return;
+ const a=radians(Number($('molecule-angle').value)),b=.30,scale=105,colors={H:'#e2e8f0',O:'#ef4444',C:'#334155',N:'#2563eb'};
+ const p=moleculeModel.atoms.map(([s,x,y,z])=>{const u=Math.cos(a)*x+Math.sin(a)*z,v=-Math.sin(a)*x+Math.cos(a)*z;return {s,x:w/2+u*scale,y:h/2-(Math.cos(b)*y-Math.sin(b)*v)*scale,z:Math.sin(b)*y+Math.cos(b)*v};});
+ for(const [i,j,order] of moleculeModel.bonds){
+  const A=p[i],B=p[j],dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy)||1;
+  g.strokeStyle='#64748b';g.lineWidth=7;g.lineCap='round';
+  for(const k of order===2?[-5,5]:[0]){g.beginPath();g.moveTo(A.x-k*dy/l,A.y+k*dx/l);g.lineTo(B.x-k*dy/l,B.y+k*dx/l);g.stroke();}
+ }
+ for(const q of p.slice().sort((a,b)=>a.z-b.z)){
+  const r=q.s==='H'?19:31;g.beginPath();g.arc(q.x,q.y,r,0,2*Math.PI);g.fillStyle=colors[q.s];g.fill();g.strokeStyle='#475569';g.lineWidth=1.5;g.stroke();g.font='bold 19px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle=q.s==='H'?'#0f172a':'#fff';g.fillText(q.s,q.x,q.y);
+ }
+}
+$('molecule-form').addEventListener('submit',async e=>{
+ e.preventDefault();stopMolecule();const rev=++moleculeRev,out=$('molecule-status');moleculeModel=null;drawMolecule();$('molecule-play').disabled=true;$('molecule-png').disabled=true;
+ try{const r=await request('/workspace/chemistry/molecule',{name:$('molecule-name').value});
+  if(rev!==moleculeRev)return;moleculeModel=r;drawMolecule();out.textContent=r.formula+' · '+r.atoms.length+' atomes · '+r.bonds.length+' connexions · modèle schématique';$('molecule-play').disabled=false;$('molecule-png').disabled=false;
+ }catch{if(rev===moleculeRev)out.textContent='Modèle indisponible.';}
+});
+$('molecule-angle').addEventListener('input',()=>{stopMolecule();drawMolecule();});
+function animateMolecule(t){
+ if(moleculeFrame===null)return;
+ const dt=moleculeLast===null?0:Math.min(.1,(t-moleculeLast)/1000);moleculeLast=t;moleculeYaw=normalizedYaw(moleculeYaw+dt*45);$('molecule-angle').value=String(moleculeYaw);drawMolecule();moleculeFrame=requestAnimationFrame(animateMolecule);
+}
+$('molecule-play').addEventListener('click',()=>{
+ if(!moleculeModel)return;if(moleculeFrame!==null){stopMolecule();return;}
+ moleculeYaw=Number($('molecule-angle').value);moleculeLast=null;$('molecule-play').textContent='Pause';$('molecule-play').setAttribute('aria-pressed','true');moleculeFrame=requestAnimationFrame(animateMolecule);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMolecule();});
+$('molecule-png').addEventListener('click',()=>{if(moleculeModel)exportCanvas('molecule-canvas','molecule.png');});
 """

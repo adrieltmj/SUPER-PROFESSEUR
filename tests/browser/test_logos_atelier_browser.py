@@ -524,3 +524,30 @@ def test_workspace_tube_svg_and_optics(page,serve):
     pw.expect(page.locator("#optics-status")).to_contain_text("Réflexion totale interne")
     assert page.locator("#optics-canvas").evaluate("(c)=>c.toDataURL()")!=before
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_chemistry_reference_balance_and_molecules(page,serve):
+    page.goto(serve()+"workspace")
+    pw.expect(page.locator("#periodic-grid button")).to_have_count(118)
+    page.get_by_role("button",name="Og · numéro 118",exact=True).click()
+    pw.expect(page.locator("#element-status")).to_contain_text("Z = 118")
+    pw.expect(page.locator("#element-status")).to_contain_text("Masse non renseignée")
+    page.locator("#molar-form button").click()
+    pw.expect(page.locator("#molar-status")).to_contain_text("18.015 g/mol")
+    page.locator("#balance-form button").click()
+    pw.expect(page.locator("#balance-status")).to_contain_text("2 H2 + O2 → 2 H2O")
+    page.locator("#molecule-name").select_option("CH4")
+    page.locator("#molecule-form button").click()
+    pw.expect(page.locator("#molecule-status")).to_contain_text("5 atomes")
+    canvas=page.locator("#molecule-canvas")
+    initial=canvas.evaluate("(c)=>c.toDataURL()")
+    page.locator("#molecule-angle").fill("85")
+    assert canvas.evaluate("(c)=>c.toDataURL()")!=initial
+    page.locator("#molecule-play").click()
+    deadline=time.monotonic()+5
+    while float(page.locator("#molecule-angle").input_value())<=86 and time.monotonic()<deadline:
+        time.sleep(.05)
+    assert float(page.locator("#molecule-angle").input_value())>86
+    page.locator("#molecule-play").click()
+    pw.expect(page.locator("#molecule-play")).to_have_attribute("aria-pressed","false")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
