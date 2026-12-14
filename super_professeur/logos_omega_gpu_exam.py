@@ -110,15 +110,21 @@ def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,conf
     write_json(root/"report.json",summary)
     return summary
 
-def merge_shards(questions,question_sha,reports,root):
+def merge_shards(questions,question_sha,reports,root,*,internal_diagnostic=False):
     """CPU-only assembly of completed contiguous shards, never infer or grade."""
     from .logos_v3_provider import MANIFEST_SHA,ADAPTER_SHA
     rows=read_committed(questions,question_sha)
-    manifest=validate_inference_questions(rows)
+    if internal_diagnostic is True:
+        from .logos_omega_internal_diagnostic import validate_transport,MODE
+        manifest=validate_transport(rows)
+        mode=MODE
+    else:
+        manifest=validate_inference_questions(rows)
+        mode="neural_only"
     expected={"question_file_sha256":question_sha,
               "inference_questions_digest":manifest["question_sha256"],
               "base_parameter_sha256":BASE_SHA,"adapter_manifest_sha256":MANIFEST_SHA,
-              "adapter_parameter_sha256":ADAPTER_SHA,"mode":"neural_only","total_cases":len(rows)}
+              "adapter_parameter_sha256":ADAPTER_SHA,"mode":mode,"total_cases":len(rows)}
     if not 1<=len(reports)<=len(rows):raise ValueError("Invalid shard count")
     shards=[]
     for report_path,report_sha in reports:
@@ -164,8 +170,9 @@ def main():
         m.add_argument("--questions-sha256",required=True)
         m.add_argument("--shard-report",action="append",nargs=2,required=True,metavar=("PATH","SHA256"))
         m.add_argument("--output",required=True,type=Path)
+        m.add_argument("--internal-diagnostic",action="store_true")
         a=m.parse_args(sys.argv[2:])
-        print(json.dumps(merge_shards(a.questions,a.questions_sha256,a.shard_report,a.output),indent=2))
+        print(json.dumps(merge_shards(a.questions,a.questions_sha256,a.shard_report,a.output,internal_diagnostic=a.internal_diagnostic),indent=2))
         return
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--questions",required=True,type=Path)

@@ -80,6 +80,24 @@ def score(before,after):
             "external_gate_passed":False,"automatic_promotion":False}
 
 def main():
+    import sys
+    if len(sys.argv)>1 and sys.argv[1]=="score":
+        from .logos_omega_examiner import read_committed
+        from .logos_omega_gpu_exam import BASE_SHA
+        from .logos_v3_provider import MANIFEST_SHA,ADAPTER_SHA
+        p=argparse.ArgumentParser(description="Score complete internal diagnostic; never certify G7")
+        p.add_argument("--result",required=True,type=Path)
+        p.add_argument("--report-sha256",required=True)
+        a=p.parse_args(sys.argv[2:])
+        report=read_committed(a.result/"report.json",a.report_sha256)
+        rows=transport(diagnostic_rows())
+        sha=hashlib.sha256(json.dumps(rows,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf-8")).hexdigest()
+        expected={"mode":MODE,"cases":CASES,"total_cases":CASES,"offset":0,"end":CASES,"question_file_sha256":sha,"inference_questions_digest":digest(rows),"base_parameter_sha256":BASE_SHA,"adapter_manifest_sha256":MANIFEST_SHA,"adapter_parameter_sha256":ADAPTER_SHA}
+        if type(report) is not dict or any(report.get(k)!=v for k,v in expected.items()) or any(report.get(k) is not False for k in ("training_performed","answer_key_loaded","external_validation","automatic_promotion")):
+            raise ValueError("Invalid full diagnostic report")
+        before=read_committed(a.result/"base.json",report.get("base_predictions_sha256"))
+        after=read_committed(a.result/"candidate.json",report.get("candidate_predictions_sha256"))
+        print(json.dumps(score(before,after),indent=2));return
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",required=True,type=Path)
     a=p.parse_args()
