@@ -762,3 +762,24 @@ def test_infinity_dashboard_and_backup_roundtrip(page,serve):
     page.locator("#backup-import").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"bad":true}'})
     pw.expect(page.locator("#backup-status")).to_contain_text("Sauvegarde refusée")
     pw.expect(page.locator("#report-title")).to_have_value("À conserver")
+
+
+def test_infinity_local_compute_panel(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#compute-kind").select_option("sum_squares")
+    page.locator("#compute-values").fill("1,2,3")
+    page.locator("#compute-submit").click()
+    pw.expect(page.locator("#compute-task option")).to_have_count(2)
+    deadline=time.monotonic()+5
+    while time.monotonic()<deadline:
+        page.locator("#compute-refresh").click()
+        pw.expect(page.locator("#compute-refresh")).to_be_enabled()
+        if "Terminé" in page.locator("#compute-status").inner_text():
+            break
+        time.sleep(.05)
+    pw.expect(page.locator("#compute-status")).to_contain_text("Terminé")
+    pw.expect(page.locator("#compute-status")).to_contain_text('"result": 14')
+    page.locator("#compute-values").fill("not an integer")
+    page.locator("#compute-submit").click()
+    pw.expect(page.locator("#compute-status")).to_contain_text("Entiers invalides")
+    pw.expect(page.locator("#compute-task option")).to_have_count(2)
