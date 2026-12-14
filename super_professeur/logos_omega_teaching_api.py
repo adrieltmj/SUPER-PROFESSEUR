@@ -18,6 +18,7 @@ from . import professor_workspace_precision as workspace_precision
 from . import professor_workspace_chemistry as chemistry
 from . import professor_workspace_biology as biology
 from . import professor_workspace_data as workspace_data
+from . import professor_workspace_documents as workspace_documents
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -144,6 +145,26 @@ class ScientificCSV(Request):
 class ScientificBinomial(Request):
     trials:int=Field(ge=1,le=100)
     probability:Coordinate
+
+class ReportSections(Request):
+    abstract:str=Field(max_length=8000)
+    method:str=Field(max_length=8000)
+    results:str=Field(max_length=8000)
+    discussion:str=Field(max_length=8000)
+    conclusion:str=Field(max_length=8000)
+
+class ReportReference(Request):
+    authors:str=Field(max_length=400)
+    title:str=Field(max_length=400)
+    year:str=Field(max_length=200)
+    doi:str=Field(max_length=200)
+
+class ScientificReport(Request):
+    title:str=Field(min_length=1,max_length=200)
+    author:str=Field(max_length=200)
+    sections:ReportSections
+    equations:list[Annotated[str,Field(min_length=1,max_length=1000)]]=Field(max_length=12)
+    references:list[ReportReference]=Field(max_length=30)
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -382,6 +403,13 @@ def create_app(*,experimental_provider=None):
             return workspace_data.binomial(req.trials,req.probability)
         except (ValueError,ZeroDivisionError,OverflowError):
             raise HTTPException(status_code=422,detail="Invalid binomial parameters")
+
+    @app.post("/workspace/documents/report")
+    def workspace_document_report(req:ScientificReport):
+        try:
+            return workspace_documents.compile_report(req.model_dump())
+        except (ValueError,UnicodeError):
+            raise HTTPException(status_code=422,detail="Invalid scientific report")
 
     @app.get("/health")
     def health():
