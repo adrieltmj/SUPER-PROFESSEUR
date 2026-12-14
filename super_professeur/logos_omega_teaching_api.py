@@ -8,6 +8,8 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
+from . import professor_workspace_ui as workspace_ui
+from . import professor_workspace_math as workspace_math
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -25,6 +27,16 @@ from .logos_omega_foundation import parse
 
 class Request(BaseModel):
     model_config=ConfigDict(extra="forbid",strict=True)
+
+class WorkspaceCalculation(Request):
+    left:str=Field(min_length=1,max_length=80)
+    operation:Literal["add","sub","mul","div","pow"]
+    right:str=Field(min_length=1,max_length=80)
+
+class WorkspaceConversion(Request):
+    value:str=Field(min_length=1,max_length=80)
+    source:str=Field(min_length=1,max_length=12)
+    target:str=Field(min_length=1,max_length=12)
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -94,6 +106,36 @@ def create_app(*,experimental_provider=None):
     @app.get("/atelier.js")
     def atelier_js():
         return Response(JS,media_type="application/javascript",headers=HEADERS)
+
+    @app.get("/workspace",response_class=HTMLResponse)
+    def workspace():
+        return HTMLResponse(workspace_ui.HTML,headers=HEADERS)
+
+    @app.get("/workspace.css")
+    def workspace_css():
+        return Response(workspace_ui.CSS,media_type="text/css",headers=HEADERS)
+
+    @app.get("/workspace.js")
+    def workspace_js():
+        return Response(workspace_ui.JS,media_type="application/javascript",headers=HEADERS)
+
+    @app.get("/workspace/units")
+    def workspace_units():
+        return workspace_math.reference()
+
+    @app.post("/workspace/calculate")
+    def workspace_calculate(req:WorkspaceCalculation):
+        try:
+            return workspace_math.calculate(req.left,req.operation,req.right)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid calculation")
+
+    @app.post("/workspace/convert")
+    def workspace_convert(req:WorkspaceConversion):
+        try:
+            return workspace_math.convert(req.value,req.source,req.target)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid conversion")
 
     @app.get("/health")
     def health():
