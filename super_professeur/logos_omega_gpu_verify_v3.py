@@ -13,6 +13,7 @@ from .logos_omega_gpu_diagnostic import MODEL,REVISION,MAX_OUTPUT
 from .logos_omega_pretrained_pilot import partitions,prompt,append_record
 from .logos_omega_gpu_train import write_json
 from .logos_omega_neural import parameter_digest
+from .logos_omega_gpu_exam import adapter_manifest
 
 BASE_SHA="5198a3cba1a6b77f4bc25c1a8eb155ce20cf9c73323bfce5870ac4dce39ac06e"
 DIAGNOSTIC_SHA="da1f4166cef13e5d3e8e73595846d931dfd1ebf8ef2bfc62113e7e8c6b6f4aea"
@@ -21,18 +22,54 @@ RAW_SHA="b7b877ef3c5b7d4daccb36c107b3f8fa6a12dc8bed2e9b2f467fc0052601c500"
 def sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def records(p):return [json.loads(x) for x in Path(p).read_text().splitlines() if x.strip()]
 
+
+# Commitments from the independently preserved recovery evidence in Git.
+ARCHIVE_SHA256={
+    "output/report.json": "3757cc29689e93b8886e746a3fbae5c5e1245928ec1f92d46a65353535e9c906",
+    "output/training.json": "1c4c00c9fbc1890d0a8d9d4319d278f4c25acbc83e5aee3775e9d5e446886c44",
+    "output/predictions.jsonl": "7c49e04e903e8115a8f4f2c642b0f1cb4e1b0d4da158ab0e53a787f125dd5c87",
+    "anchored-preflight.json": "1753239b1b929622c7b8e5759d622a043741cac5cc18a6366556a931f9efe0f5"
+}
+CHECKPOINT_SHA256={
+    "adapter-step-001": "d462a3a62b0b0ce16c0b2b87f60fae5acf4f06cdfbc70d06e276eff920b39a27",
+    "adapter-step-012": "fb276a2be9090872b8196a0c7b304c6e8d6b8b8badce16d7460afd3684a23fbc",
+    "adapter-step-024": "c0addeafda9bcffcec91b8f89d5ba6209e30e0395191b15a3de5844cd1669e3a",
+    "adapter-step-036": "ef541c759171ab67ccaaf7acec0ef5fbfca57a626fd8d61d029359aacf0adfcf",
+    "adapter-step-048": "d715c364018e17a2ebddd21a18c77dfa0a78739cb678399bc8e8eca05710b813",
+    "adapter-step-060": "70823acff06f31e98fa7e96e0120370cb1483f897966ac8b2be83e165fefa756",
+    "adapter-step-072": "bfb25b32e9b6e39608028ff99002ff1d677eaf146fa8606166f2a540bfb4995e",
+    "adapter-step-084": "a1c64ddf9d1c7dcf11a3e6e21d6533c8ee2a0164cda122d5d576190a256924a7",
+    "adapter-step-096": "63f4cb1095553d0d92aca14b155478de62f59c638e111d2e1d908d124f6dc016",
+    "adapter-step-108": "4bf24bb3a8453dd3a019ef23baf2f4ff96adfbb4043d0d0d043d3e31749b2f75",
+    "adapter-step-120": "6ef748a93a8ff3a6a8ea1069b60b7c7436d2d9f9758f0330651e5cee6f704616",
+    "adapter-step-132": "70484b3dee1ee526ab2028d8c0f2d10c0d8e78c0d6a2e522411f2be45d09d496",
+    "adapter-step-144": "81b1b1bc3cedf9b34f20429a2b2b76e24132a963586d41786b1a8193780f97c5"
+}
+ADAPTER_SHA="55244418a8a5141679151d0c6785d7dae38ab476b769157976a7a5e6cfe6b7e8"
+
+def verify_archive_identity(root):
+    root=Path(root)
+    for name,expected in ARCHIVE_SHA256.items():
+        p=root/name
+        if p.is_symlink() or not p.is_file() or sha(p)!=expected:
+            raise ValueError("Pinned V3 archive mismatch: "+name)
+    for name,expected in CHECKPOINT_SHA256.items():
+        adapter_manifest(root/"output"/name,expected)
+    return True
+
 def verify_files(root,first):
     root=Path(root);first=Path(first);o=root/"output"
     if (root/"exit_code").read_text().strip()!="0":raise ValueError("V3 did not finish")
     source=first/"recovery"
     if sha(source/"diagnostic-report.json")!=DIAGNOSTIC_SHA or sha(source/"predictions.jsonl")!=RAW_SHA:
         raise ValueError("Original diagnostic evidence mismatch")
+    verify_archive_identity(root)
     pre=json.loads((root/"anchored-preflight.json").read_text())
     t=json.loads((o/"training.json").read_text())
     r=json.loads((o/"report.json").read_text())
     if pre["recipe"]!="anchored-v3" or pre["examples"]!=144 or pre["reference_completion_tolerant_correct"]!=144:
         raise ValueError("V3 curriculum mismatch")
-    if t["steps"]!=144 or t["base_before"]!=BASE_SHA or t["base_after"]!=BASE_SHA or t["adapter_before"]==t["adapter_after"]:
+    if t["steps"]!=144 or t["base_before"]!=BASE_SHA or t["base_after"]!=BASE_SHA or t["adapter_before"]==t["adapter_after"] or t["adapter_after"]!=ADAPTER_SHA:
         raise ValueError("V3 training integrity mismatch")
     if r["recipe"]!="anchored-v3" or r["curriculum_sha256"]!=pre["curriculum_sha256"] or not r["adapter_identity_verified"] or not r["training_performed"] or r["adapter_sha256"]!=t["adapter_after"] or t["checkpoint"]!=r["checkpoint"] or r["checkpoint"]!="adapter-step-144":
         raise ValueError("V3 report identity mismatch")
