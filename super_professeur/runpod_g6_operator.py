@@ -1,6 +1,6 @@
 """One-shot G6 inference integration on the retained migration-4 pod.
 Requires an operator-side RUNPOD_API_KEY. Never starts without a native lease.
-No provisioning, training, dependency downloads or external service exposure.
+No provisioning, training, model downloads or external service exposure.
 """
 import argparse
 from functools import partial
@@ -37,7 +37,7 @@ def bundle(commit):
     if subprocess.check_output(["git","status","--porcelain","--untracked-files=no"],text=True).strip():
         raise ValueError("Clean tracked checkout required")
     source=subprocess.check_output(["git","archive","--format=tar.gz",commit,
-                                    "super_professeur","tests/test_logos_v3_provider.py","pyproject.toml"])
+                                    "super_professeur","tests/test_logos_v3_provider.py","pyproject.toml","scripts/runpod_g6_worker.sh"])
     b=io.BytesIO()
     with tarfile.open(fileobj=b,mode="w:gz") as z:
         m=tarfile.TarInfo("source.tar.gz");m.size=len(source);m.mode=0o600
@@ -60,24 +60,19 @@ def execute(data, report, *, python="python"):
         duration=min(1200,int(until-time.monotonic())-45)
         if duration<120:
             raise RuntimeError("Insufficient lease remaining")
-        # No shell interpolation of arguments; no dependency installation.
-        call([python,"-c","import pytest,fastapi,httpx,torch,transformers,peft,accelerate; assert torch.cuda.is_available()"])
-        launcher="""import os,pathlib,subprocess,sys
-p=pathlib.Path(sys.argv[1])
-env=os.environ.copy()
-env.update(HF_HOME='/workspace/super-professeur-cache',HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_HUB_ENABLE_HF_TRANSFER='0',HF_HUB_DISABLE_IMPLICIT_TOKEN='1',HF_HUB_DISABLE_TELEMETRY='1',LOGOS_V3_G6_CONFIRM='1',LOGOS_V3_G6_ADAPTER=sys.argv[3],PYTHONUNBUFFERED='1')
-with (p/'worker.log').open('xb') as f:
-    code=subprocess.call(['timeout','--kill-after=10s',sys.argv[2],sys.executable,'-m','pytest','-q','tests/test_logos_v3_provider.py','-k','real_v3_teaching_service_opt_in','--junitxml',str(p/'result.xml')],cwd=p/'source',env=env,stdout=f,stderr=subprocess.STDOUT)
-(p/'exit_code.tmp').write_text(str(code))
-(p/'exit_code.tmp').replace(p/'exit_code')
-"""
-        launch="import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); subprocess.Popen([sys.executable,'-c',sys.argv[4],sys.argv[1],sys.argv[2],sys.argv[3]],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)"
-        call([python,"-c",launch,root,str(duration),ADAPTER,launcher])
+        # All imports and dependency preparation run inside the bounded worker.
+        launch="import pathlib,subprocess,sys; p=pathlib.Path(sys.argv[1]); f=(p/'worker.log').open('xb'); subprocess.Popen(['bash',str(p/'source/scripts/runpod_g6_worker.sh'),sys.argv[1],sys.argv[2],sys.argv[3],sys.argv[4]],stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT,start_new_session=True); f.close()"
+        call(["python","-c",launch,root,str(duration),ADAPTER,python])
         print("Persistent evidence:",root,flush=True)
         while time.monotonic()<until:
             status=call(["python","-c","import pathlib,sys; p=pathlib.Path(sys.argv[1]); print(p.read_text().strip() if p.exists() else 'pending')",root+"/exit_code"]).strip()
             if status!="pending":
                 if status!="0":
+                    # Report bounded diagnostics before the pod is stopped.
+                    try:
+                        print(call(["tail","-n","35",root+"/worker.log"]),flush=True)
+                    except Exception:
+                        print("Could not read worker log; retained on persistent storage",flush=True)
                     raise RuntimeError("G6 test failed: "+status+"; evidence retained at "+root)
                 raw=call(["cat",root+"/result.xml"])
                 import xml.etree.ElementTree as ET
@@ -96,7 +91,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--commit",required=True)
     p.add_argument("--report",required=True,type=Path)
-    p.add_argument("--python",default="python",help="Existing remote interpreter with required dependencies")
+    p.add_argument("--python",default="python",help="Existing remote Python interpreter with CUDA PyTorch")
     p.add_argument("--confirm-paid-start",action="store_true")
     a=p.parse_args()
     if a.report.exists() or not a.report.parent.is_dir():
