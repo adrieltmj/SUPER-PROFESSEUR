@@ -378,3 +378,25 @@ def test_workspace_plot_and_geometry(page,serve):
     page.locator("#circle-form button").click()
     pw.expect(page.locator("#geo-status")).to_contain_text("Cercle invalide")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_scientific_lab_and_technical_drawing(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#motion-form button").click()
+    pw.expect(page.locator("#motion-status")).to_contain_text("Déplacement : 24 m")
+    pw.expect(page.locator("#motion-status")).to_contain_text("Travail résultant : 144 J")
+    pw.expect(page.locator("#motion-export")).to_be_enabled()
+    page.locator("#resistor-form button").click()
+    pw.expect(page.locator("#resistor-status")).to_contain_text("2 A")
+    pw.expect(page.locator("#resistor-status")).to_contain_text("240 J")
+    page.locator("#block-form button").click()
+    pw.expect(page.locator("#block-status")).to_contain_text("3 vues cotées")
+    pw.expect(page.locator("#block-status")).to_contain_text("120000 mm³")
+    with page.expect_download() as download:
+        page.locator("#block-export").click()
+    assert download.value.suggested_filename=="plan-bloc.png"
+    page.locator("#block-height").fill("0")
+    page.locator("#block-form button").click()
+    pw.expect(page.locator("#block-status")).to_contain_text("Dimensions invalides")
+    pw.expect(page.locator("#block-export")).to_be_disabled()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

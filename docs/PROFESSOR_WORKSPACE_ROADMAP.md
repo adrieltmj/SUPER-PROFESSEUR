@@ -20,7 +20,7 @@ Owner requested 20 tool packs and authorized beginning development. Branch exten
 | 15 Languages | translation, dictionaries, pronunciation | planned |
 | 16 Multimedia | image/document interpretation, annotation | planned |
 | 17 Geography and astronomy | maps, globe, orbits | planned |
-| 18 Engineering | circuits, structures, CAD, logic | planned |
+| 18 Engineering | scientific/technical/industrial drawing, orthographic and sectional views, dimensions, circuits, structures, CAD, logic | initial block views implemented; CI pending |
 | 19 Memory and continual learning | provenance, versioning, regression | planned, G5 separately tracked |
 | 20 Control centre | resources, permissions, local backup | planned |
 
@@ -33,3 +33,7 @@ V1 validated in CI 49341262524: five jobs, Python 961 passed/12 skipped/1 warnin
 ## V3 — Fonctions et géométrie numérique
 
 V2 CI 49343007154 all five passed: 961 Python / 12 skipped / 1 warning, 11 Chromium. V3 adds seven fixed function families (linear, quadratic, cubic without x² term, sine, cosine, absolute value, reciprocal), 401 samples, discontinuity break at reciprocal pole, no eval; approximate plots, not symbolic analysis. Coordinate construction of triangle and circle, exact rational area of triangle and symbolic pi factors of circle, approximate lengths/angles/perimeters, equal-scale geometry canvas, user PNG exports. Strict bounded input, degenerate triangles and nonpositive radii rejected. Instruments are coordinate-based, not draggable physical rulers/protractors. 17 Python cases and one Chromium journey pending CI; no 3D, arbitrary expressions, neural tool invocation or GPU. No training branch/main changes.
+
+## SCIENTIFIC LAB V1 — Physics and technical drawing foundation
+
+V3 CI 49344754231 all five jobs passed, Chromium 12 passed. Owner explicitly requested scientific, technical and industrial drawing; extend pack 18 without counting a new pack. Initial exact idealized constant-acceleration motion and resistor models, work-energy identity, approximate sampled scientific graph and explicit PNG export; no hardware connection. Parametric rectangular block: three labelled orthographic views with shared visual scale, dimension labels, exact surface and volume, educational cartouche, PNG export. No standardized projection layout or certified print scale, no fabrication approval. Roadmap: scientific annotated diagrams, laboratory schematics, vectors and data figures; technical drawing primitives, snap/grid, scales, dimensioning and symbols, orthographic/isometric views, sections and hatching, editable layers; industrial assemblies, exploded views, tolerances and fit references, materials, BOM, revision cartouches, CAD import/export and validation against applicable standards before any manufacturing claim. Full CAD, physical simulation, and all other lab domains remain planned. Sixteen Python tests and one Chromium journey added; pending CI. No neural or GPU changes.

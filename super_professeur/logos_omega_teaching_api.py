@@ -11,6 +11,7 @@ from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
 from . import professor_workspace_ui as workspace_ui
 from . import professor_workspace_math as workspace_math
 from . import professor_workspace_geometry as workspace_geometry
+from . import professor_scientific_lab as scientific_lab
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -61,6 +62,22 @@ class WorkspaceCircle(Request):
     x:Coordinate
     y:Coordinate
     radius:Coordinate
+
+class LabMotion(Request):
+    mass:Coordinate
+    velocity:Coordinate
+    acceleration:Coordinate
+    duration:Coordinate
+
+class LabResistor(Request):
+    voltage:Coordinate
+    resistance:Coordinate
+    duration:Coordinate
+
+class TechnicalBlock(Request):
+    length:Coordinate
+    width:Coordinate
+    height:Coordinate
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -181,6 +198,27 @@ def create_app(*,experimental_provider=None):
             return workspace_geometry.circle(**req.model_dump())
         except (ValueError,ZeroDivisionError,OverflowError):
             raise HTTPException(status_code=422,detail="Invalid circle")
+
+    @app.post("/workspace/lab/motion")
+    def lab_motion(req:LabMotion):
+        try:
+            return scientific_lab.motion(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid motion")
+
+    @app.post("/workspace/lab/resistor")
+    def lab_resistor(req:LabResistor):
+        try:
+            return scientific_lab.resistor(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid resistor")
+
+    @app.post("/workspace/drawing/block")
+    def technical_block(req:TechnicalBlock):
+        try:
+            return scientific_lab.block(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid dimensions")
 
     @app.get("/health")
     def health():

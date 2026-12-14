@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -39,12 +39,22 @@ print(energie(5, 4))
 <div><label for="geo-ax">A · x</label><input id="geo-ax" value="0" required maxlength="80"></div><div><label for="geo-ay">A · y</label><input id="geo-ay" value="0" required maxlength="80"></div><div><label for="geo-bx">B · x</label><input id="geo-bx" value="3" required maxlength="80"></div><div><label for="geo-by">B · y</label><input id="geo-by" value="0" required maxlength="80"></div><div><label for="geo-cx">C · x</label><input id="geo-cx" value="0" required maxlength="80"></div><div><label for="geo-cy">C · y</label><input id="geo-cy" value="4" required maxlength="80"></div>
 </div><button>Construire le triangle</button></form>
 <form id="circle-form"><h3>Cercle</h3><div class="triple"><div><label for="geo-x">Centre x</label><input id="geo-x" value="0" required maxlength="80"></div><div><label for="geo-y">Centre y</label><input id="geo-y" value="0" required maxlength="80"></div><div><label for="geo-radius">Rayon</label><input id="geo-radius" value="2" required maxlength="80"></div></div><button>Construire le cercle</button></form>
-<canvas class="math-canvas" id="geo-canvas" width="800" height="500" aria-label="Construction géométrique"></canvas><output id="geo-status" aria-live="polite"></output><button id="geo-export" disabled>Exporter PNG</button></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<canvas class="math-canvas" id="geo-canvas" width="800" height="500" aria-label="Construction géométrique"></canvas><output id="geo-status" aria-live="polite"></output><button id="geo-export" disabled>Exporter PNG</button></section><section id="physics"><h2>Laboratoire de physique</h2><p>Modèles idéalisés en unités SI. Ces simulations ne remplacent pas une mesure expérimentale.</p>
+<form id="motion-form"><h3>Mouvement rectiligne uniformément accéléré</h3><div class="pair"><div><label for="motion-mass">Masse (kg)</label><input id="motion-mass" value="2" required maxlength="80"></div><div><label for="motion-velocity">Vitesse initiale (m/s)</label><input id="motion-velocity" value="0" required maxlength="80"></div><div><label for="motion-acceleration">Accélération (m/s²)</label><input id="motion-acceleration" value="3" required maxlength="80"></div><div><label for="motion-duration">Durée (s)</label><input id="motion-duration" value="4" required maxlength="80"></div></div><button>Simuler le mouvement</button></form>
+<canvas class="math-canvas" id="motion-canvas" width="800" height="500" aria-label="Position selon le temps"></canvas><output id="motion-status" aria-live="polite"></output><button id="motion-export" disabled>Exporter la courbe PNG</button>
+<form id="resistor-form"><h3>Circuit continu — résistance idéale</h3><div class="triple"><div><label for="resistor-voltage">Tension (V)</label><input id="resistor-voltage" value="12" required maxlength="80"></div><div><label for="resistor-resistance">Résistance (Ω)</label><input id="resistor-resistance" value="6" required maxlength="80"></div><div><label for="resistor-duration">Durée (s)</label><input id="resistor-duration" value="10" required maxlength="80"></div></div><button>Calculer le circuit</button></form>
+<output id="resistor-status" aria-live="polite"></output><small>Calculs d’un modèle ohmique idéal ; aucune commande de matériel électrique réel.</small></section>
+<section id="technical"><h2>Atelier de dessin technique</h2><p>Construction paramétrique d’un bloc rectangulaire, vues de face, dessus et droite. Dimensions réelles saisies en millimètres, vues séparées à une échelle visuelle commune.</p>
+<form id="block-form"><div class="triple"><div><label for="block-length">Longueur (mm)</label><input id="block-length" value="80" required maxlength="80"></div><div><label for="block-width">Profondeur (mm)</label><input id="block-width" value="50" required maxlength="80"></div><div><label for="block-height">Hauteur (mm)</label><input id="block-height" value="30" required maxlength="80"></div></div><button>Générer les trois vues cotées</button></form>
+<canvas class="math-canvas" id="block-canvas" width="1000" height="760" aria-label="Trois vues orthogonales cotées du bloc"></canvas>
+<output id="block-status" aria-live="polite"></output><button id="block-export" disabled>Exporter le plan PNG</button>
+<small>Schéma pédagogique, non normalisé pour fabrication. Échelle d’impression, tolérances, coupes, hachures, assemblages et formats CAO restent à développer.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
 
 .math-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px}.triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#geometry h3{font-size:1rem;margin:16px 0 0}@media(max-width:440px){.triple{grid-template-columns:minmax(0,1fr)}}
+#physics h3,#technical h3{font-size:1rem;margin:16px 0 0}#technical{grid-column:1/-1}
 """
 JS="""
 'use strict';
@@ -219,4 +229,70 @@ $('circle-form').addEventListener('submit',async e=>{
  }catch{if(rev===geoRevision)out.textContent='Cercle invalide : rayon strictement positif requis.';}
 });
 $('geo-export').addEventListener('click',()=>exportCanvas('geo-canvas','geometrie.png'));
+
+/* Scientific lab: idealized models and orthographic views. */
+let motionRev=0,resistorRev=0,blockRev=0;
+$('motion-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++motionRev,out=$('motion-status');$('motion-export').disabled=true;
+ try{
+  const r=await request('/workspace/lab/motion',fields('motion-',['mass','velocity','acceleration','duration']));
+  if(rev!==motionRev)return;
+  const ys=r.points.map(p=>p[1]);let ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const margin=Math.max((ymax-ymin)*.08,.001);ymin-=margin;ymax+=margin;
+  const {g,X,Y}=frame($('motion-canvas'),0,r.points[r.points.length-1][0],ymin,ymax);
+  g.strokeStyle='#2563eb';g.lineWidth=3;g.beginPath();r.points.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();
+  g.fillStyle='#172554';g.font='16px system-ui';g.textAlign='left';g.fillText('Position (m)',8,16);g.textAlign='right';g.fillText('Temps (s)',792,485);
+  out.textContent='Déplacement : '+r.displacement_m+' m\\nVitesse finale : '+r.final_velocity_m_s+' m/s\\nForce résultante : '+r.net_force_N+' N\\nÉnergie cinétique finale : '+r.final_energy_J+' J\\nTravail résultant : '+r.net_work_J+' J\\nIdentité travail-énergie vérifiée dans le modèle.';
+  $('motion-export').disabled=false;
+ }catch{if(rev===motionRev)out.textContent='Simulation impossible : vérifier les paramètres.';}
+});
+$('motion-export').addEventListener('click',()=>exportCanvas('motion-canvas','mouvement.png'));
+$('resistor-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++resistorRev,out=$('resistor-status');
+ try{
+  const r=await request('/workspace/lab/resistor',fields('resistor-',['voltage','resistance','duration']));
+  if(rev!==resistorRev)return;
+  out.textContent='I = U / R = '+r.current_A+' A\\nP = U × I = '+r.power_W+' W\\nÉnergie = '+r.energy_J+' J';
+ }catch{if(rev===resistorRev)out.textContent='Circuit invalide : résistance et durée positives requises.';}
+});
+function dimension(g,x1,y1,x2,y2,label,vertical=false){
+ g.strokeStyle='#475569';g.fillStyle='#172554';g.lineWidth=1.2;
+ g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+ const a=Math.atan2(y2-y1,x2-x1);
+ for(const [x,y,d] of [[x1,y1,a],[x2,y2,a+Math.PI]]){
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+8*Math.cos(d+.45),y+8*Math.sin(d+.45));g.moveTo(x,y);g.lineTo(x+8*Math.cos(d-.45),y+8*Math.sin(d-.45));g.stroke();
+ }
+ g.save();g.translate((x1+x2)/2,(y1+y2)/2);
+ if(vertical)g.rotate(-Math.PI/2);
+ g.font='15px system-ui';g.textAlign='center';g.textBaseline='bottom';g.fillText(label,0,-5);g.restore();
+}
+function drawBlock(r){
+ const c=$('block-canvas'),g=c.getContext('2d');
+ g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#0f172a';g.fillStyle='#0f172a';g.font='bold 20px system-ui';g.textAlign='left';g.fillText('Bloc rectangulaire — vues orthogonales',28,35);
+ const maxW=Math.max(...r.views.map(v=>v.size[0])),maxH=Math.max(...r.views.map(v=>v.size[1]));
+ const scale=Math.min(320/maxW,215/maxH);
+ const slots=[[250,205],[250,525],[750,205]],names=['FACE','DESSUS','DROITE'];
+ r.views.forEach((v,i)=>{
+  const [cx,cy]=slots[i],w=v.size[0]*scale,h=v.size[1]*scale,x=cx-w/2,y=cy-h/2;
+  g.strokeStyle='#0f172a';g.lineWidth=2.4;g.strokeRect(x,y,w,h);
+  g.fillStyle='#172554';g.font='bold 17px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(names[i],cx,cy+130);
+  g.strokeStyle='#64748b';g.lineWidth=1;g.beginPath();
+  g.moveTo(x,y+h);g.lineTo(x,y+h+29);g.moveTo(x+w,y+h);g.lineTo(x+w,y+h+29);
+  g.moveTo(x+w,y);g.lineTo(x+w+29,y);g.moveTo(x+w,y+h);g.lineTo(x+w+29,y+h);g.stroke();
+  dimension(g,x,y+h+23,x+w,y+h+23,v.horizontal_mm+' mm');
+  dimension(g,x+w+23,y,x+w+23,y+h,v.vertical_mm+' mm',true);
+ });
+ g.strokeStyle='#64748b';g.lineWidth=1;g.strokeRect(540,405,430,280);g.fillStyle='#172554';g.font='18px system-ui';g.textAlign='left';g.fillText('CARTOUCHE PÉDAGOGIQUE',560,435);
+ g.font='15px system-ui';g.fillText('Unités : millimètres',560,470);g.fillText('Échelle visuelle commune',560,500);g.fillText('Échelle imprimée non garantie',560,530);g.fillText('Non destiné à la fabrication',560,560);
+}
+$('block-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++blockRev,out=$('block-status');$('block-export').disabled=true;
+ try{
+  const r=await request('/workspace/drawing/block',fields('block-',['length','width','height']));
+  if(rev!==blockRev)return;drawBlock(r);
+  out.textContent='3 vues cotées · '+r.dimensions.join(' × ')+' mm\\nVolume exact : '+r.volume_mm3+' mm³\\nSurface totale exacte : '+r.surface_mm2+' mm²\\nSchéma pédagogique, échelle imprimée non certifiée.';
+  $('block-export').disabled=false;
+ }catch{if(rev===blockRev)out.textContent='Dimensions invalides : trois longueurs strictement positives requises.';}
+});
+$('block-export').addEventListener('click',()=>exportCanvas('block-canvas','plan-bloc.png'));
 """
