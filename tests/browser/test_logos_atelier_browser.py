@@ -733,3 +733,32 @@ def test_workspace_energy_profiles_and_exclusive_animation(page,serve):
     pw.expect(page.locator("#molecule-play")).to_have_attribute("aria-pressed","false")
     page.emulate_media(reduced_motion="no-preference")
     pw.expect(status).to_contain_text("30 images/s")
+
+
+def test_infinity_dashboard_and_backup_roundtrip(page,serve):
+    page.goto(serve()+"workspace")
+    pw.expect(page.locator("#resource-status")).to_contain_text("CPU utilisables")
+    pw.expect(page.locator("#offline-status")).to_contain_text("Le serveur local reste nécessaire")
+    page.locator("#report-title").fill("Rapport sauvegardé")
+    page.locator("#research-hypothesis").fill("Hypothèse sauvegardée")
+    page.locator("#research-prediction").fill("Prédiction testable")
+    page.locator("#backup-research").check()
+    with page.expect_download() as download:
+        page.locator("#backup-export").click()
+    assert download.value.suggested_filename=="workspace-backup.json"
+    raw=download.value.path().read_bytes()
+    page.locator("#report-title").fill("Rapport modifié")
+    page.locator("#research-hypothesis").fill("Hypothèse modifiée")
+    page.once("dialog",lambda d:d.dismiss())
+    page.locator("#backup-import").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":raw})
+    pw.expect(page.locator("#backup-status")).to_contain_text("Restauration annulée")
+    pw.expect(page.locator("#report-title")).to_have_value("Rapport modifié")
+    page.once("dialog",lambda d:d.accept())
+    page.locator("#backup-import").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":raw})
+    pw.expect(page.locator("#backup-status")).to_contain_text("Brouillons restaurés")
+    pw.expect(page.locator("#report-title")).to_have_value("Rapport sauvegardé")
+    pw.expect(page.locator("#research-hypothesis")).to_have_value("Hypothèse sauvegardée")
+    page.locator("#report-title").fill("À conserver")
+    page.locator("#backup-import").set_input_files({"name":"bad.json","mimeType":"application/json","buffer":b'{"bad":true}'})
+    pw.expect(page.locator("#backup-status")).to_contain_text("Sauvegarde refusée")
+    pw.expect(page.locator("#report-title")).to_have_value("À conserver")
