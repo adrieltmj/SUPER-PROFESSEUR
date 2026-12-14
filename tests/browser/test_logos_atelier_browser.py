@@ -221,3 +221,31 @@ def test_new_practice_batches_and_language_switch_do_not_repeat(page,serve):
     page.locator("#start").click()
     expected_fr=explain("moyenne arithmétique",language="fr",level=2,examples=3,exclude_problem_ids=seen)["lessons"]
     pw.expect(cards.first.locator(":scope > p")).to_have_text("1. "+expected_fr[0]["question"])
+
+
+def test_consolidation_summary_and_fresh_same_level_practice(page,serve):
+    from fractions import Fraction
+    from super_professeur.logos_omega_teaching_api import _bank
+    from super_professeur.logos_omega_system import explain
+    page.goto(serve())
+    page.locator("#lang").select_option("en")
+    page.locator("#topic").select_option("1")
+    page.locator("#level").select_option("2")
+    page.locator("#count").select_option("1")
+    page.locator("#start").click()
+    cards=page.locator("#lessons article")
+    row=explain("arithmetic mean",language="en",level=2,examples=1)["lessons"][0]
+    first="1. "+row["question"]
+    pw.expect(cards.first.locator(":scope > p")).to_have_text(first)
+    wrong=str(sum(map(Fraction,_bank()[row["id"]]["parameters"])))
+    cards.first.locator("input").fill(wrong)
+    cards.first.get_by_role("button",name="Check",exact=True).click()
+    recap=page.locator("#progression")
+    pw.expect(recap).to_contain_text("Practice summary")
+    pw.expect(recap).to_contain_text("Possible review focus")
+    pw.expect(recap).to_contain_text("Check whether you divided the sum")
+    pw.expect(recap).to_contain_text("Not enough unassisted")
+    recap.get_by_role("button",name="New practice at the same level").click()
+    pw.expect(cards.first.locator(":scope > p")).not_to_have_text(first)
+    pw.expect(page.locator("#level")).to_have_value("2")
+    pw.expect(recap).to_be_empty()

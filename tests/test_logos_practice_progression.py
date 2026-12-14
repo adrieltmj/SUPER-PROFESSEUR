@@ -58,3 +58,30 @@ def test_api_recomputes_without_returning_targets():
     assert "answer" not in r and "expected" not in r and not r["external_validation"]
     assert c.post("/practice/recommendation",json={"attempts":[submitted[0]]*3}).status_code==422
     assert c.post("/practice/recommendation",json={"attempts":[dict(submitted[0],correct=True)]}).status_code==422
+
+
+def test_review_focus_counts_only_unassisted_specific_patterns():
+    r = recommend(attempts(["4","6","8"], (False, False, True)), sample())
+    assert r["observations"] == {"correct":0,"wrong":2,"assisted":1,"invalid":0}
+    assert r["review_focus"] == [{"kind":"sum_only","hint":"Check whether you divided the sum by the number of values.","matches":2}]
+    assert r["reasoning_inferred"] is False
+    assert r["reason"] == "insufficient_evidence"
+
+
+def test_no_claim_for_unknown_or_invalid_answers():
+    r = recommend(attempts(["99","bad","4"]), sample())
+    assert r["review_focus"] == [] and not r["reasoning_inferred"]
+    assert r["observations"]["invalid"] == 1
+
+
+def test_single_answer_focus_without_level_change():
+    r = recommend(attempts(["4"]), sample())
+    assert r["recommended_level"] == 2 and r["reason"] == "insufficient_evidence"
+    assert r["review_focus"][0]["matches"] == 1
+
+
+def test_ambiguous_patterns_are_not_diagnosed():
+    bank = {"1":{"topic":"linear_equation","language":"fr","level":2,"parameters":[2,1,3]}}
+    r = recommend(attempts(["2"]), bank)
+    assert r["observations"]["wrong"] == 1
+    assert r["review_focus"] == []

@@ -251,3 +251,8 @@ CI 49319654517 passed all five jobs (891 passed/11 skipped/1 warning Python 3.11
 ## G6 practice diversity — 2026-12-14
 
 CI 49320839270 passed 5/5 (901 Python 3.11 passed, 11 skipped, one warning; Chromium 5 passed). Added bounded optional lesson exclusions by trusted lesson IDs, resolved to canonical mathematical keys so bilingual equivalents are also excluded. Browser retains only shown lesson IDs in volatile per-topic/per-level memory; explicit reset on exhaustion, no silent repeat. Existing first-batch API remains deterministic and backward compatible; no corpus or answer changes. Seven focused Python tests and one browser journey added, pending CI. A partial remaining batch does not establish progression; no claim of spaced retention or independent mastery. Programming is a planned separate domain expansion, not part of G6 qualification. No training, paid compute or gate changes.
+
+
+## G6 practice consolidation — 2026-12-14
+
+CI 49321811660 passed all five jobs (908 Python 3.11 passed, 11 skipped, one warning; Chromium 6 passed). Added formative first-answer recap for batches of one to three, grouped only unassisted wrong-answer matches to specific existing error patterns, no inferred diagnosis or answer disclosure. Existing difficulty thresholds unchanged. Browser offers explicit fresh same-level practice using canonical exclusion; no silent repeat. Four Python tests and one Chromium journey added, CI pending. This is immediate formative reinforcement, not measured long-term retention. No personal profile, neural training, external exam changes or new domain. Programming remains a separate planned extension. Independent reviews and G5/G7 remain outstanding.

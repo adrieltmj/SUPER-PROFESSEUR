@@ -6,6 +6,7 @@ No persistent learner state or model training.
 """
 from .logos_omega_foundation import parse
 from .logos_omega_data import recompute
+from .logos_learner_feedback import feedback
 
 
 def recommend(attempts, bank):
@@ -14,6 +15,7 @@ def recommend(attempts, bank):
     seen = set()
     identity = None
     correct = wrong = assisted = invalid = 0
+    focus = {}
     for attempt in attempts:
         if type(attempt) is not dict or set(attempt) != {"lesson_id", "answer", "assisted"}:
             raise ValueError("Invalid attempt")
@@ -42,6 +44,11 @@ def recommend(attempts, bank):
             correct += 1
         else:
             wrong += 1
+            detail = feedback(row, answer)
+            kind = detail['kind']
+            if kind not in ('unknown', 'ambiguous', 'format', 'correct'):
+                entry = focus.setdefault(kind, {'kind': kind, 'hint': detail['hint'], 'matches': 0})
+                entry['matches'] += 1
     domain, language, level = identity
     if correct + wrong < 3:
         next_level, reason = level, "insufficient_evidence"
@@ -54,5 +61,7 @@ def recommend(attempts, bank):
     return {"domain": domain, "language": language, "level": level,
             "recommended_level": next_level, "reason": reason,
             "observations": {"correct": correct, "wrong": wrong, "assisted": assisted, "invalid": invalid},
+            "review_focus": sorted(focus.values(), key=lambda x: (-x["matches"], x["kind"])),
+            "reasoning_inferred": False,
             "mastery_certified": False, "first_attempt_independently_verified": False,
             "external_validation": False, "training_performed": False}

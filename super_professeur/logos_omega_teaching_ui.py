@@ -88,14 +88,35 @@ const progressionWords={
  en:{insufficient_evidence:"Not enough unassisted first answers to adjust difficulty.",challenge:"Try a more challenging level.",consolidate:"Consolidate the basics at a more accessible level.",maintain:"Continue at this level.",level:"Recommended level: ",apply:"Use recommended level"}
 };
 async function updateProgression(batch){
- if(batch!==practiceBatch||batch.attempts.size!==batch.total||batch.total!==3)return;
+ if(batch!==practiceBatch||batch.attempts.size!==batch.total)return;
  const out=$('progression');
  try{
   const result=await post('/practice/recommendation',{attempts:Array.from(batch.attempts.values())});
   if(batch!==practiceBatch||batch.rev!==revision)return;
   const words=progressionWords[lang],level=result.recommended_level;
   if(result.language!==lang||result.level!==batch.level||result.mastery_certified!==false||!Object.prototype.hasOwnProperty.call(words,result.reason)||!Number.isInteger(level)||level<1||level>3)throw new Error('progression contract');
-  out.replaceChildren(node('p',words[result.reason]));
+  const stats=result.observations;
+  if(!stats||!['correct','wrong','assisted','invalid'].every(k=>Number.isInteger(stats[k])&&stats[k]>=0)||stats.correct+stats.wrong+stats.assisted+stats.invalid!==batch.total||result.reasoning_inferred!==false||!Array.isArray(result.review_focus))throw new Error('summary contract');
+  const fr=lang==='fr';
+  const summary=node('section','');summary.className='practice-summary';
+  summary.append(node('h2',fr?'Bilan de la série':'Practice summary'),
+   node('p',fr?'Premières réponses : '+stats.correct+' correctes, '+stats.wrong+' incorrectes, '+stats.assisted+' assistées, '+stats.invalid+' non interprétables.':'First answers: '+stats.correct+' correct, '+stats.wrong+' incorrect, '+stats.assisted+' assisted, '+stats.invalid+' invalid.'));
+  if(result.review_focus.length){
+   const list=node('ul','');
+   for(const focus of result.review_focus){
+    if(typeof focus.hint!=='string'||!Number.isInteger(focus.matches)||focus.matches<1||focus.matches>stats.wrong)throw new Error('focus contract');
+    list.append(node('li',focus.hint+' ('+focus.matches+(fr?' correspondance(s)':' matching answer(s)')+')'));
+   }
+   summary.append(node('h2',fr?'Pistes à retravailler':'Possible review focus'),list);
+  }
+  out.replaceChildren(summary,node('p',words[result.reason]));
+  const again=node('button',fr?'Nouvelle série au même niveau':'New practice at the same level');again.type='button';
+  again.addEventListener('click',()=>{
+   if(batch!==practiceBatch||$('start').disabled)return;
+   $('topic').value=String(batch.topic);$('level').value=String(batch.level);
+   $('start').click();
+  });
+  out.append(again);
   if(result.reason!=='insufficient_evidence'){
    out.append(node('strong',words.level+level));
    if(level!==batch.level){
