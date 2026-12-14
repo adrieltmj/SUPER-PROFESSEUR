@@ -3,18 +3,44 @@
 The question alone determines the symbolic answer. Neural text is untrusted;
 never execute it, return it verbatim, or use it to choose operands.
 """
+import re
 from .logos_question_generalization import answer_question
 from .logos_omega_reasoning import verify
-from .logos_omega_foundation import parse
+from .logos_omega_foundation import parse, UNITS
 
 PROTOCOL = "logos-autocorrection-v1"
+
+
+def _single_neural_value(raw, domain):
+    """Only a complete standalone claim can be confirmed by the live tool.
+
+    Historical parse() intentionally extracts the last Answer: marker.
+    Keep that metric intact, but never use it to hide preceding claims.
+    Multi-line reasoning, conflicting labels, and unsupported formats are
+    conservatively unverified; the symbolic replacement remains available.
+    """
+    if type(raw) is not str or len(raw) > 4096:
+        return None
+    text = raw.strip()
+    if len(text.splitlines()) != 1 or any(ord(c) < 32 for c in text):
+        return None
+    label = r"(?:(?:Réponse|Answer)\s*:\s*)?"
+    variable = r"(?:x\s*=\s*)?" if domain == "linear_equation" else ""
+    number = r"[+-]?[0-9]{1,32}(?:/[0-9]{1,32}|[.,][0-9]{1,32})?"
+    unit = UNITS.get(domain, "").strip()
+    suffix = r"\s*" + re.escape(unit) if unit else ""
+    match = re.fullmatch(label + variable + "(" + number + suffix + ")" + r"\.?", text, flags=re.IGNORECASE)
+    if match is None:
+        return None
+    # Parse only the isolated claim; the historical reader sees no labels.
+    return parse(match[1], domain)
 
 
 def correct(question, neural_answer):
     """Return a canonical verified answer or abstain, even if neural text looks plausible.
 
-    Classification deliberately uses the frozen strict reader only. A rejected
-    format is not necessarily a mathematical error; it is marked unverified.
+    Classification requires a standalone claim before the frozen strict reader.
+    A rejected format is not necessarily an error; it is marked unverified.
     No neural derivation is certified by matching a final value.
     """
     result = answer_question(question)
@@ -32,7 +58,7 @@ def correct(question, neural_answer):
     if target is None:
         return {**common, "status": "abstained", "answer": None, "proof": None,
                 "action": "verification_failed"}
-    observed = parse(neural_answer, domain) if type(neural_answer) is str else None
+    observed = _single_neural_value(neural_answer, domain)
     if observed is None:
         action = "replace_unverified"
     elif observed == target:

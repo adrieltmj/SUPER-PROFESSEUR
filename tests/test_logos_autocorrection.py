@@ -60,3 +60,37 @@ def test_archived_style_regression():
     predictions.pop(rows[0]["id"])
     with pytest.raises(ValueError,match="coverage"):
         evaluate_archived(rows,predictions)
+
+
+@pytest.mark.parametrize("raw", [
+    "Answer: 2\nAnswer: 5/6",
+    "Réponse: 2\r\nRéponse: 5/6",
+    "Answer: 2\u2028Answer: 5/6",
+    "Answer: 2 Answer: 5/6",
+    "Incorrect claim: 2. Answer: 5/6",
+    "Answer: 5/6\nAnswer: 5/6",
+    "5/6\n2",
+    "x = 5/6",
+    "Answer: 2\tAnswer: 5/6",
+])
+def test_ambiguous_claim_is_not_confirmed(raw):
+    result = correct("What is 1/2 plus 1/3?", raw)
+    assert result["action"] == "replace_unverified"
+    assert result["neural_value"] is None
+    assert result["answer"] == "5/6"
+    assert result["proof"]["answer"] == "5/6"
+
+
+@pytest.mark.parametrize("raw", ["5/6", "Answer: 5/6.", "Réponse : 10/12", " 5/6 "])
+def test_single_claim_still_confirmed(raw):
+    result = correct("What is 1/2 plus 1/3?", raw)
+    assert result["action"] == "confirmed_final_value"
+    assert result["neural_value"] == "5/6"
+
+
+def test_frozen_metric_unchanged():
+    from super_professeur.logos_omega_foundation import parse
+    from fractions import Fraction
+    raw = "Answer: 2\nAnswer: 5/6"
+    assert parse(raw, "fraction_addition") == Fraction(5,6)
+    assert correct("What is 1/2 plus 1/3?", raw)["action"] == "replace_unverified"
