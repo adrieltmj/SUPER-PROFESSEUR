@@ -642,3 +642,36 @@ def test_workspace_scientific_report(page,serve):
         page.locator("#report-html").click()
     assert "&lt;img" in html.value.path().read_text()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_research_ledger(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#research-hypothesis").fill("Hypothèse fictive")
+    page.locator("#research-prediction").fill("Résultat observable")
+    page.locator("#research-sources-add").click()
+    for key,value in [("id","S1"),("citation","<img src=x onerror=alert(1)>"),("locator","page 1")]:
+        page.locator(f'#research-sources [data-research-key="{key}"]').fill(value)
+    for stance,observation in [("supports","Hausse"),("contradicts","Baisse")]:
+        page.locator("#research-evidence-add").click()
+        box=page.locator("#research-evidence fieldset").last
+        box.locator('[data-research-key="source_id"]').fill("S1")
+        box.locator('[data-research-key="stance"]').select_option(stance)
+        box.locator('[data-research-key="observation"]').fill(observation)
+        box.locator('[data-research-key="limitation"]').fill("Incertitude")
+    page.locator("#research-form button").last.click()
+    pw.expect(page.locator("#research-status")).to_contain_text("Observations contradictoires")
+    pw.expect(page.locator("#research-status")).to_contain_text("SHA-256")
+    with page.expect_download() as download:
+        page.locator("#research-export").click()
+    data=download.value.path().read_bytes()
+    import json
+    r=json.loads(data)
+    assert r["counts"]["contradicts"]==1 and not r["training_authorized"]
+    page.locator("#research-hypothesis").fill("Modifiée")
+    pw.expect(page.locator("#research-export")).to_be_disabled()
+    page.once("dialog",lambda d:d.accept())
+    page.locator("#research-import").set_input_files({"name":"research.json","mimeType":"application/json","buffer":data})
+    pw.expect(page.locator("#research-hypothesis")).to_have_value("Hypothèse fictive")
+    pw.expect(page.locator("#research-status")).to_contain_text("Observations contradictoires")
+    assert page.locator("#research-studio img").count()==0
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

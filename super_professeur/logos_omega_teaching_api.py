@@ -19,6 +19,7 @@ from . import professor_workspace_chemistry as chemistry
 from . import professor_workspace_biology as biology
 from . import professor_workspace_data as workspace_data
 from . import professor_workspace_documents as workspace_documents
+from . import professor_workspace_research as workspace_research
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -165,6 +166,31 @@ class ScientificReport(Request):
     sections:ReportSections
     equations:list[Annotated[str,Field(min_length=1,max_length=1000)]]=Field(max_length=12)
     references:list[ReportReference]=Field(max_length=30)
+
+class ResearchSource(Request):
+    id:str=Field(min_length=1,max_length=32)
+    citation:str=Field(min_length=1,max_length=600)
+    locator:str=Field(min_length=1,max_length=600)
+
+class ResearchEvidence(Request):
+    source_id:str=Field(min_length=1,max_length=32)
+    stance:Literal["supports","contradicts","inconclusive"]
+    observation:str=Field(min_length=1,max_length=2000)
+    limitation:str=Field(min_length=1,max_length=1000)
+
+class ResearchExperiment(Request):
+    method:str=Field(min_length=1,max_length=2000)
+    expected:str=Field(min_length=1,max_length=2000)
+    result:str=Field(max_length=2000)
+    limitations:str=Field(min_length=1,max_length=2000)
+    replication:Literal["planned","reported","independent_reported"]
+
+class ResearchDraft(Request):
+    hypothesis:str=Field(min_length=1,max_length=1000)
+    prediction:str=Field(min_length=1,max_length=2000)
+    sources:list[ResearchSource]=Field(max_length=30)
+    evidence:list[ResearchEvidence]=Field(max_length=60)
+    experiments:list[ResearchExperiment]=Field(max_length=20)
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -410,6 +436,13 @@ def create_app(*,experimental_provider=None):
             return workspace_documents.compile_report(req.model_dump())
         except (ValueError,UnicodeError):
             raise HTTPException(status_code=422,detail="Invalid scientific report")
+
+    @app.post("/workspace/research/review")
+    def workspace_research_review(req:ResearchDraft):
+        try:
+            return workspace_research.review(req.model_dump())
+        except (ValueError,UnicodeError):
+            raise HTTPException(status_code=422,detail="Invalid research ledger")
 
     @app.get("/health")
     def health():

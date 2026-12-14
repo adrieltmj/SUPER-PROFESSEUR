@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -100,7 +100,15 @@ print(energie(5, 4))
 <button>Générer l’aperçu</button></form>
 <label for="report-import">Reprendre un brouillon JSON exporté (180 Kio maximum)</label><input id="report-import" type="file" accept=".json,application/json">
 <output id="report-status" aria-live="polite"></output><div class="board-actions"><button id="report-md" type="button" disabled>Markdown</button><button id="report-html" type="button" disabled>HTML imprimable</button><button id="report-json" type="button" disabled>Brouillon JSON</button></div>
-<article id="report-preview" aria-label="Aperçu du rapport"></article><small>Pour imprimer ou enregistrer en PDF, ouvrir le HTML exporté dans un navigateur et utiliser sa fonction d’impression. Pas de moteur PDF, DOCX ou LaTeX intégré.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<article id="report-preview" aria-label="Aperçu du rapport"></article><small>Pour imprimer ou enregistrer en PDF, ouvrir le HTML exporté dans un navigateur et utiliser sa fonction d’impression. Pas de moteur PDF, DOCX ou LaTeX intégré.</small></section><section id="research-studio"><h2>RESEARCH INTELLIGENCE STUDIO · Journal scientifique</h2><p>Organiser une hypothèse testable, ses sources et ses observations. Les déclarations ne constituent pas des preuves vérifiées.</p>
+<form id="research-form"><label for="research-hypothesis">Hypothèse</label><textarea id="research-hypothesis" maxlength="1000" rows="3" required></textarea><label for="research-prediction">Prédiction testable et critère de réfutation</label><textarea id="research-prediction" maxlength="2000" rows="3" required></textarea>
+<h3>Sources</h3><div id="research-sources"></div><button id="research-sources-add" type="button">Ajouter une source</button><small>Identifiants alphanumériques uniques, par exemple S1. Les liens et références restent du texte, aucune requête externe.</small>
+<h3>Observations et contre-preuves</h3><div id="research-evidence"></div><button id="research-evidence-add" type="button">Ajouter une observation</button>
+<h3>Journal expérimental</h3><div id="research-experiments"></div><button id="research-experiments-add" type="button">Ajouter une expérience</button>
+<button>Examiner le dossier</button></form>
+<label for="research-import">Importer un dossier JSON (512 Kio maximum)</label><input id="research-import" type="file" accept=".json,application/json">
+<output id="research-status" aria-live="polite"></output><div class="board-actions"><button id="research-export" type="button" disabled>Exporter le dossier JSON</button><button id="research-draft" type="button" disabled>Exporter le brouillon JSON</button></div>
+<small>Le SHA-256 identifie le contenu normalisé, pas son authenticité. Aucune promotion dans la mémoire d’apprentissage ni modification neuronale automatique.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -114,6 +122,7 @@ CSS="""
 #biology{grid-column:1/-1}#biology input[type=range]{padding:0}#cross-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0;max-width:360px}#cross-grid span{padding:10px;text-align:center;background:#e2e8f0;color:#0f172a;border-radius:5px}#cross-grid span[data-offspring=true]{background:#bfdbfe}
 #scientific-data{grid-column:1/-1}.data-table-scroll{max-height:380px;overflow:auto}#data-rows input{min-width:0;width:100%;box-sizing:border-box}#data-rows td{vertical-align:middle}#data-rows td:first-child{width:3em}#data-rows td:nth-child(n+2){width:45%}
 #document-studio{grid-column:1/-1}#report-preview{background:#fff;color:#172033;padding:20px;border-radius:8px;overflow-wrap:anywhere}#report-preview:empty{display:none}#report-preview p,#report-preview pre{white-space:pre-wrap;overflow-wrap:anywhere}#report-preview pre{background:#edf2f7;padding:12px}#report-preview h2{border-bottom:1px solid #cbd5e1}#report-references>div,#report-equations>div{border:1px solid #94a3b8;border-radius:8px;padding:10px;margin:8px 0}#report-form textarea{box-sizing:border-box;width:100%}
+#research-studio{grid-column:1/-1}#research-studio textarea{width:100%;box-sizing:border-box}#research-studio fieldset{min-width:0;border:1px solid #94a3b8;border-radius:8px;margin:10px 0;padding:12px}#research-status{overflow-wrap:anywhere}
 """
 JS="""
 'use strict';
@@ -968,4 +977,66 @@ $('report-import').addEventListener('change',async e=>{
 $('report-md').addEventListener('click',()=>{if(reportResult)assemblyDownload(reportResult.markdown,'rapport-scientifique.md','text/markdown;charset=utf-8');});
 $('report-html').addEventListener('click',()=>{if(reportResult)assemblyDownload(reportResult.html,'rapport-scientifique.html','text/html;charset=utf-8');});
 $('report-json').addEventListener('click',()=>{if(reportResult)assemblyDownload(JSON.stringify(reportResult.draft,null,2),'brouillon-scientifique.json','application/json');});
+
+const researchConfig={
+ sources:{limit:30,fields:[['id','Identifiant',32],['citation','Référence bibliographique',600],['locator','Localisation précise (page, DOI, lien)',600]]},
+ evidence:{limit:60,fields:[['source_id','Identifiant de la source',32],['stance','Position',['supports','contradicts','inconclusive']],['observation','Observation',2000],['limitation','Limites et incertitudes',1000]]},
+ experiments:{limit:20,fields:[['method','Méthode et conditions',2000],['expected','Résultat attendu',2000],['result','Résultat observé (vide si planifié)',2000],['limitations','Limites et reproductibilité',2000],['replication','État',['planned','reported','independent_reported']]]}
+};
+const researchLabels={supports:'Soutient',contradicts:'Contredit',inconclusive:'Non concluant',planned:'Planifiée',reported:'Résultat déclaré',independent_reported:'Reproduction indépendante déclarée'};
+let researchResult=null,researchRev=0,researchImportRev=0;
+function invalidateResearch(){
+ ++researchRev;++researchImportRev;researchResult=null;
+ $('research-export').disabled=true;$('research-draft').disabled=true;$('research-status').textContent='Dossier à examiner.';
+}
+function researchControls(){for(const [key,cfg] of Object.entries(researchConfig))$('research-'+key+'-add').disabled=$('research-'+key).children.length>=cfg.limit;}
+function addResearchRow(key,value={}){
+ const cfg=researchConfig[key],host=$('research-'+key);
+ if(host.children.length>=cfg.limit)return;
+ const box=document.createElement('fieldset');
+ for(const [name,label,kind] of cfg.fields){
+  const l=document.createElement('label');l.textContent=label;
+  const n=document.createElement(Array.isArray(kind)?'select':kind>=600?'textarea':'input');
+  n.dataset.researchKey=name;
+  if(Array.isArray(kind)){for(const v of kind){const o=option(v);o.textContent=researchLabels[v];n.append(o);}n.value=value[name]??kind[0];}
+  else{n.maxLength=kind;n.value=value[name]??'';n.required=name!=='result';if(kind>=600)n.rows=3;}
+  l.append(n);box.append(l);
+ }
+ const remove=document.createElement('button');remove.type='button';remove.textContent='Retirer';
+ remove.addEventListener('click',()=>{box.remove();researchControls();invalidateResearch();});box.append(remove);
+ host.append(box);researchControls();invalidateResearch();
+}
+for(const key of Object.keys(researchConfig))$('research-'+key+'-add').addEventListener('click',()=>addResearchRow(key));
+$('research-form').addEventListener('input',invalidateResearch);
+$('research-form').addEventListener('change',invalidateResearch);
+function researchDraft(){
+ const d={hypothesis:$('research-hypothesis').value,prediction:$('research-prediction').value};
+ for(const key of Object.keys(researchConfig))d[key]=Array.from($('research-'+key).children).map(box=>Object.fromEntries(Array.from(box.querySelectorAll('[data-research-key]')).map(n=>[n.dataset.researchKey,n.value])));
+ return d;
+}
+function showResearch(r){
+ researchResult=r;
+ const labels={conflicting_reports:'Observations contradictoires déclarées',counterevidence_reported:'Contre-preuves déclarées',support_reported:'Soutien déclaré',insufficient_evidence:'Preuves insuffisantes'};
+ $('research-status').textContent=labels[r.status]+'\\nSoutien : '+r.counts.supports+' · Contradiction : '+r.counts.contradicts+' · Non concluant : '+r.counts.inconclusive+'\\n'+r.warnings.join('\\n')+'\\nSHA-256 : '+r.sha256;
+ $('research-export').disabled=false;$('research-draft').disabled=false;
+}
+$('research-form').addEventListener('submit',async e=>{
+ e.preventDefault();invalidateResearch();const rev=researchRev;
+ try{const r=await request('/workspace/research/review',researchDraft());if(rev===researchRev)showResearch(r);}
+ catch{if(rev===researchRev)$('research-status').textContent='Dossier refusé : vérifier les identifiants de sources, doublons, champs requis et résultats.';}
+});
+$('research-import').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;const rev=++researchImportRev;
+ try{
+  if(file.size>524288)throw Error('size');
+  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+  const r=await request('/workspace/research/review',raw.draft??raw);if(rev!==researchImportRev)return;
+  if(!window.confirm('Remplacer le dossier actuel ?'))return;
+  $('research-hypothesis').value=r.draft.hypothesis;$('research-prediction').value=r.draft.prediction;
+  for(const key of Object.keys(researchConfig)){$('research-'+key).replaceChildren();r.draft[key].forEach(row=>addResearchRow(key,row));}
+  researchControls();invalidateResearch();showResearch(r);
+ }catch{if(rev===researchImportRev)$('research-status').textContent='Import refusé : dossier actuel conservé.';}
+});
+$('research-export').addEventListener('click',()=>{if(researchResult)assemblyDownload(JSON.stringify(researchResult,null,2),'dossier-recherche.json','application/json');});
+$('research-draft').addEventListener('click',()=>{if(researchResult)assemblyDownload(JSON.stringify(researchResult.draft,null,2),'brouillon-recherche.json','application/json');});
 """
