@@ -1,6 +1,6 @@
 # LOGOS V3 — External examiner handoff
 
-Status: candidate only. The 21/24 tolerant and 16/24 strict development scores were reported by the GPU monitor, not an independent examination. The existing eight completion gates are unchanged. No further training is authorized.
+Status: candidate only. The 21/24 tolerant and 16/24 strict development scores were verified by raw rescoring and two exact inference-only restorations, not an independent examination. The existing eight completion gates are unchanged. No further training is authorized.
 
 ## 1. Examiner preparation (outside training infrastructure)
 
@@ -20,7 +20,7 @@ Before any inference, run `validate_questions(rows)` from `super_professeur.logo
 
 ## 2. Commit and separate
 
-Compute SHA-256 of the exact bytes of questions.json and key.json independently. Record both hashes with the exam date and examiner identity before sending the questions. Share questions.json and its hash with the operator; keep key.json offline under examiner control. Record the fixed candidate adapter parameter hash and manifest hash from the saved V3 report before inference. Do not generate substitute hashes for missing artifacts. No exam key may enter the GPU or training repository.
+Compute SHA-256 of the exact bytes of questions.json and key.json independently. Record both hashes with the exam date and examiner identity before sending the questions. Share questions.json and its hash with the operator; keep key.json offline under examiner control. Use the fixed V3 identity from the recovered evidence at docs/evidence/logos-v3-recovery.json: adapter parameter SHA-256 55244418a8a5141679151d0c6785d7dae38ab476b769157976a7a5e6cfe6b7e8; final manifest SHA-256 81b1b1bc3cedf9b34f20429a2b2b76e24132a963586d41786b1a8193780f97c5. Do not generate substitute hashes for missing artifacts. No exam key may enter the GPU or training repository.
 
 ## 3. Authorized inference only
 
@@ -54,6 +54,6 @@ Report counts, accuracy and Wilson 95% intervals in all 12 cells, paired gains/l
 ## 5. Blockers at handoff
 
 - Independent questions and committed offline key not supplied.
-- Exact saved V3 adapter hashes and raw report still need recovery; monitor summary alone is insufficient.
-- Latest evaluator CI needs confirmation.
+- V3 identity and raw evidence recovery completed; two identical 24-case restores and all 27 historical checkpoints verified. Evidence commit e19ef6acce029a05b974328a696662a76ac918d3.
+- Evaluator CI 49161113808 passed (655 passed, 9 skipped, 1 warning on Python 3.11; other Python versions and Docker succeeded). Subsequent changes still require CI confirmation.
 - Paid inference requires separate authorization after these checks.
