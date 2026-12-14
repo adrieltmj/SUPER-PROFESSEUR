@@ -39,3 +39,33 @@ def test_multistep_api_and_schema():
     assert client.post("/question",json={"question":"x","allow_unverified":True}).status_code==422
     assert client.post("/lesson",json={"query":"mean","level":99}).status_code==422
     assert client.post("/review",json={"lesson_id":"0"*64,"answer":"1"}).status_code==404
+
+
+def test_local_atelier_assets_and_security():
+    h=client.get("/")
+    assert h.status_code==200 and "LOGOS · Atelier" in h.text
+    assert 'id="question-form"' in h.text and 'id="lesson-form"' in h.text
+    assert 'src="/atelier.js"' in h.text and 'href="/atelier.css"' in h.text
+    for path in ("/","/atelier.js","/atelier.css"):
+        r=client.get(path)
+        assert r.status_code==200
+        assert r.headers["x-content-type-options"]=="nosniff"
+        assert r.headers["cache-control"]=="no-store"
+        assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+        assert "'unsafe-inline'" not in r.headers["content-security-policy"]
+    js=client.get("/atelier.js")
+    assert "javascript" in js.headers["content-type"]
+    assert "textContent" in js.text and "innerHTML" not in js.text
+    assert "localStorage" not in js.text and "sessionStorage" not in js.text
+    assert "/question" in js.text and "/lesson" in js.text and "/review" in js.text
+    assert "LOGOS V3 neuronal non connecté" in js.text
+
+def test_all_atelier_topic_aliases():
+    from super_professeur.logos_omega_retrieval import context
+    domains=("linear_equation","mean","fraction_addition","kinetic_energy","rectangle_area","ohm_law")
+    aliases={"fr":("équation linéaire","moyenne arithmétique","addition de fractions","énergie cinétique","aire du rectangle","loi d’Ohm"),
+             "en":("linear equation","arithmetic mean","fraction addition","kinetic energy","rectangle area","ohm law")}
+    for lang,queries in aliases.items():
+        for domain,query in zip(domains,queries):
+            r=context(query,language=lang)
+            assert r["status"]=="matched" and r["matches"][0]["concept_id"]==domain
