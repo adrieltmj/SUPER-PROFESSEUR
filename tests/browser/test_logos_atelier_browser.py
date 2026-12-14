@@ -415,7 +415,11 @@ def test_workspace_3d_animation_and_mesh_export(page,serve):
     assert canvas.evaluate("(c)=>c.toDataURL()")==iso
     page.locator("#scene-play").click()
     pw.expect(page.locator("#scene-play")).to_have_attribute("aria-pressed","true")
-    page.wait_for_function("Number(document.getElementById('scene-yaw').value)>46")
+    # Poll the actual range control via Playwright, without eval under CSP.
+    deadline=time.monotonic()+5
+    while float(page.locator("#scene-yaw").input_value())<=46 and time.monotonic()<deadline:
+        time.sleep(.05)
+    assert float(page.locator("#scene-yaw").input_value())>46
     page.locator("#scene-play").click()
     pw.expect(page.locator("#scene-play")).to_have_attribute("aria-pressed","false")
     page.locator("#scene-wire").click()
