@@ -44,3 +44,7 @@ V1 CI 49345961642 all five passed, Python 994 passed/12 skipped/1 warning, Chrom
 
 ### V2 browser regression correction
 CI 49347699099 browser: 14 passed, one failed because Playwright wait_for_function(string) uses eval forbidden by existing CSP. Replace only this polling predicate with bounded Python polling of the real range input. Keep animation advancement assertion, CSP, application implementation and all other tests intact. Full CI rerun required before further feature development.
+
+## SCIENTIFIC LAB V3 — Multi-object assembly and timeline
+
+V2 corrected CI 49348242648 all five passed, Python 1009 passed/12 skipped/1 warning, Chromium 15 passed. Separate assembly studio: up to eight validated box/cylinder/sphere parts, editable dimensions, initial position and final displacement/rotation around Y, two linear keyframes, fixed camera bounds across the whole timeline, playback/pause/scrubbing, example exploded assembly, per-part colors, front-independent camera yaw/pitch, current pose PNG and OBJ, scene definition JSON export. Strict server validation, rejected edits keep last good scene. No collision checking, constraints, simulation dynamics, arbitrary keyframes, import, certified CAD or manufacturing approval. Canvas painter sorting is approximate for intersecting parts. Fourteen Python cases and one Chromium journey added; CI pending. Sections/hatching, optics, more scientific animations remain planned. No neural/training/GPU changes.

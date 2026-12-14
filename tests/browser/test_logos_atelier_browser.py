@@ -453,3 +453,44 @@ def test_workspace_projectile(page,serve):
     page.locator("#trajectory-form button").click()
     pw.expect(page.locator("#trajectory-status")).to_contain_text("Trajectoire invalide")
     pw.expect(page.locator("#trajectory-export")).to_be_disabled()
+
+
+def test_workspace_multi_part_assembly_timeline_and_export(page,serve):
+    import json
+    page.goto(serve()+"workspace")
+    page.locator("#assembly-demo").click()
+    pw.expect(page.locator("#assembly-status")).to_contain_text("3 pièce(s)")
+    canvas=page.locator("#assembly-canvas")
+    start=canvas.evaluate("(c)=>c.toDataURL()")
+    page.locator("#assembly-time").fill("100")
+    pw.expect(page.locator("#assembly-time-label")).to_have_text("100 %")
+    assert canvas.evaluate("(c)=>c.toDataURL()")!=start
+    with page.expect_download() as download:
+        page.locator("#assembly-obj").click()
+    obj=download.value.path().read_text()
+    assert sum(line.startswith("o ") for line in obj.splitlines())==3
+    assert sum(line.startswith("v ") for line in obj.splitlines())==80
+    with page.expect_download() as download:
+        page.locator("#assembly-json").click()
+    saved=json.loads(download.value.path().read_text())
+    assert len(saved["parts"])==3 and saved["manufacturing_approved"] is False
+    page.locator("#assembly-reset").click()
+    assert canvas.evaluate("(c)=>c.toDataURL()")==start
+    page.locator("#assembly-duration").select_option("2")
+    page.locator("#assembly-play").click()
+    deadline=time.monotonic()+5
+    while float(page.locator("#assembly-time").input_value())<=5 and time.monotonic()<deadline:
+        time.sleep(.05)
+    assert float(page.locator("#assembly-time").input_value())>5
+    page.locator("#assembly-play").click()
+    pw.expect(page.locator("#assembly-play")).to_have_attribute("aria-pressed","false")
+    page.locator("#assembly-select").select_option("1")
+    page.locator("#assembly-dimensions").fill("0;30")
+    page.locator("#assembly-apply").click()
+    pw.expect(page.locator("#assembly-status")).to_contain_text("Ancienne scène conservée")
+    page.locator("#assembly-dimensions").fill("20;30")
+    page.locator("#assembly-apply").click()
+    pw.expect(page.locator("#assembly-status")).to_contain_text("3 pièce(s)")
+    page.locator("#assembly-remove").click()
+    pw.expect(page.locator("#assembly-status")).to_contain_text("2 pièce(s)")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

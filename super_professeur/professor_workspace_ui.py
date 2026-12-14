@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#trajectory">Trajectoires</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -56,7 +56,20 @@ print(energie(5, 4))
 <output id="scene-status" aria-live="polite"></output><label for="scene-speed">Vitesse de rotation (°/s)</label><select id="scene-speed"><option value="15">15</option><option value="45" selected>45</option><option value="90">90</option></select>
 <div class="board-actions"><button id="scene-play" disabled type="button" aria-pressed="false">Animer</button><button id="scene-png" disabled type="button">Image PNG</button><button id="scene-obj" disabled type="button">Maillage OBJ</button></div>
 <small>Animation de rotation uniquement ; pas de dynamique physique, assemblages, collisions ou export vidéo. Les surfaces courbes sont polygonisées. OBJ sans unités natives : les coordonnées exportées représentent des millimètres.</small></section>
-<section id="trajectory"><h2>Physique · trajectoire balistique</h2><p>Modèle idéal sans frottement, gravité constante, départ et arrivée à même hauteur.</p><form id="trajectory-form"><div class="triple"><div><label for="trajectory-speed">Vitesse (m/s)</label><input id="trajectory-speed" value="20" maxlength="80" required></div><div><label for="trajectory-angle">Angle (°)</label><input id="trajectory-angle" value="45" maxlength="80" required></div><div><label for="trajectory-gravity">Gravité (m/s²)</label><input id="trajectory-gravity" value="9.81" maxlength="80" required></div></div><button>Calculer la trajectoire</button></form><canvas class="math-canvas" id="trajectory-canvas" width="800" height="500" aria-label="Trajectoire du projectile"></canvas><output id="trajectory-status" aria-live="polite"></output><button id="trajectory-export" disabled>Exporter PNG</button></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<section id="trajectory"><h2>Physique · trajectoire balistique</h2><p>Modèle idéal sans frottement, gravité constante, départ et arrivée à même hauteur.</p><form id="trajectory-form"><div class="triple"><div><label for="trajectory-speed">Vitesse (m/s)</label><input id="trajectory-speed" value="20" maxlength="80" required></div><div><label for="trajectory-angle">Angle (°)</label><input id="trajectory-angle" value="45" maxlength="80" required></div><div><label for="trajectory-gravity">Gravité (m/s²)</label><input id="trajectory-gravity" value="9.81" maxlength="80" required></div></div><button>Calculer la trajectoire</button></form><canvas class="math-canvas" id="trajectory-canvas" width="800" height="500" aria-label="Trajectoire du projectile"></canvas><output id="trajectory-status" aria-live="polite"></output><button id="trajectory-export" disabled>Exporter PNG</button></section><section id="assembly3d"><h2>Scènes 3D · assemblages et animation</h2><p>Jusqu’à huit pièces. Les positions initiales, déplacements finaux et rotations autour de Y définissent deux images clés par pièce. Coordonnées en millimètres.</p>
+<div class="board-actions"><button id="assembly-demo" type="button">Exemple : assemblage éclaté</button><button id="assembly-clear" type="button">Nouvelle scène vide</button></div>
+<form id="assembly-form"><label for="assembly-select">Pièce à créer ou modifier</label><select id="assembly-select"><option value="new">Nouvelle pièce</option></select>
+<label for="assembly-shape">Forme</label><select id="assembly-shape"><option value="box">Bloc</option><option value="cylinder">Cylindre</option><option value="sphere">Sphère</option></select>
+<label for="assembly-dimensions">Dimensions (séparer par ;)</label><input id="assembly-dimensions" value="80;50;12" maxlength="244" required><small>Bloc : longueur ; profondeur ; hauteur. Cylindre : diamètre ; hauteur. Sphère : diamètre.</small>
+<div class="pair"><div><label for="assembly-position">Position X ; Y ; Z</label><input id="assembly-position" value="0;0;0" maxlength="244" required></div><div><label for="assembly-displacement">Déplacement X ; Y ; Z</label><input id="assembly-displacement" value="0;40;0" maxlength="244" required></div></div>
+<label for="assembly-rotation">Rotation finale autour de Y (°)</label><input id="assembly-rotation" value="0" maxlength="80" required>
+<div class="board-actions"><button id="assembly-apply">Enregistrer la pièce</button><button id="assembly-remove" type="button" disabled>Supprimer la pièce</button></div></form>
+<output id="assembly-status" aria-live="polite"></output>
+<div class="triple"><div><label for="assembly-yaw">Vue horizontale</label><input id="assembly-yaw" type="range" min="-180" max="180" value="45"></div><div><label for="assembly-pitch">Inclinaison</label><input id="assembly-pitch" type="range" min="-90" max="90" value="35" step="1"></div><div><label for="assembly-duration">Durée (s)</label><select id="assembly-duration"><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></div></div>
+<canvas class="math-canvas" id="assembly-canvas" width="960" height="580" aria-label="Vue 3D de l’assemblage"></canvas>
+<label for="assembly-time">Chronologie (0 à 100 %)</label><input type="range" id="assembly-time" min="0" max="100" value="0" step="0.1"><output id="assembly-time-label">0 %</output>
+<div class="board-actions"><button id="assembly-play" type="button" disabled aria-pressed="false">Lire</button><button id="assembly-reset" type="button" disabled>Retour au début</button><button id="assembly-png" type="button" disabled>Image PNG</button><button id="assembly-obj" type="button" disabled>OBJ de la pose</button><button id="assembly-json" type="button" disabled>Scène JSON</button></div>
+<small>Animation linéaire descriptive ; ni collisions, ni contraintes mécaniques, ni validation de fabrication. Rendu par tri des faces, pouvant présenter des occultations imparfaites pour des objets qui se croisent.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -64,6 +77,7 @@ CSS="""
 .math-canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px}.triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#geometry h3{font-size:1rem;margin:16px 0 0}@media(max-width:440px){.triple{grid-template-columns:minmax(0,1fr)}}
 #physics h3,#technical h3{font-size:1rem;margin:16px 0 0}#technical{grid-column:1/-1}
 #studio3d{grid-column:1/-1}#scene-canvas{touch-action:none;cursor:grab}#scene-canvas:active{cursor:grabbing}#studio3d input[type=range]{padding:0}#scene-wire[aria-pressed=true],#scene-play[aria-pressed=true]{background:#1d4ed8}
+#assembly3d{grid-column:1/-1}#assembly3d input[type=range]{padding:0}#assembly-play[aria-pressed=true]{background:#1d4ed8}
 """
 JS="""
 'use strict';
@@ -404,4 +418,114 @@ $('trajectory-form').addEventListener('submit',async e=>{
  }catch{if(rev===trajectoryRev)out.textContent='Trajectoire invalide : angle entre 0 et 90° exclus, vitesse et gravité positives.';}
 });
 $('trajectory-export').addEventListener('click',()=>exportCanvas('trajectory-canvas','trajectoire.png'));
+
+/* Multi-part educational scenes with bounded server validation and local playback. */
+let assemblyParts=[],assemblyScene=null,assemblyRevision=0,assemblyAnimation=null,assemblyLast=null,assemblyBusy=false;
+const assemblyColors=['#60a5fa','#f59e0b','#34d399','#a78bfa','#f87171','#38bdf8','#a3e635','#94a3b8'];
+const assemblyCanvas=$('assembly-canvas'),assemblyCtx=assemblyCanvas.getContext('2d');
+function assemblyPose(){
+ const t=Number($('assembly-time').value)/100,vertices=[],faces=[];
+ if(!assemblyScene)return {vertices,faces};
+ assemblyScene.parts.forEach((p,j)=>{
+  const offset=vertices.length,angle=radians(t*p.end_yaw_deg),c=Math.cos(angle),s=Math.sin(angle);
+  const [px,py,pz]=p.start.map((v,i)=>(1-t)*v+t*p.end[i]);
+  for(const [x,y,z] of p.mesh.vertices)vertices.push([c*x+s*z+px,y+py,-s*x+c*z+pz]);
+  for(const face of p.mesh.faces)faces.push({indices:face.map(i=>i+offset),part:j});
+ });
+ return {vertices,faces};
+}
+function drawAssembly(){
+ const g=assemblyCtx,w=assemblyCanvas.width,h=assemblyCanvas.height;
+ g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.fillStyle='#334155';g.font='18px system-ui';g.textAlign='left';g.textBaseline='top';
+ g.fillText('Assemblage pédagogique · mm',18,18);
+ const t=Number($('assembly-time').value);$('assembly-time-label').textContent=Number(t.toFixed(1))+' %';
+ if(!assemblyScene){g.fillText('Ajoute une pièce ou charge l’exemple.',18,50);return;}
+ const pose=assemblyPose(),yaw=radians(Number($('assembly-yaw').value)),pitch=radians(Number($('assembly-pitch').value)),c=Math.cos(yaw),s=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+ const scale=Math.min(w,h)*.40/assemblyScene.camera_radius;
+ const points=pose.vertices.map(([x,y,z])=>{const a=c*x+s*z,b=-s*x+c*z;return [w/2+a*scale,h/2-(cx*y-sx*b)*scale,sx*y+cx*b];});
+ const sorted=pose.faces.map(f=>({...f,z:f.indices.reduce((sum,i)=>sum+points[i][2],0)/f.indices.length})).sort((a,b)=>a.z-b.z);
+ g.lineJoin='round';g.lineWidth=1;g.strokeStyle='#334155';
+ for(const f of sorted){g.beginPath();f.indices.forEach((i,j)=>{const [x,y]=points[i];if(j)g.lineTo(x,y);else g.moveTo(x,y);});g.closePath();g.fillStyle=assemblyColors[f.part];g.fill();g.stroke();}
+ assemblyScene.parts.forEach((p,i)=>{g.fillStyle=assemblyColors[i];g.fillRect(18,52+i*22,13,13);g.fillStyle='#334155';g.fillText('Pièce '+p.id,38,50+i*22);});
+}
+function stopAssembly(){
+ if(assemblyAnimation!==null)cancelAnimationFrame(assemblyAnimation);
+ assemblyAnimation=null;assemblyLast=null;$('assembly-play').setAttribute('aria-pressed','false');$('assembly-play').textContent='Lire';
+}
+function assemblyControls(){
+ const ready=!!assemblyScene&&!assemblyBusy;
+ for(const id of ['assembly-play','assembly-reset','assembly-png','assembly-obj','assembly-json'])$(id).disabled=!ready;
+ $('assembly-apply').disabled=assemblyBusy;$('assembly-demo').disabled=assemblyBusy;$('assembly-remove').disabled=assemblyBusy||$('assembly-select').value==='new';
+}
+function fillAssemblySelect(value='new'){
+ $('assembly-select').replaceChildren(option('new'),...assemblyParts.map((p,i)=>{const n=option(String(i));n.textContent='Pièce '+(i+1)+' — '+({box:'bloc',sphere:'sphère',cylinder:'cylindre'}[p.shape]);return n;}));
+ $('assembly-select').options[0].textContent='Nouvelle pièce';$('assembly-select').value=value;assemblyControls();
+}
+function selectAssembly(){
+ const p=assemblyParts[Number($('assembly-select').value)];
+ if(p){$('assembly-shape').value=p.shape;$('assembly-dimensions').value=p.dimensions.join(';');$('assembly-position').value=p.position.join(';');$('assembly-displacement').value=p.displacement.join(';');$('assembly-rotation').value=p.rotation;}
+ assemblyControls();
+}
+$('assembly-select').addEventListener('change',selectAssembly);
+async function commitAssembly(parts,selection='new'){
+ stopAssembly();const rev=++assemblyRevision,out=$('assembly-status');assemblyBusy=true;assemblyControls();
+ try{
+  const r=parts.length?await request('/workspace/3d/assembly',{parts}):null;
+  if(rev!==assemblyRevision)return;
+  assemblyParts=parts;assemblyScene=r;$('assembly-time').value='0';fillAssemblySelect(selection);
+  out.textContent=parts.length?parts.length+' pièce(s) · deux images clés par pièce.':'Scène vide.';
+  drawAssembly();
+ }catch{if(rev===assemblyRevision)out.textContent='Scène refusée : vérifie les dimensions, coordonnées et limites. Ancienne scène conservée.';}
+ finally{if(rev===assemblyRevision){assemblyBusy=false;assemblyControls();}}
+}
+const splitVector=id=>$(id).value.split(';').map(s=>s.trim());
+$('assembly-form').addEventListener('submit',e=>{
+ e.preventDefault();if(assemblyBusy)return;
+ const p={shape:$('assembly-shape').value,dimensions:splitVector('assembly-dimensions'),position:splitVector('assembly-position'),displacement:splitVector('assembly-displacement'),rotation:$('assembly-rotation').value.trim()};
+ const selected=$('assembly-select').value,parts=assemblyParts.slice();
+ if(selected==='new'){if(parts.length>=8){$('assembly-status').textContent='Limite de huit pièces.';return;}parts.push(p);}
+ else parts[Number(selected)]=p;
+ void commitAssembly(parts,String(selected==='new'?parts.length-1:Number(selected)));
+});
+$('assembly-remove').addEventListener('click',()=>{if(assemblyBusy||$('assembly-select').value==='new')return;const parts=assemblyParts.slice();parts.splice(Number($('assembly-select').value),1);void commitAssembly(parts);});
+$('assembly-clear').addEventListener('click',()=>{if(assemblyParts.length&&!window.confirm('Effacer la scène actuelle ?'))return;void commitAssembly([]);});
+$('assembly-demo').addEventListener('click',()=>{
+ if(assemblyParts.length&&!window.confirm('Remplacer la scène actuelle ?'))return;
+ void commitAssembly([
+  {shape:'box',dimensions:['80','50','12'],position:['0','-6','0'],displacement:['0','0','0'],rotation:'0'},
+  {shape:'cylinder',dimensions:['24','36'],position:['0','18','0'],displacement:['0','35','0'],rotation:'90'},
+  {shape:'box',dimensions:['48','40','8'],position:['0','40','0'],displacement:['0','65','0'],rotation:'35'}
+ ]);
+});
+for(const id of ['assembly-yaw','assembly-pitch'])$(id).addEventListener('input',drawAssembly);
+$('assembly-time').addEventListener('input',()=>{stopAssembly();drawAssembly();});
+$('assembly-reset').addEventListener('click',()=>{stopAssembly();$('assembly-time').value='0';drawAssembly();});
+let assemblyProgress=0;
+function animateAssembly(t){
+ if(assemblyAnimation===null)return;
+ const dt=assemblyLast===null?0:Math.min(.1,(t-assemblyLast)/1000);assemblyLast=t;
+ assemblyProgress=Math.min(100,assemblyProgress+dt*100/Number($('assembly-duration').value));
+ $('assembly-time').value=String(assemblyProgress);drawAssembly();
+ if(assemblyProgress>=100){stopAssembly();return;}
+ assemblyAnimation=requestAnimationFrame(animateAssembly);
+}
+$('assembly-play').addEventListener('click',()=>{
+ if(!assemblyScene||assemblyBusy)return;if(assemblyAnimation!==null){stopAssembly();return;}
+ if(Number($('assembly-time').value)>=100)$('assembly-time').value='0';
+ assemblyProgress=Number($('assembly-time').value);assemblyLast=null;$('assembly-play').textContent='Pause';$('assembly-play').setAttribute('aria-pressed','true');assemblyAnimation=requestAnimationFrame(animateAssembly);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAssembly();});
+function assemblyDownload(content,name,type){
+ const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('assembly-png').addEventListener('click',()=>{if(assemblyScene)exportCanvas('assembly-canvas','assemblage.png');});
+$('assembly-obj').addEventListener('click',()=>{
+ if(!assemblyScene)return;const pose=assemblyPose(),lines=['# Educational assembly; coordinates in mm; current pose; no manufacturing approval',...pose.vertices.map(p=>'v '+p.join(' '))];
+ let last=-1;for(const f of pose.faces){if(last!==f.part){lines.push('o piece_'+(f.part+1));last=f.part;}lines.push('f '+f.indices.map(i=>i+1).join(' '));}
+ assemblyDownload(lines.join('\\n')+'\\n','assemblage.obj','text/plain');
+});
+$('assembly-json').addEventListener('click',()=>{
+ if(assemblyScene)assemblyDownload(JSON.stringify({format:'super-professeur-assembly-v1',unit:'mm',parts:assemblyParts,duration_s:Number($('assembly-duration').value),manufacturing_approved:false},null,2),'assemblage.json','application/json');
+});
+fillAssemblySelect();drawAssembly();
 """
