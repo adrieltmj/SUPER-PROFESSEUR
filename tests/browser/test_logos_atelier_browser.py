@@ -494,3 +494,33 @@ def test_workspace_multi_part_assembly_timeline_and_export(page,serve):
     page.locator("#assembly-remove").click()
     pw.expect(page.locator("#assembly-status")).to_contain_text("2 pièce(s)")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_tube_svg_and_optics(page,serve):
+    import xml.etree.ElementTree as ET
+    page.goto(serve()+"workspace")
+    page.locator("#tube-form button").click()
+    pw.expect(page.locator("#tube-status")).to_contain_text("Paroi exacte : 10 mm")
+    pw.expect(page.locator("#tube-svg circle")).to_have_count(2)
+    with page.expect_download() as download:
+        page.locator("#tube-export").click()
+    assert download.value.suggested_filename=="coupe-tube.svg"
+    root=ET.parse(download.value.path()).getroot()
+    ns={"s":"http://www.w3.org/2000/svg"}
+    assert len(root.findall("s:circle",ns))==2
+    assert root.find("s:defs/s:pattern",ns) is not None
+    page.locator("#tube-inner").fill("60")
+    page.locator("#tube-form button").click()
+    pw.expect(page.locator("#tube-status")).to_contain_text("Tube invalide")
+    pw.expect(page.locator("#tube-export")).to_be_disabled()
+    page.locator("#optics-form button").click()
+    pw.expect(page.locator("#optics-status")).to_contain_text("Réflexion : 30°")
+    pw.expect(page.locator("#optics-status")).to_contain_text("Réfraction ≈")
+    before=page.locator("#optics-canvas").evaluate("(c)=>c.toDataURL()")
+    page.locator("#optics-n1").fill("1.5")
+    page.locator("#optics-n2").fill("1")
+    page.locator("#optics-incidence").fill("60")
+    page.locator("#optics-form button").click()
+    pw.expect(page.locator("#optics-status")).to_contain_text("Réflexion totale interne")
+    assert page.locator("#optics-canvas").evaluate("(c)=>c.toDataURL()")!=before
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

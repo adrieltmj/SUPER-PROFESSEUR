@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -69,7 +69,13 @@ print(energie(5, 4))
 <canvas class="math-canvas" id="assembly-canvas" width="960" height="580" aria-label="Vue 3D de l’assemblage"></canvas>
 <label for="assembly-time">Chronologie (0 à 100 %)</label><input type="range" id="assembly-time" min="0" max="100" value="0" step="0.1"><output id="assembly-time-label">0 %</output>
 <div class="board-actions"><button id="assembly-play" type="button" disabled aria-pressed="false">Lire</button><button id="assembly-reset" type="button" disabled>Retour au début</button><button id="assembly-png" type="button" disabled>Image PNG</button><button id="assembly-obj" type="button" disabled>OBJ de la pose</button><button id="assembly-json" type="button" disabled>Scène JSON</button></div>
-<small>Animation linéaire descriptive ; ni collisions, ni contraintes mécaniques, ni validation de fabrication. Rendu par tri des faces, pouvant présenter des occultations imparfaites pour des objets qui se croisent.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<small>Animation linéaire descriptive ; ni collisions, ni contraintes mécaniques, ni validation de fabrication. Rendu par tri des faces, pouvant présenter des occultations imparfaites pour des objets qui se croisent.</small></section><section id="precision"><h2>Dessin industriel · coupe de tube</h2><p>Coupe axiale hachurée et vue en bout à échelle visuelle commune. Tube droit ouvert, sans filetage ni tolérances de fabrication.</p>
+<form id="tube-form"><div class="triple"><div><label for="tube-outer">Diamètre extérieur (mm)</label><input id="tube-outer" value="60" maxlength="80" required></div><div><label for="tube-inner">Diamètre intérieur (mm)</label><input id="tube-inner" value="40" maxlength="80" required></div><div><label for="tube-length">Longueur (mm)</label><input id="tube-length" value="100" maxlength="80" required></div></div><button>Tracer la coupe</button></form>
+<svg id="tube-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" role="img" aria-label="Coupe axiale et vue en bout du tube"></svg><output id="tube-status" aria-live="polite"></output><button id="tube-export" disabled>Exporter le plan SVG</button>
+<small>Les dimensions numériques sont exactes. Les traits, hachures et cotes constituent une représentation pédagogique, sans conformité ISO ni échelle d’impression certifiée.</small></section>
+<section id="optics"><h2>Laboratoire d’optique · interface plane</h2><p>Lois de la réflexion et de Snell-Descartes. Angles mesurés par rapport à la normale.</p>
+<form id="optics-form"><div class="triple"><div><label for="optics-n1">Indice du milieu 1</label><input id="optics-n1" value="1" maxlength="80" required></div><div><label for="optics-n2">Indice du milieu 2</label><input id="optics-n2" value="1.5" maxlength="80" required></div><div><label for="optics-incidence">Incidence (°)</label><input id="optics-incidence" value="30" maxlength="80" required></div></div><button>Tracer les rayons</button></form>
+<canvas class="math-canvas" id="optics-canvas" width="800" height="500" aria-label="Rayons incident, réfléchi et réfracté"></canvas><output id="optics-status" aria-live="polite"></output><button id="optics-export" disabled>Exporter PNG</button><small>Rayons idéalisés ; pas de calcul d’intensité, polarisation ou dispersion.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -78,6 +84,7 @@ CSS="""
 #physics h3,#technical h3{font-size:1rem;margin:16px 0 0}#technical{grid-column:1/-1}
 #studio3d{grid-column:1/-1}#scene-canvas{touch-action:none;cursor:grab}#scene-canvas:active{cursor:grabbing}#studio3d input[type=range]{padding:0}#scene-wire[aria-pressed=true],#scene-play[aria-pressed=true]{background:#1d4ed8}
 #assembly3d{grid-column:1/-1}#assembly3d input[type=range]{padding:0}#assembly-play[aria-pressed=true]{background:#1d4ed8}
+#precision{grid-column:1/-1}#tube-svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #94a3b8;border-radius:8px}
 """
 JS="""
 'use strict';
@@ -528,4 +535,89 @@ $('assembly-json').addEventListener('click',()=>{
  if(assemblyScene)assemblyDownload(JSON.stringify({format:'super-professeur-assembly-v1',unit:'mm',parts:assemblyParts,duration_s:Number($('assembly-duration').value),manufacturing_approved:false},null,2),'assemblage.json','application/json');
 });
 fillAssemblySelect();drawAssembly();
+
+/* SVG is built with fixed element names and numeric coordinates; labels use textContent. */
+const tubeSvg=$('tube-svg'),svgNS='http://www.w3.org/2000/svg';
+function tubeElement(tag,attrs={},value=null,parent=tubeSvg){
+ const el=document.createElementNS(svgNS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));
+ if(value!==null)el.textContent=value;parent.append(el);return el;
+}
+function drawTube(r){
+ tubeSvg.replaceChildren();
+ const el=(tag,attrs={},value=null)=>tubeElement(tag,attrs,value);
+ const line=(x1,y1,x2,y2,extra={})=>el('line',{x1,y1,x2,y2,stroke:'#334155','stroke-width':1.5,...extra});
+ const text=(x,y,value,extra={})=>el('text',{x,y,fill:'#172554','font-family':'sans-serif','font-size':16,...extra},value);
+ el('rect',{width:1000,height:580,fill:'#ffffff'});
+ text(24,34,'TUBE DROIT — COUPE AXIALE ET VUE EN BOUT',{'font-size':20,'font-weight':'bold'});
+ const defs=el('defs'),pattern=tubeElement('pattern',{id:'tube-hatch',patternUnits:'userSpaceOnUse',width:9,height:9,patternTransform:'rotate(45)'},null,defs);
+ tubeElement('path',{d:'M0 0 V9',stroke:'#64748b','stroke-width':1.2},null,pattern);
+ const [d,i,l]=r.size,k=Math.min(430/l,250/d),w=l*k,R=d*k/2,q=i*k/2,cy=240,x=300-w/2,cx=790;
+ const material={fill:'url(#tube-hatch)',stroke:'#0f172a','stroke-width':1.8};
+ el('rect',{x,y:cy-R,width:w,height:R-q,...material});
+ el('rect',{x,y:cy+q,width:w,height:R-q,...material});
+ line(x-20,cy,x+w+20,cy,{'stroke-dasharray':'12 5 2 5'});
+ el('circle',{cx,cy,r:R,...material});
+ el('circle',{cx,cy,r:q,fill:'#ffffff',stroke:'#0f172a','stroke-width':1.8});
+ line(cx-R-12,cy,cx+R+12,cy,{'stroke-dasharray':'12 5 2 5'});
+ line(cx,cy-R-12,cx,cy+R+12,{'stroke-dasharray':'12 5 2 5'});
+ function dim(x1,y1,x2,y2,label,tx,ty){
+  line(x1,y1,x2,y2);const ang=Math.atan2(y2-y1,x2-x1);
+  for(const [ax,ay,a] of [[x1,y1,ang],[x2,y2,ang+Math.PI]]){
+   for(const delta of [-.4,.4])line(ax,ay,ax+7*Math.cos(a+delta),ay+7*Math.sin(a+delta));
+  }
+  text(tx,ty,label,{'text-anchor':'middle'});
+ }
+ const bottom=cy+R+36;
+ line(x,cy+R,x,bottom+8);line(x+w,cy+R,x+w,bottom+8);
+ dim(x,bottom,x+w,bottom,'L = '+r.dimensions[2]+' mm',300,bottom+23);
+ text(300,423,'COUPE AXIALE A–A',{'text-anchor':'middle','font-weight':'bold'});
+ text(cx,423,'VUE EN BOUT',{'text-anchor':'middle','font-weight':'bold'});
+ text(cx,447,'Ø ext. '+r.dimensions[0]+' mm · Ø int. '+r.dimensions[1]+' mm',{'text-anchor':'middle','font-size':14});
+ text(24,475,'Épaisseur de paroi : '+r.wall_mm+' mm');
+ el('rect',{x:24,y:493,width:952,height:65,fill:'none',stroke:'#64748b'});
+ text(38,517,'SUPER PROFESSEUR · Plan pédagogique · Unités mm');
+ text(38,542,'Échelle visuelle commune — impression non certifiée — non destiné à la fabrication',{'font-size':14});
+}
+let tubeRev=0,tubeResult=null;
+$('tube-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++tubeRev,out=$('tube-status');tubeResult=null;$('tube-export').disabled=true;tubeSvg.replaceChildren();
+ try{const r=await request('/workspace/drawing/tube',fields('tube-',['outer','inner','length']));
+  if(rev!==tubeRev)return;drawTube(r);tubeResult=r;
+  out.textContent='Paroi exacte : '+r.wall_mm+' mm\\nSection de matière : '+r.area_pi_factor_mm2+' × π mm²\\nVolume : '+r.volume_pi_factor_mm3+' × π mm³\\nSurface totale : '+r.surface_pi_factor_mm2+' × π mm²';
+  $('tube-export').disabled=false;
+ }catch{if(rev===tubeRev)out.textContent='Tube invalide : dimensions positives et diamètre intérieur inférieur au diamètre extérieur.';}
+});
+$('tube-export').addEventListener('click',()=>{
+ if(tubeResult)assemblyDownload(new XMLSerializer().serializeToString(tubeSvg),'coupe-tube.svg','image/svg+xml');
+});
+/* Angles are measured from the normal. Ray lengths are schematic, not optical paths. */
+function drawOptics(r){
+ const c=$('optics-canvas'),g=c.getContext('2d'),x=c.width/2,y=c.height/2,len=180;
+ g.fillStyle='#eff6ff';g.fillRect(0,0,c.width,y);g.fillStyle='#ecfdf5';g.fillRect(0,y,c.width,y);
+ g.strokeStyle='#334155';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(c.width,y);g.stroke();
+ g.setLineDash([7,6]);g.beginPath();g.moveTo(x,30);g.lineTo(x,c.height-30);g.stroke();g.setLineDash([]);
+ g.font='17px system-ui';g.textBaseline='top';g.textAlign='left';g.fillStyle='#334155';g.fillText('Milieu 1 · n = '+r.n1,20,20);g.fillText('Milieu 2 · n = '+r.n2,20,c.height-35);g.fillText('Normale',x+12,28);
+ function ray(x1,y1,x2,y2,color){
+  g.strokeStyle=color;g.lineWidth=3;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();
+  const a=Math.atan2(y2-y1,x2-x1),mx=(x1+x2)/2,my=(y1+y2)/2;
+  g.beginPath();g.moveTo(mx-12*Math.cos(a-.45),my-12*Math.sin(a-.45));g.lineTo(mx,my);g.lineTo(mx-12*Math.cos(a+.45),my-12*Math.sin(a+.45));g.stroke();
+ }
+ const a=radians(r.incidence_deg);
+ ray(x-len*Math.sin(a),y-len*Math.cos(a),x,y,'#2563eb');
+ ray(x,y,x+len*Math.sin(a),y-len*Math.cos(a),'#dc2626');
+ if(r.refraction_deg!==null){const b=radians(r.refraction_deg);ray(x,y,x+len*Math.sin(b),y+len*Math.cos(b),'#15803d');}
+ g.fillStyle='#2563eb';g.fillText('Incident',20,60);g.fillStyle='#dc2626';g.fillText('Réfléchi',20,84);
+ g.fillStyle='#15803d';g.fillText(r.total_internal_reflection?'Réflexion totale interne':'Réfracté',20,y+20);
+}
+let opticsRev=0;
+$('optics-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++opticsRev,out=$('optics-status');$('optics-export').disabled=true;
+ const c=$('optics-canvas');c.getContext('2d').clearRect(0,0,c.width,c.height);
+ try{const r=await request('/workspace/lab/optics',fields('optics-',['n1','n2','incidence']));
+  if(rev!==opticsRev)return;drawOptics(r);
+  out.textContent='Réflexion : '+fmtGeo(r.reflection_deg)+'°\\n'+(r.total_internal_reflection?'Réflexion totale interne — aucun rayon transmis.':'Réfraction ≈ '+fmtGeo(r.refraction_deg)+'°')+(r.critical_deg===null?'':'\\nAngle critique ≈ '+fmtGeo(r.critical_deg)+'°');
+  $('optics-export').disabled=false;
+ }catch{if(rev===opticsRev)out.textContent='Paramètres invalides : indices de 1 à 10, incidence de 0 à moins de 90°.';}
+});
+$('optics-export').addEventListener('click',()=>exportCanvas('optics-canvas','optique.png'));
 """

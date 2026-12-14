@@ -14,6 +14,7 @@ from . import professor_workspace_geometry as workspace_geometry
 from . import professor_scientific_lab as scientific_lab
 from . import professor_workspace_3d as workspace_3d
 from . import professor_workspace_assembly as workspace_assembly
+from . import professor_workspace_precision as workspace_precision
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -94,6 +95,16 @@ class AssemblyPart(Request):
 
 class WorkspaceAssembly(Request):
     parts:list[AssemblyPart]=Field(min_length=1,max_length=8)
+
+class TechnicalTube(Request):
+    outer:Coordinate
+    inner:Coordinate
+    length:Coordinate
+
+class LabOptics(Request):
+    n1:Coordinate
+    n2:Coordinate
+    incidence:Coordinate
 
 class LabProjectile(Request):
     speed:Coordinate
@@ -261,6 +272,20 @@ def create_app(*,experimental_provider=None):
             return workspace_assembly.assembly([p.model_dump() for p in req.parts])
         except (ValueError,ZeroDivisionError,OverflowError):
             raise HTTPException(status_code=422,detail="Invalid assembly")
+
+    @app.post("/workspace/drawing/tube")
+    def technical_tube(req:TechnicalTube):
+        try:
+            return workspace_precision.tube(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid tubular section")
+
+    @app.post("/workspace/lab/optics")
+    def lab_optics(req:LabOptics):
+        try:
+            return workspace_precision.optics(**req.model_dump())
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid optics parameters")
 
     @app.get("/health")
     def health():
