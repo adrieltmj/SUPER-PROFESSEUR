@@ -221,3 +221,8 @@ G5 adaptation audit against existing recovery evidence and documented 120-case p
 ## G7 independent examiner handoff
 
 Prepared docs/LOGOS_G7_INDEPENDENT_EXAMINER_HANDOFF.md, verified against existing examiner, solver, transport and paired scoring code. No exam generated, no candidate change, no budget, no new gate. Independent author/custodian, actual question and answer files, and external reviews remain required. G5 adaptation open. Documentation only.
+
+
+## G2/G6 independent educator handoff — 2026-12-14
+
+Added docs/LOGOS_G2_G6_EDUCATOR_HANDOFF.md; verified final G2 artifact metadata and digest directly, unexpired until 2026-12-28T02:51:31Z. Reviewer instructions for all 144 sampled rows, 72 pairs, 64 errata and G6 real local workflows, including scope/refusal and unverified V3 warnings. Code inspection confirms G6 /question routes to logos_omega_hybrid.respond rather than the separate retrospective V2/autocorrection evaluator; do not equate the 120/120 diagnostic with workshop performance. No code or model change, no independent review received, no GPU start, no release. Next technical decision: bounded integration assessment of the already-developed solver versus current G6 routing before changing anything, with external reviews still mandatory.
