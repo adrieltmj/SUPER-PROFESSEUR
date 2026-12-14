@@ -8,7 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
-from .logos_omega_examiner import read_committed,validate_questions
+from .logos_omega_examiner import read_committed,validate_inference_questions
 from .logos_omega_gpu_diagnostic import MODEL,REVISION
 from .logos_omega_gpu_train import write_json
 from .logos_omega_neural import parameter_digest
@@ -44,7 +44,7 @@ def adapter_manifest(path,expected_sha):
 def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,confirm=False):
     if confirm is not True:raise ValueError("Explicit evaluation authorization required")
     rows=read_committed(questions,question_sha)
-    manifest=validate_questions(rows)
+    manifest=validate_inference_questions(rows)
     files=adapter_manifest(adapter,manifest_sha)
     root=Path(root);root.mkdir(parents=True,exist_ok=False)
     start=time.monotonic()
@@ -83,7 +83,7 @@ def evaluate(questions,question_sha,adapter,manifest_sha,adapter_sha,root,*,conf
     if parameter_digest(frozen)!=BASE_SHA:raise RuntimeError("Base changed")
     if parameter_digest(get_peft_model_state_dict(model))!=adapter_sha:raise RuntimeError("Adapter changed")
     write_json(root/"base.json",before);write_json(root/"candidate.json",after)
-    summary={"question_file_sha256":question_sha,"question_sha256":manifest["question_sha256"],
+    summary={"question_file_sha256":question_sha,"inference_questions_digest":manifest["question_sha256"],
              "adapter_manifest_sha256":manifest_sha,"adapter_parameter_sha256":adapter_sha,
              "adapter_files":files,"base_parameter_sha256":BASE_SHA,"cases":len(rows),
              "base_predictions_sha256":hashlib.sha256((root/"base.json").read_bytes()).hexdigest(),

@@ -36,3 +36,12 @@ def test_eval_requires_permission_before_gpu_or_file_access(tmp_path):
         evaluate(tmp_path/"missing","0"*64,tmp_path/"missing_adapter","0"*64,
                  "0"*64,tmp_path/"output")
     assert not (tmp_path/"output").exists()
+
+
+def test_gpu_rejects_private_metadata_before_adapter_or_cuda(tmp_path):
+    rows=[{"id":format(i,"064x"),"prompt":"Question "+str(i),"parameters":[1,2]} for i in range(1200)]
+    p=tmp_path/"private.json"
+    p.write_text(json.dumps(rows))
+    with pytest.raises(ValueError,match="question-only"):
+        evaluate(p,sha(p),tmp_path/"missing_adapter","0"*64,"0"*64,tmp_path/"output",confirm=True)
+    assert not (tmp_path/"output").exists()

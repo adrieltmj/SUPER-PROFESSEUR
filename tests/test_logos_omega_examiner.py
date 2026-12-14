@@ -72,3 +72,22 @@ def test_paired_retention_catches_hidden_regression(fixture_exam):
     good=grade_paired(rows,key,base,key,mode="neural_only")
     assert good["numeric_paired_gate_passed"] and good["retention"]==1.0
     assert not good["external_gate_passed"]
+
+
+def test_private_exam_projection_and_commitments(fixture_exam,tmp_path):
+    from super_professeur.logos_omega_examiner import export_inference_questions,validate_inference_questions
+    rows,key=fixture_exam
+    private=tmp_path/"private.json"
+    private.write_text(json.dumps(rows))
+    out=tmp_path/"inference.json"
+    report=export_inference_questions(private,hashlib.sha256(private.read_bytes()).hexdigest(),out)
+    public=read_committed(out,report["inference_questions_sha256"])
+    assert report["cases"]==1200
+    assert public==[{"id":r["id"],"prompt":r["prompt"]} for r in rows]
+    assert validate_inference_questions(public)["cases"]==1200
+    with pytest.raises(FileExistsError):
+        export_inference_questions(private,report["private_questions_sha256"],out)
+    with pytest.raises(ValueError,match="question-only"):
+        validate_inference_questions(rows)
+    with pytest.raises(ValueError,match="Duplicate"):
+        validate_inference_questions(public[:-1]+[public[0]])

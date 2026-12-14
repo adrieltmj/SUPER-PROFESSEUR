@@ -59,6 +59,43 @@ def validate_questions(rows):
             "question_sha256":digest(rows),"independence_verified":False,
             "requires_examiner_review":True}
 
+def validate_inference_questions(rows):
+    """Validate only transport integrity; private arithmetic validation stays offline."""
+    if type(rows) is not list or not MIN_CELL*len(DOMAINS)*len(LANGS)<=len(rows)<=MAX_CASES:
+        raise ValueError("Inference question count out of bounds")
+    ids=set();prompts=set()
+    for row in rows:
+        if type(row) is not dict or set(row)!={"id","prompt"}:
+            raise ValueError("Inference requires question-only records")
+        ident=row["id"];prompt=row["prompt"]
+        if not isinstance(ident,str) or not re.fullmatch("[0-9a-f]{64}",ident):
+            raise ValueError("Invalid inference question identity")
+        if type(prompt) is not str or not 1<=len(prompt)<=2048 or not prompt.strip():
+            raise ValueError("Invalid inference prompt")
+        normalized=" ".join(prompt.casefold().split())
+        if ident in ids or normalized in prompts:
+            raise ValueError("Duplicate inference question")
+        ids.add(ident);prompts.add(normalized)
+    return {"cases":len(rows),"question_sha256":digest(rows)}
+
+def inference_questions(rows):
+    """Project a validated private exam to the only authorized GPU input."""
+    validate_questions(rows)
+    result=[{"id":row["id"],"prompt":row["prompt"]} for row in rows]
+    validate_inference_questions(result)
+    return result
+
+def export_inference_questions(private_path,private_sha256,output):
+    rows=read_committed(private_path,private_sha256)
+    projected=inference_questions(rows)
+    data=json.dumps(projected,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    if len(data)>MAX_BYTES:
+        raise ValueError("Inference export exceeds byte limit")
+    with Path(output).open("xb") as f:
+        f.write(data)
+    return {"cases":len(projected),"private_questions_sha256":private_sha256,
+            "inference_questions_sha256":hashlib.sha256(data).hexdigest()}
+
 def grade(rows,key,predictions,*,mode):
     manifest=validate_questions(rows)
     if mode not in MODES:
