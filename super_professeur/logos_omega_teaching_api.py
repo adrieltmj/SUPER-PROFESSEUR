@@ -3,7 +3,9 @@
 Explicit practice and review operations. No externally accessible deployment,
 no persistent user data, training or automatic neural fallback.
 """
+import os
 from functools import lru_cache
+from . import professor_infinity_offline as offline_workspace
 from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
@@ -252,7 +254,17 @@ class Composition(Request):
 def _bank():
     return {r["id"]:r for r in dataset()}
 
-def create_app(*,experimental_provider=None):
+class OfflineExport(Request):
+    data:dict
+
+class OfflineRestore(Request):
+    snapshot:str=Field(min_length=1,max_length=offline_workspace.MAX_BYTES)
+
+def create_app(*,experimental_provider=None,offline=None):
+    if offline is None:
+        offline=os.environ.get("SP_OFFLINE")=="1"
+    if type(offline) is not bool:
+        raise ValueError("Invalid offline mode")
     bibliography=workspace_bibliography.Bibliography()
     app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
                 docs_url=None,redoc_url=None,openapi_url=None)
@@ -454,10 +466,12 @@ def create_app(*,experimental_provider=None):
 
     @app.get("/workspace/research/bibliography/status")
     def bibliography_status():
-        return {"enabled":bibliography.enabled(),"provider":"crossref","metadata_only":True}
+        return {"enabled":not offline and bibliography.enabled(),"provider":"crossref","metadata_only":True}
 
     @app.post("/workspace/research/bibliography")
     def bibliography_search(req:BibliographicQuery):
+        if offline:
+            raise HTTPException(status_code=403,detail="Offline mode")
         try:
             return bibliography.search(req.query,req.rows,req.consent)
         except workspace_bibliography.NetworkDisabled:
@@ -469,10 +483,32 @@ def create_app(*,experimental_provider=None):
         except (ValueError,UnicodeError):
             raise HTTPException(status_code=422,detail="Invalid bibliographic query")
 
+    @app.get("/workspace/offline/status")
+    def offline_status():
+        return {"offline_mode":offline,"bibliography_enabled":not offline and bibliography.enabled(),
+                "experimental_enabled":not offline and experimental_provider is not None,
+                "snapshot_version":offline_workspace.VERSION,"snapshot_sections":["document","research"],
+                "server_required":True,"automatic_sync":False}
+
+    @app.post("/workspace/offline/export")
+    def offline_export(req:OfflineExport):
+        try:
+            return Response(offline_workspace.export_snapshot(req.data),media_type="application/json",
+                            headers={"Content-Disposition":"attachment; filename=workspace-backup.json","Cache-Control":"no-store"})
+        except (ValueError,TypeError,UnicodeError,RecursionError):
+            raise HTTPException(status_code=422,detail="Invalid workspace snapshot")
+
+    @app.post("/workspace/offline/restore")
+    def offline_restore(req:OfflineRestore):
+        try:
+            return offline_workspace.restore_snapshot(req.snapshot)
+        except (ValueError,TypeError,UnicodeError,RecursionError):
+            raise HTTPException(status_code=422,detail="Invalid workspace snapshot")
+
     @app.get("/health")
     def health():
         return {"status":"ready","scope":"six scoped skills",
-                "neural_available":experimental_provider is not None,"neural_certified":False,"external_validation":False,
+                "neural_available":not offline and experimental_provider is not None,"neural_certified":False,"external_validation":False,
                 "training_enabled":False}
 
     @app.post("/question")
@@ -503,7 +539,7 @@ def create_app(*,experimental_provider=None):
 
     @app.post("/experimental/draft")
     async def experimental_draft(req:Question):
-        if experimental_provider is None:
+        if offline or experimental_provider is None:
             raise HTTPException(status_code=503,detail="Experimental V3 not loaded")
         prefix= "Réponds en français.\n\n" if req.language=="fr" else "Answer in English.\n\n"
         instruction=prefix+req.question
