@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -84,7 +84,15 @@ print(energie(5, 4))
 <canvas class="math-canvas" id="cell-canvas" width="800" height="440" aria-label="Schéma de cellule"></canvas><label for="cell-organelle">Structure à étudier</label><select id="cell-organelle" disabled></select><output id="cell-status" aria-live="polite"></output><button id="cell-png" type="button" disabled>Exporter PNG</button>
 <h3>Hérédité mendélienne · un locus</h3><form id="cross-form"><div class="pair"><div><label for="cross-p1">Parent 1</label><select id="cross-p1"><option>AA</option><option selected>Aa</option><option>aa</option></select></div><div><label for="cross-p2">Parent 2</label><select id="cross-p2"><option>AA</option><option selected>Aa</option><option>aa</option></select></div></div><button>Construire l’échiquier de Punnett</button></form><div id="cross-grid"></div><output id="cross-status" aria-live="polite"></output><small>Modèle à deux allèles avec dominance complète et ségrégation équiprobable. Ne décrit pas les traits humains complexes.</small>
 <h3>Mitose · animation par étapes</h3><canvas class="math-canvas" id="mitosis-canvas" width="800" height="380" aria-label="Étapes schématiques de division cellulaire"></canvas><label for="mitosis-step">Étape</label><input type="range" id="mitosis-step" min="0" max="5" step="1" value="0" disabled><output id="mitosis-status" aria-live="polite"></output><div class="board-actions"><button id="mitosis-play" type="button" disabled aria-pressed="false">Lire</button><button id="mitosis-png" type="button" disabled>Exporter PNG</button></div>
-<h3>ADN · double hélice schématique</h3><canvas class="math-canvas" id="dna-canvas" width="800" height="440" aria-label="Double hélice de l’ADN"></canvas><label for="dna-angle">Rotation de la représentation 3D</label><input type="range" id="dna-angle" min="-180" max="180" value="30" disabled><output id="dna-status" aria-live="polite"></output><button id="dna-png" type="button" disabled>Exporter PNG</button><small>Exemple fictif de paires complémentaires ; ni structure atomique mesurée ni fonction génétique attribuée.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<h3>ADN · double hélice schématique</h3><canvas class="math-canvas" id="dna-canvas" width="800" height="440" aria-label="Double hélice de l’ADN"></canvas><label for="dna-angle">Rotation de la représentation 3D</label><input type="range" id="dna-angle" min="-180" max="180" value="30" disabled><output id="dna-status" aria-live="polite"></output><button id="dna-png" type="button" disabled>Exporter PNG</button><small>Exemple fictif de paires complémentaires ; ni structure atomique mesurée ni fonction génétique attribuée.</small></section><section id="scientific-data"><h2>SCIENTIFIC DATA STUDIO · Tableur et statistiques</h2><p>Tableur numérique à deux colonnes, jusqu’à 200 lignes. X et Y : décimaux ou fractions. Y accepte aussi =X+2, =X-2, =X*2 ou =X/2 ; pas de code arbitraire.</p>
+<form id="data-form"><div class="board-actions"><button id="data-add" type="button">Ajouter une ligne</button><button id="data-remove" type="button">Retirer la dernière</button><button id="data-example" type="button">Exemple linéaire</button></div>
+<div class="data-table-scroll"><table><thead><tr><th>Ligne</th><th>X</th><th>Y</th></tr></thead><tbody id="data-rows"></tbody></table></div><button>Analyser les données</button></form>
+<label for="data-import">Importer CSV UTF-8 (en-tête X,Y ; 64 Kio maximum)</label><input id="data-import" type="file" accept=".csv,text/csv">
+<output id="data-status" aria-live="polite"></output><div class="board-actions"><button id="data-csv" disabled type="button">CSV numérique</button><button id="data-report" disabled type="button">Rapport JSON</button><button id="data-png" disabled type="button">Graphique PNG</button></div>
+<label for="data-chart">Graphique</label><select id="data-chart"><option value="scatter">Nuage de points et régression</option><option value="line">Courbe dans l’ordre des lignes</option><option value="histogram">Histogramme de Y</option></select>
+<canvas class="math-canvas" id="data-canvas" width="900" height="520" aria-label="Graphique des données scientifiques"></canvas>
+<small>Variance et écart-type d’échantillon (n−1). Incertitude-type A de la moyenne sous hypothèse de répétitions indépendantes ; pas d’incertitude instrumentale ni d’intervalle de confiance. Une corrélation ne démontre pas la causalité.</small>
+<h3>Probabilités · distribution binomiale</h3><form id="binomial-form"><div class="pair"><div><label for="binomial-n">Nombre d’essais (1–100)</label><input id="binomial-n" type="number" min="1" max="100" step="1" value="10" required></div><div><label for="binomial-p">Probabilité de succès</label><input id="binomial-p" value="1/2" maxlength="80" required></div></div><button>Calculer la distribution</button></form><canvas class="math-canvas" id="binomial-canvas" width="900" height="420" aria-label="Distribution binomiale"></canvas><output id="binomial-status" aria-live="polite"></output><button id="binomial-png" disabled type="button">Exporter PNG</button><small>Essais de Bernoulli indépendants et probabilité constante. Résultats affichés numériquement.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -96,6 +104,7 @@ CSS="""
 #precision{grid-column:1/-1}#tube-svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #94a3b8;border-radius:8px}
 #chemistry{grid-column:1/-1}#periodic-grid{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;margin:12px 0}#periodic-grid button{font-size:clamp(8px,1.4vw,14px);min-width:0;padding:4px 0;line-height:1.2;white-space:nowrap}#periodic-grid button[aria-pressed=true]{outline:2px solid #38bdf8;outline-offset:-2px}#chemistry input[type=range]{padding:0}
 #biology{grid-column:1/-1}#biology input[type=range]{padding:0}#cross-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:12px 0;max-width:360px}#cross-grid span{padding:10px;text-align:center;background:#e2e8f0;color:#0f172a;border-radius:5px}#cross-grid span[data-offspring=true]{background:#bfdbfe}
+#scientific-data{grid-column:1/-1}.data-table-scroll{max-height:380px;overflow:auto}#data-rows input{min-width:0;width:100%;box-sizing:border-box}#data-rows td{vertical-align:middle}#data-rows td:first-child{width:3em}#data-rows td:nth-child(n+2){width:45%}
 """
 JS="""
 'use strict';
@@ -805,4 +814,84 @@ async function loadBiology(){
  }catch{$('mitosis-status').textContent='Référence indisponible.';$('dna-status').textContent='Référence indisponible.';}
 }
 void loadBiology();
+
+/* Two-column numeric table; no eval or execution of imported formulas. */
+let dataResult=null,dataRevision=0,dataImportRevision=0;
+const dataRows=$('data-rows');
+function invalidateData(){
+ ++dataRevision;++dataImportRevision;dataResult=null;
+ for(const id of ['data-csv','data-report','data-png'])$(id).disabled=true;
+ $('data-status').textContent='Données à analyser.';
+ const c=$('data-canvas');c.getContext('2d').clearRect(0,0,c.width,c.height);
+}
+function dataControls(){
+ $('data-add').disabled=dataRows.children.length>=200;$('data-remove').disabled=dataRows.children.length<=1;
+ Array.from(dataRows.children).forEach((tr,i)=>{tr.firstChild.textContent=String(i+1);tr.querySelectorAll('input').forEach((input,j)=>input.setAttribute('aria-label',(j?'Y':'X')+' ligne '+(i+1)));});
+}
+function makeDataRow(values){
+ const tr=document.createElement('tr'),label=document.createElement('td');tr.append(label);
+ for(const value of values){const td=document.createElement('td'),input=document.createElement('input');input.value=value;input.maxLength=80;input.required=true;input.addEventListener('input',invalidateData);td.append(input);tr.append(td);}
+ return tr;
+}
+function fillData(rows){dataRows.replaceChildren(...rows.map(makeDataRow));dataControls();invalidateData();}
+const exampleData=()=>[['1','3'],['2','5'],['3','7'],['4','9'],['5','11']];
+fillData(exampleData());
+$('data-add').addEventListener('click',()=>{if(dataRows.children.length<200){dataRows.append(makeDataRow(['0','0']));dataControls();invalidateData();}});
+$('data-remove').addEventListener('click',()=>{if(dataRows.children.length>1){dataRows.lastChild.remove();dataControls();invalidateData();}});
+$('data-example').addEventListener('click',()=>{if(window.confirm('Remplacer les données actuelles ?'))fillData(exampleData());});
+$('data-import').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ const rev=++dataImportRevision;
+ try{if(file.size>65536)throw Error('size');const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  const r=await request('/workspace/data/csv',{text});if(rev!==dataImportRevision)return;
+  if(window.confirm('Remplacer les données par le CSV validé ?'))fillData(r.rows);
+ }catch{if(rev===dataImportRevision)$('data-status').textContent='CSV refusé : données actuelles conservées.';}
+});
+function bounds(values){
+ const lo=Math.min(...values),hi=Math.max(...values),pad=lo===hi?Math.max(Math.abs(lo)*.1,1e-6):(hi-lo)*.08;
+ return [lo-pad,hi+pad];
+}
+function drawData(){
+ if(!dataResult)return;
+ const c=$('data-canvas'),r=dataResult,kind=$('data-chart').value;
+ if(kind==='histogram'){
+  const bins=r.histogram,first=bins[0],last=bins[bins.length-1],domain=bounds([first.low,last.high]),{g,X,Y}=frame(c,...domain,0,Math.max(...bins.map(b=>b.count))*1.15);
+  for(const b of bins){const left=b.low===b.high?domain[0]+(domain[1]-domain[0])*.25:b.low,right=b.low===b.high?domain[1]-(domain[1]-domain[0])*.25:b.high;
+   g.fillStyle='#2563eb';g.fillRect(X(left)+1,Y(b.count),Math.max(1,X(right)-X(left)-2),Y(0)-Y(b.count));}
+  return;
+ }
+ const regression=kind==='scatter'?r.regression:null,all=r.points.concat(regression?regression.line:[]),{g,X,Y}=frame(c,...bounds(all.map(p=>p[0])),...bounds(all.map(p=>p[1])));
+ function path(points,color){g.strokeStyle=color;g.lineWidth=2.5;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.stroke();}
+ if(kind==='line')path(r.points,'#2563eb');
+ if(regression)path(regression.line,'#dc2626');
+ for(const [x,y] of r.points){g.fillStyle='#2563eb';g.beginPath();g.arc(X(x),Y(y),4,0,Math.PI*2);g.fill();}
+}
+function statsText(k,v){
+ const f=x=>x===null?'non défini':fmtGeo(x);
+ return k+' : moyenne '+f(v.mean)+' · médiane '+f(v.median)+' · variance '+f(v.sample_variance)+' · écart-type '+f(v.sample_sd)+' · uA '+f(v.type_a_standard_uncertainty);
+}
+$('data-form').addEventListener('submit',async e=>{
+ e.preventDefault();invalidateData();const rev=dataRevision,out=$('data-status');
+ const rows=Array.from(dataRows.children).map(tr=>Array.from(tr.querySelectorAll('input')).map(i=>i.value));
+ try{const r=await request('/workspace/data/analyze',{rows});if(rev!==dataRevision)return;
+  dataResult=r;const a=r.regression,reg=a?'Régression Y = '+fmtGeo(a.slope)+' × X + ('+fmtGeo(a.intercept)+') · R² = '+(a.r_squared===null?'non défini':fmtGeo(a.r_squared))+' · r = '+(a.correlation===null?'non défini':fmtGeo(a.correlation)):'Régression non définie (X constant).';
+  out.textContent=r.points.length+' observations\\n'+statsText('X',r.x)+'\\n'+statsText('Y',r.y)+'\\n'+reg;
+  drawData();for(const id of ['data-csv','data-report','data-png'])$(id).disabled=false;
+ }catch{if(rev===dataRevision)out.textContent='Données invalides : vérifie les nombres, formules et limites de précision.';}
+});
+$('data-chart').addEventListener('change',drawData);
+$('data-csv').addEventListener('click',()=>{if(dataResult)assemblyDownload('X,Y\\n'+dataResult.points.map(p=>p.join(',')).join('\\n')+'\\n','donnees-numeriques.csv','text/csv');});
+$('data-report').addEventListener('click',()=>{if(dataResult)assemblyDownload(JSON.stringify(dataResult,null,2),'analyse-scientifique.json','application/json');});
+$('data-png').addEventListener('click',()=>{if(dataResult)exportCanvas('data-canvas','graphique-scientifique.png');});
+let binomialRev=0;
+$('binomial-form').addEventListener('submit',async e=>{
+ e.preventDefault();const rev=++binomialRev,out=$('binomial-status'),c=$('binomial-canvas');$('binomial-png').disabled=true;c.getContext('2d').clearRect(0,0,c.width,c.height);
+ try{const r=await request('/workspace/data/binomial',{trials:Number($('binomial-n').value),probability:$('binomial-p').value});if(rev!==binomialRev)return;
+  const {g,X,Y}=frame(c,-.5,r.trials+.5,0,Math.max(...r.points.map(p=>p[1]))*1.12);
+  for(const [x,y] of r.points){g.fillStyle='#2563eb';g.fillRect(X(x-.38),Y(y),X(x+.38)-X(x-.38),Y(0)-Y(y));}
+  out.textContent='Espérance : '+fmtGeo(r.mean)+' · Variance : '+fmtGeo(r.variance)+' · Somme exacte des probabilités : 1';
+  $('binomial-png').disabled=false;
+ }catch{if(rev===binomialRev)out.textContent='Paramètres invalides.';}
+});
+$('binomial-png').addEventListener('click',()=>exportCanvas('binomial-canvas','distribution-binomiale.png'));
 """

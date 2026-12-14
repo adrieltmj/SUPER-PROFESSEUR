@@ -17,6 +17,7 @@ from . import professor_workspace_assembly as workspace_assembly
 from . import professor_workspace_precision as workspace_precision
 from . import professor_workspace_chemistry as chemistry
 from . import professor_workspace_biology as biology
+from . import professor_workspace_data as workspace_data
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -133,6 +134,16 @@ class BiologyCross(Request):
 
 class BiologyCell(Request):
     kind:Literal["animal","plant"]
+
+class ScientificData(Request):
+    rows:list[Annotated[list[Coordinate],Field(min_length=2,max_length=2)]]=Field(min_length=1,max_length=200)
+
+class ScientificCSV(Request):
+    text:str=Field(min_length=1,max_length=65536)
+
+class ScientificBinomial(Request):
+    trials:int=Field(ge=1,le=100)
+    probability:Coordinate
 
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
@@ -350,6 +361,27 @@ def create_app(*,experimental_provider=None):
     @app.post("/workspace/biology/cross")
     def biology_cross(req:BiologyCross):
         return biology.cross(req.parent1,req.parent2)
+
+    @app.post("/workspace/data/analyze")
+    def workspace_data_analyze(req:ScientificData):
+        try:
+            return workspace_data.analyze(req.rows)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid scientific data")
+
+    @app.post("/workspace/data/csv")
+    def workspace_data_csv(req:ScientificCSV):
+        try:
+            return workspace_data.import_csv(req.text)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid scientific CSV")
+
+    @app.post("/workspace/data/binomial")
+    def workspace_data_binomial(req:ScientificBinomial):
+        try:
+            return workspace_data.binomial(req.trials,req.probability)
+        except (ValueError,ZeroDivisionError,OverflowError):
+            raise HTTPException(status_code=422,detail="Invalid binomial parameters")
 
     @app.get("/health")
     def health():

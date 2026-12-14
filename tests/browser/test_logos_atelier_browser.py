@@ -583,3 +583,31 @@ def test_workspace_biology_cell_genetics_and_animation(page,serve):
         page.locator("#dna-png").click()
     assert download.value.suggested_filename=="adn.png"
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_scientific_data_studio(page,serve):
+    page.goto(serve()+"workspace")
+    page.locator("#data-form button").last.click()
+    pw.expect(page.locator("#data-status")).to_contain_text("R² = 1")
+    pw.expect(page.locator("#data-status")).to_contain_text("5 observations")
+    canvas=page.locator("#data-canvas")
+    initial=canvas.evaluate("(c)=>c.toDataURL()")
+    page.locator("#data-chart").select_option("histogram")
+    assert canvas.evaluate("(c)=>c.toDataURL()")!=initial
+    with page.expect_download() as download:
+        page.locator("#data-csv").click()
+    assert download.value.suggested_filename=="donnees-numeriques.csv"
+    assert download.value.path().read_text().splitlines()[0]=="X,Y"
+    page.locator("#data-rows input").nth(1).fill("=X*2")
+    pw.expect(page.locator("#data-csv")).to_be_disabled()
+    page.locator("#data-form button").last.click()
+    pw.expect(page.locator("#data-status")).to_contain_text("5 observations")
+    page.once("dialog",lambda d:d.accept())
+    page.locator("#data-import").set_input_files({"name":"test.csv","mimeType":"text/csv","buffer":b"X,Y\n1,2\n3,6\n"})
+    pw.expect(page.locator("#data-rows tr")).to_have_count(2)
+    page.locator("#data-form button").last.click()
+    pw.expect(page.locator("#data-status")).to_contain_text("2 observations")
+    page.locator("#binomial-form button").click()
+    pw.expect(page.locator("#binomial-status")).to_contain_text("Espérance : 5")
+    pw.expect(page.locator("#binomial-status")).to_contain_text("Somme exacte des probabilités : 1")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
