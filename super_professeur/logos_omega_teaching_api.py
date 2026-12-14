@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .contracts import ModelRequest, ModelResponse
 from .providers import ProviderError
@@ -24,6 +24,13 @@ class Request(BaseModel):
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
     language:Literal["fr","en"]="fr"
+
+    @field_validator("question")
+    @classmethod
+    def nonblank_question(cls,value):
+        value=value.strip()
+        if not value:raise ValueError("Question must not be blank")
+        return value
 
 class Lesson(Request):
     query:str=Field(min_length=1,max_length=256)
@@ -84,8 +91,12 @@ def create_app(*,experimental_provider=None):
     async def experimental_draft(req:Question):
         if experimental_provider is None:
             raise HTTPException(status_code=503,detail="Experimental V3 not loaded")
+        prefix= "Réponds en français.\n\n" if req.language=="fr" else "Answer in English.\n\n"
+        instruction=prefix+req.question
+        if len(instruction)>1024:
+            raise HTTPException(status_code=422,detail="Question exceeds experimental instruction limit")
         try:
-            r=await experimental_provider.generate(ModelRequest(req.question,384))
+            r=await experimental_provider.generate(ModelRequest(instruction,384))
         except ProviderError:
             raise HTTPException(status_code=503,detail="Experimental inference unavailable")
         if not isinstance(r,ModelResponse) or r.provider!=PROVIDER or not r.text.strip() or len(r.text)>4096:

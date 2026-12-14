@@ -117,3 +117,29 @@ def test_atelier_experimental_surface_is_opt_in_and_fail_closed():
     assert "node('pre',r.draft)" in js and "innerHTML" not in js
     assert client.get("/health").json()["neural_available"] is False
     assert client.post("/experimental/draft",json={"question":"test"}).status_code==503
+
+
+def test_question_whitespace_validation_and_experimental_language():
+    from super_professeur.contracts import ModelResponse
+    from super_professeur.logos_v3_provider import PROVIDER
+    class Recorder:
+        def __init__(self):self.requests=[]
+        async def generate(self,request):
+            self.requests.append(request)
+            return ModelResponse("Unverified draft",PROVIDER)
+    model=Recorder()
+    c=TestClient(create_app(experimental_provider=model))
+    for route in ("/question","/experimental/draft"):
+        for blank in (" ","\t\n","\u00a0"):
+            assert c.post(route,json={"question":blank}).status_code==422
+    assert not model.requests
+    for lang,prefix in (("fr","Réponds en français.\n\n"),("en","Answer in English.\n\n")):
+        r=c.post("/experimental/draft",json={"question":"  Explain fractions  ","language":lang})
+        assert r.status_code==200 and r.json()["verified"] is False
+        assert model.requests[-1].instruction==prefix+"Explain fractions"
+        assert model.requests[-1].max_output_tokens==384
+        max_question=1024-len(prefix)
+        assert c.post("/experimental/draft",json={"question":"x"*max_question,"language":lang}).status_code==200
+        count=len(model.requests)
+        assert c.post("/experimental/draft",json={"question":"x"*(max_question+1),"language":lang}).status_code==422
+        assert len(model.requests)==count
