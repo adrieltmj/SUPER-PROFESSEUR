@@ -5,6 +5,8 @@ no persistent user data, training or automatic neural fallback.
 """
 import os
 from functools import lru_cache
+from dataclasses import asdict
+from . import professor_infinity_resources as infinity_resources
 from . import professor_infinity_offline as offline_workspace
 from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Request as HTTPRequest
@@ -482,6 +484,14 @@ def create_app(*,experimental_provider=None,offline=None):
             raise HTTPException(status_code=502,detail="Bibliographic provider unavailable")
         except (ValueError,UnicodeError):
             raise HTTPException(status_code=422,detail="Invalid bibliographic query")
+
+    @app.get("/workspace/resources")
+    def workspace_resources(mode:Literal["eco","balanced","performance"]="balanced"):
+        try:
+            hardware=infinity_resources.probe()
+            return {"hardware":asdict(hardware),"policy":infinity_resources.plan(hardware,mode)}
+        except (OSError,ValueError,AttributeError,OverflowError):
+            raise HTTPException(status_code=503,detail="Local hardware probe unavailable")
 
     @app.get("/workspace/offline/status")
     def offline_status():
