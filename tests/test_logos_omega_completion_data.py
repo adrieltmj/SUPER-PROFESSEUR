@@ -12,6 +12,31 @@ def test_frozen_corpus_export(tmp_path):
     assert m["records"]==m["arithmetic_verified"]==14400
     assert m["protected_overlap"]==0 and not m["independent_pedagogy_review"]
     assert check(root)==m
+    from collections import Counter
+    from super_professeur.logos_omega_corpus_freeze import review_errata
+    from super_professeur.logos_omega_foundation import digest
+    rows=[json.loads(line) for line in (root/"corpus.jsonl").read_text().splitlines()]
+    errata=json.loads((root/"review-errata.json").read_text())
+    assert errata==review_errata(rows)
+    assert digest(rows)==PIN
+    assert errata["records"]==64 and errata["entries_sha256"]==digest(errata["entries"])
+    assert not errata["independent_review"] and not errata["training_performed"]
+    expected={r["id"]:r for r in rows if r["topic"]=="ohm_law" and r["source"]=="omega-exact-teacher-v1" and Fraction(r["parameters"][1])==1}
+    assert {e["row_id"] for e in errata["entries"]}==set(expected)
+    assert Counter(e["language"] for e in errata["entries"])=={"fr":32,"en":32}
+    for e in errata["entries"]:
+        original=expected[e["row_id"]]
+        assert e["original_correction"]==original["correction"]
+        assert e["counterexample"]==original["counterexample"]
+        assert e["canonical_problem_id"]==original["canonical_problem_id"]
+        assert not e["training_eligible"]
+        assert original["expected"] in e["correction"]
+        assert e["misconception"]=="invalid_numeric_addition_of_resistance_and_current"
+        assert ("dimensionnellement incorrect" if e["language"]=="fr" else "dimensionally invalid") in e["correction"]
+        assert ("fortuitement" if e["language"]=="fr" else "happens to give") in e["correction"]
+    with pytest.raises(ValueError,match="frozen corpus"):
+        review_errata(rows[:-1])
+
     p=root/"manifest.json"
     changed={**m,"records":1}
     p.write_text(json.dumps(changed))
