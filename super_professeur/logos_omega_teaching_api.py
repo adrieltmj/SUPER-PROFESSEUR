@@ -10,6 +10,8 @@ from fastapi.responses import HTMLResponse, Response
 from .logos_omega_teaching_ui import HTML, CSS, JS, HEADERS
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
+from .logos_question_generalization import answer_question
+from .logos_omega_reasoning import verify
 from .contracts import ModelRequest, ModelResponse
 from .providers import ProviderError
 from .logos_v3_provider import PROVIDER
@@ -85,7 +87,23 @@ def create_app(*,experimental_provider=None):
 
     @app.post("/question")
     async def question(req:Question):
-        return await respond(req.question,language=req.language)
+        # Preserve established calculations, unit conversions, knowledge and
+        # invalid/ambiguous handling. Extend only an explicit old abstention.
+        previous = await respond(req.question, language=req.language)
+        if previous["status"] != "abstained":
+            return previous
+        extended = answer_question(req.question)
+        if extended["status"] != "answered":
+            return previous
+        domain, operands, proof = extended["domain"], extended["operands"], extended["proof"]
+        if not verify(domain, operands, proof) or proof["answer"] != extended["answer"]:
+            return previous
+        return {"status": "verified_calculation", "answer": proof["answer"],
+                "domain": domain, "proof": proof, "normalized_operands": operands,
+                "mode": "tool_assisted", "neural_used": False,
+                "verification_scope": "canonical arithmetic only",
+                "external_validation": False, "question_protocol": extended["protocol"],
+                "question_route": extended["route"]}
 
     @app.post("/experimental/draft")
     async def experimental_draft(req:Question):

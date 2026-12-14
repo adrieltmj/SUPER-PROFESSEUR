@@ -226,3 +226,8 @@ Prepared docs/LOGOS_G7_INDEPENDENT_EXAMINER_HANDOFF.md, verified against existin
 ## G2/G6 independent educator handoff — 2026-12-14
 
 Added docs/LOGOS_G2_G6_EDUCATOR_HANDOFF.md; verified final G2 artifact metadata and digest directly, unexpired until 2026-12-28T02:51:31Z. Reviewer instructions for all 144 sampled rows, 72 pairs, 64 errata and G6 real local workflows, including scope/refusal and unverified V3 warnings. Code inspection confirms G6 /question routes to logos_omega_hybrid.respond rather than the separate retrospective V2/autocorrection evaluator; do not equate the 120/120 diagnostic with workshop performance. No code or model change, no independent review received, no GPU start, no release. Next technical decision: bounded integration assessment of the already-developed solver versus current G6 routing before changing anything, with external reviews still mandatory.
+
+
+## G6 bounded question-engine integration — 2026-12-14
+
+Following successful CI 49314999203 (5/5), extend /question only when legacy respond explicitly abstains; preserve old verified unit conversion, invalid/ambiguous and knowledge paths unchanged. V2 question-only solver returns canonical proof and route, rechecked before adapting to existing response contract; no neural draft promotion or automatic inference. Added four API regression tests covering all 120 known internal problems, 24 known formulations, selected refusals, old unit conversions and knowledge, and fail-closed proof mismatch. CI pending; expectations are not measured results yet. This is scoped G6 integration, not general intelligence, G7 independence or pedagogical certification. Model weights and corpus unchanged, G5 adaptation remains unresolved, no fourth recipe, no paid GPU or main merge.
