@@ -103,3 +103,17 @@ def test_experimental_provider_failure_and_invalid_identity():
         c=TestClient(create_app(experimental_provider=model))
         assert c.post("/experimental/draft",json={"question":"x"}).status_code==503
         assert c.post("/question",json={"question":"Solve 3x + 2 = 11."}).json()["answer"]=="3"
+
+
+def test_atelier_experimental_surface_is_opt_in_and_fail_closed():
+    h=client.get("/").text
+    js=client.get("/atelier.js").text
+    assert 'id="experimental" hidden' in h
+    assert 'id="draft-ask" disabled' in h
+    assert 'id="draft-consent" type="checkbox"' in h
+    assert "neural_available===true" in js and "neural_certified===false" in js
+    assert "!$('draft-consent').checked" in js
+    assert "r.eligible_for_teaching_as_fact!==false" in js
+    assert "node('pre',r.draft)" in js and "innerHTML" not in js
+    assert client.get("/health").json()["neural_available"] is False
+    assert client.post("/experimental/draft",json={"question":"test"}).status_code==503
