@@ -4,8 +4,9 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p><label for="energy-mode">Profil énergétique des animations</label><select id="energy-mode"><option value="auto">Automatique</option><option value="eco">Économie</option><option value="balanced">Équilibré</option><option value="performance">Performance</option></select><output id="energy-status" aria-live="polite"></output></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a><a href="#bibliography">Publications</a></nav>
+<nav aria-label="Outils"><a href="#infinity-control">Ressources</a><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a><a href="#bibliography">Publications</a></nav>
 <div class="workspace">
+<section id="infinity-control"><h2>T. INFINITY · Ressources et sauvegardes</h2><p>Diagnostic du serveur local, recommandations de ressources et sauvegardes manuelles. Les recommandations ne limitent pas encore les processus du système.</p><button id="resource-refresh" type="button">Actualiser les ressources</button><output id="resource-status" aria-live="polite">Diagnostic en attente.</output><output id="offline-status" aria-live="polite">Vérification du mode hors ligne…</output><h3>Sauvegarde de travail</h3><p>Inclure les brouillons valides de votre choix. Aucun poids neuronal ni synchronisation automatique. Le fichier exporté n’est pas chiffré.</p><label><input id="backup-document" type="checkbox" checked> Rapport scientifique</label><label><input id="backup-research" type="checkbox"> Dossier de recherche</label><button id="backup-export" type="button">Exporter la sauvegarde</button><label for="backup-import">Restaurer une sauvegarde JSON (600 000 octets maximum)</label><input id="backup-import" type="file" accept=".json,application/json"><output id="backup-status" aria-live="polite"></output></section>
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
 <label for="operation">Opération</label><select id="operation"><option value="add">Addition +</option><option value="sub">Soustraction −</option><option value="mul">Multiplication ×</option><option value="div">Division ÷</option><option value="pow">Puissance ^</option></select>
@@ -124,6 +125,7 @@ CSS="""
 #document-studio{grid-column:1/-1}#report-preview{background:#fff;color:#172033;padding:20px;border-radius:8px;overflow-wrap:anywhere}#report-preview:empty{display:none}#report-preview p,#report-preview pre{white-space:pre-wrap;overflow-wrap:anywhere}#report-preview pre{background:#edf2f7;padding:12px}#report-preview h2{border-bottom:1px solid #cbd5e1}#report-references>div,#report-equations>div{border:1px solid #94a3b8;border-radius:8px;padding:10px;margin:8px 0}#report-form textarea{box-sizing:border-box;width:100%}
 #research-studio{grid-column:1/-1}#research-studio textarea{width:100%;box-sizing:border-box}#research-studio fieldset{min-width:0;border:1px solid #94a3b8;border-radius:8px;margin:10px 0;padding:12px}#research-status{overflow-wrap:anywhere}
 #bibliography{grid-column:1/-1}#bib-results article{border:1px solid #94a3b8;border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}#bib-consent{width:auto;display:inline-block}#bib-status{overflow-wrap:anywhere}
+#infinity-control{grid-column:1/-1}#infinity-control input[type=checkbox]{width:auto;min-height:0;vertical-align:middle}#resource-status,#backup-status{overflow-wrap:anywhere}
 """
 JS="""
 'use strict';
@@ -1104,4 +1106,80 @@ $('bib-export').addEventListener('click',()=>{if(bibResult)assemblyDownload(JSON
 $('energy-mode').addEventListener('change',updateEnergy);
 if(typeof energyPreference.addEventListener==='function')energyPreference.addEventListener('change',()=>{if($('energy-mode').value==='auto')updateEnergy();});
 updateEnergy();
+
+let resourceRevision=0,backupBusy=false;
+async function refreshResources(){
+ const rev=++resourceRevision,mode=effectiveEnergyMode(),out=$('resource-status');
+ out.textContent='Diagnostic en cours…';
+ try{
+  const res=await fetch('/workspace/resources?mode='+encodeURIComponent(mode),{cache:'no-store'});
+  if(!res.ok)throw Error('probe');
+  const r=await res.json();if(rev!==resourceRevision)return;
+  const h=r.hardware,p=r.policy;
+  const memory=v=>v===null?'inconnue':(v/1048576).toFixed(0)+' Mio';
+  out.textContent=h.system+' · '+h.architecture+' · '+h.usable_cpus+' CPU utilisables sur '+h.logical_cpus+
+    ' · RAM disponible : '+memory(h.available_ram_bytes)+' · Profil conseillé : '+p.profile+
+    ' · Travailleurs conseillés : '+p.cpu_workers_cap+' · Budget RAM conseillé : '+memory(p.suggested_memory_budget_bytes)+
+    ' · GPU et calcul distant non activés. Recommandations uniquement.';
+ }catch{if(rev===resourceRevision)out.textContent='Diagnostic indisponible.';}
+}
+async function refreshOffline(){
+ try{
+  const res=await fetch('/workspace/offline/status',{cache:'no-store'});if(!res.ok)throw Error('status');
+  const r=await res.json();
+  $('offline-status').textContent=(r.offline_mode?'Mode hors ligne actif.':'Mode hors ligne non activé par l’opérateur.')+
+    ' Recherche bibliographique : '+(r.bibliography_enabled?'autorisée avec consentement':'désactivée')+
+    '. Le serveur local reste nécessaire.';
+ }catch{$('offline-status').textContent='État hors ligne indisponible.';}
+}
+function setBackupBusy(value){
+ backupBusy=value;$('backup-export').disabled=value;$('backup-import').disabled=value;
+}
+$('backup-export').addEventListener('click',async()=>{
+ if(backupBusy)return;
+ const out=$('backup-status'),data={};
+ if($('backup-document').checked)data.document=reportDraft();
+ if($('backup-research').checked)data.research=researchDraft();
+ if(!Object.keys(data).length){out.textContent='Sélectionner au moins un brouillon.';return;}
+ setBackupBusy(true);
+ try{
+  const res=await fetch('/workspace/offline/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data}),cache:'no-store'});
+  if(!res.ok)throw Error('export');
+  const encoded=await res.text();
+  assemblyDownload(encoded,'workspace-backup.json','application/json');
+  out.textContent='Sauvegarde vérifiée et téléchargement demandé.';
+ }catch{out.textContent='Sauvegarde refusée : vérifier les brouillons sélectionnés.';}
+ finally{setBackupBusy(false);}
+});
+$('backup-import').addEventListener('change',async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file||backupBusy)return;
+ const out=$('backup-status'),reportStart=++reportImportRev,researchStart=++researchImportRev;
+ setBackupBusy(true);
+ try{
+  if(file.size>600000)throw Error('size');
+  const snapshot=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+  const result=await request('/workspace/offline/restore',{snapshot});
+  const data=result.data;
+  if(reportStart!==reportImportRev||researchStart!==researchImportRev){out.textContent='Brouillon modifié pendant la lecture : import annulé.';return;}
+  if(!window.confirm('Remplacer les brouillons concernés par la sauvegarde vérifiée ?')){out.textContent='Restauration annulée.';return;}
+  if(data.document){
+   const d=data.document;$('report-title').value=d.title;$('report-author').value=d.author;
+   for(const k of reportKeys)$('report-'+k).value=d.sections[k];
+   $('report-equations').replaceChildren();$('report-references').replaceChildren();
+   d.equations.forEach(addReportEquation);d.references.forEach(addReportReference);
+   reportLimits();invalidateReport();
+  }
+  if(data.research){
+   const d=data.research;$('research-hypothesis').value=d.hypothesis;$('research-prediction').value=d.prediction;
+   for(const key of Object.keys(researchConfig)){$('research-'+key).replaceChildren();d[key].forEach(row=>addResearchRow(key,row));}
+   researchControls();invalidateResearch();
+  }
+  out.textContent='Brouillons restaurés. Prévisualiser ou examiner avant utilisation. Intégrité vérifiée, auteur non authentifié.';
+ }catch{out.textContent='Sauvegarde refusée : vérifier le fichier et son intégrité.';}
+ finally{setBackupBusy(false);}
+});
+$('resource-refresh').addEventListener('click',refreshResources);
+$('energy-mode').addEventListener('change',refreshResources);
+if(typeof energyPreference.addEventListener==='function')energyPreference.addEventListener('change',()=>{if($('energy-mode').value==='auto')refreshResources();});
+void refreshOffline();void refreshResources();
 """
