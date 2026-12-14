@@ -4,7 +4,7 @@ HTML="""<!doctype html>
 <title>SUPER PROFESSEUR · Outils</title><link rel="stylesheet" href="/workspace.css"></head>
 <body><main><header><a href="/">← Atelier pédagogique</a><p class="eyebrow">PROFESSOR WORKSPACE</p><h1>Les outils du professeur</h1>
 <p>Calcul exact, unités de mesure et rédaction de code. Aucun moteur neuronal ni exécution de code requis.</p></header>
-<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a></nav>
+<nav aria-label="Outils"><a href="#calcul">Calculatrice</a><a href="#mesures">Mesures</a><a href="#code">Éditeur</a><a href="#board">Tableau blanc</a><a href="#plot">Fonctions</a><a href="#geometry">Géométrie</a><a href="#physics">Physique</a><a href="#technical">Dessin technique</a><a href="#studio3d">Espace 3D</a><a href="#assembly3d">Assemblages 3D</a><a href="#trajectory">Trajectoires</a><a href="#precision">Coupes techniques</a><a href="#optics">Optique</a><a href="#chemistry">Chimie</a><a href="#biology">Biologie</a><a href="#scientific-data">Données</a><a href="#document-studio">Documents</a><a href="#research-studio">Recherche</a><a href="#bibliography">Publications</a></nav>
 <div class="workspace">
 <section id="calcul"><h2>Calculatrice exacte</h2><p>Entiers, décimaux ou fractions. Puissance entière de −12 à 12.</p>
 <form id="calc-form"><label for="left">Premier nombre</label><input id="left" value="3/4" maxlength="80" required>
@@ -108,7 +108,7 @@ print(energie(5, 4))
 <button>Examiner le dossier</button></form>
 <label for="research-import">Importer un dossier JSON (512 Kio maximum)</label><input id="research-import" type="file" accept=".json,application/json">
 <output id="research-status" aria-live="polite"></output><div class="board-actions"><button id="research-export" type="button" disabled>Exporter le dossier JSON</button><button id="research-draft" type="button" disabled>Exporter le brouillon JSON</button></div>
-<small>Le SHA-256 identifie le contenu normalisé, pas son authenticité. Aucune promotion dans la mémoire d’apprentissage ni modification neuronale automatique.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
+<small>Le SHA-256 identifie le contenu normalisé, pas son authenticité. Aucune promotion dans la mémoire d’apprentissage ni modification neuronale automatique.</small></section><section id="bibliography"><h2>PROMETHEUS · Recherche bibliographique</h2><p>Recherche de métadonnées Crossref : titres, DOI, années et types de publications. Aucun texte intégral, validation scientifique ou contrôle des rétractations.</p><output id="bib-network" aria-live="polite">Vérification de l’autorisation réseau…</output><form id="bib-form"><label for="bib-query">Sujet public uniquement (pas de données personnelles)</label><input id="bib-query" maxlength="300" required><label for="bib-rows">Nombre maximal de résultats</label><input id="bib-rows" type="number" min="1" max="20" value="10" required><label><input id="bib-consent" type="checkbox" required> J’autorise l’envoi de ce sujet public à Crossref pour cette recherche.</label><button id="bib-search" disabled>Rechercher</button></form><output id="bib-status" aria-live="polite"></output><div id="bib-results"></div><button id="bib-export" disabled type="button">Exporter les métadonnées JSON</button><small>Ajout manuel au journal : une référence bibliographique ne constitue pas une preuve. Aucune intégration automatique au corpus d’apprentissage.</small></section></div></main><script src="/workspace.js" defer></script></body></html>"""
 CSS="""
 :root{font:16px system-ui,sans-serif;color-scheme:light dark;line-height:1.5}*{box-sizing:border-box}body{background:Canvas;color:CanvasText;margin:0}main{max-width:1280px;margin:auto;padding:clamp(14px,3vw,36px)}header{border-bottom:1px solid GrayText;padding-bottom:18px}h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:.2em 0}h2{font-size:1.25rem;margin:0}.eyebrow{font-size:.75rem;letter-spacing:.12em;color:GrayText}a{color:LinkText}nav{display:flex;flex-wrap:wrap;gap:16px;padding:16px 0}.workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}section{border:1px solid GrayText;border-radius:12px;padding:16px;min-width:0}#code{grid-column:1/-1}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;color:inherit;background:Canvas;border:1px solid GrayText;border-radius:8px;padding:10px;max-width:100%;min-height:44px}input,textarea,select{width:100%;min-width:0}button{margin-top:10px;cursor:pointer;background:#17654c;color:white}button:disabled{opacity:.5}textarea{font:15px/1.6 monospace;resize:vertical;tab-size:4;white-space:pre;overflow:auto}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}small{display:block;color:GrayText}.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px;border-bottom:1px solid GrayText;text-align:left}summary{cursor:pointer}*:focus-visible{outline:3px solid #3289cc;outline-offset:2px}@media(max-width:700px){.workspace{grid-template-columns:minmax(0,1fr)}}
 #board{grid-column:1/-1}.editor-tools,.board-actions{display:flex;gap:8px;flex-wrap:wrap}.editor-wrap{display:grid;grid-template-columns:3.6rem minmax(0,1fr);border:1px solid GrayText;border-radius:8px;overflow:hidden}.editor-wrap textarea{margin:0;border:0;border-radius:0;min-height:14rem;line-height:24px;padding:10px;resize:vertical}.editor-wrap pre{font:15px/24px monospace;padding:10px 8px;margin:0;overflow:hidden;text-align:right;color:GrayText;border-right:1px solid GrayText;min-height:0;height:0;min-height:100%;user-select:none;white-space:pre}#code-preview{font:15px/1.6 monospace;overflow:auto;max-height:24rem;border:1px solid GrayText;padding:12px;border-radius:8px;white-space:pre}.py-keyword{color:light-dark(#7c3aed,#c4b5fd);font-weight:600}[hidden]{display:none!important}.board-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center}.board-tools label{margin:0}.board-tools input,.board-tools select{grid-row:2}.board-tools input[type=color]{padding:4px}#drawing-board{display:block;width:100%;height:auto;aspect-ratio:12/7;background:#fff;border:1px solid GrayText;border-radius:8px;margin-top:12px;touch-action:none}.board-actions button{flex:1 1 9rem}@media(max-width:440px){.board-tools{display:block}.board-tools label{margin-top:8px}.editor-wrap{grid-template-columns:2.7rem minmax(0,1fr)}}
@@ -123,6 +123,7 @@ CSS="""
 #scientific-data{grid-column:1/-1}.data-table-scroll{max-height:380px;overflow:auto}#data-rows input{min-width:0;width:100%;box-sizing:border-box}#data-rows td{vertical-align:middle}#data-rows td:first-child{width:3em}#data-rows td:nth-child(n+2){width:45%}
 #document-studio{grid-column:1/-1}#report-preview{background:#fff;color:#172033;padding:20px;border-radius:8px;overflow-wrap:anywhere}#report-preview:empty{display:none}#report-preview p,#report-preview pre{white-space:pre-wrap;overflow-wrap:anywhere}#report-preview pre{background:#edf2f7;padding:12px}#report-preview h2{border-bottom:1px solid #cbd5e1}#report-references>div,#report-equations>div{border:1px solid #94a3b8;border-radius:8px;padding:10px;margin:8px 0}#report-form textarea{box-sizing:border-box;width:100%}
 #research-studio{grid-column:1/-1}#research-studio textarea{width:100%;box-sizing:border-box}#research-studio fieldset{min-width:0;border:1px solid #94a3b8;border-radius:8px;margin:10px 0;padding:12px}#research-status{overflow-wrap:anywhere}
+#bibliography{grid-column:1/-1}#bib-results article{border:1px solid #94a3b8;border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}#bib-consent{width:auto;display:inline-block}#bib-status{overflow-wrap:anywhere}
 """
 JS="""
 'use strict';
@@ -1039,4 +1040,49 @@ $('research-import').addEventListener('change',async e=>{
 });
 $('research-export').addEventListener('click',()=>{if(researchResult)assemblyDownload(JSON.stringify(researchResult,null,2),'dossier-recherche.json','application/json');});
 $('research-draft').addEventListener('click',()=>{if(researchResult)assemblyDownload(JSON.stringify(researchResult.draft,null,2),'brouillon-recherche.json','application/json');});
+
+let bibResult=null,bibRevision=0,bibEnabled=false,bibBusy=false;
+function invalidateBibliography(){
+ ++bibRevision;bibResult=null;$('bib-results').replaceChildren();$('bib-export').disabled=true;
+}
+async function loadBibliographyStatus(){
+ try{const res=await fetch('/workspace/research/bibliography/status',{cache:'no-store'});if(!res.ok)throw Error('status');
+  const r=await res.json();bibEnabled=r.enabled===true;
+  $('bib-network').textContent=bibEnabled?'Réseau autorisé par l’opérateur. Consentement requis à chaque recherche.':'Réseau désactivé. Démarrer localement avec SP_WORKSPACE_RESEARCH_NETWORK=1 pour autoriser les recherches.';
+  $('bib-search').disabled=!bibEnabled;
+ }catch{$('bib-network').textContent='Autorisation réseau indisponible.';}
+}
+void loadBibliographyStatus();
+$('bib-query').addEventListener('input',()=>{invalidateBibliography();$('bib-consent').checked=false;$('bib-status').textContent='Nouvelle recherche à autoriser.';});
+$('bib-rows').addEventListener('input',()=>{invalidateBibliography();$('bib-consent').checked=false;$('bib-status').textContent='Nouvelle recherche à autoriser.';});
+function showBibliography(r){
+ bibResult=r;$('bib-status').textContent=r.count+' publication(s) · métadonnées uniquement · non vérifiées scientifiquement.';
+ const host=$('bib-results');
+ for(const record of r.records){
+  const box=document.createElement('article'),title=document.createElement('h3'),info=document.createElement('p'),link=document.createElement('a'),add=document.createElement('button');
+  title.textContent=record.title;info.textContent=(record.year??'Année inconnue')+' · '+record.kind+' · DOI '+record.doi;
+  link.href='https://doi.org/'+record.doi.split('/').map(encodeURIComponent).join('/');link.textContent='Consulter la publication (site externe)';link.target='_blank';link.rel='noopener noreferrer';
+  add.type='button';add.textContent='Ajouter comme source au journal';
+  add.addEventListener('click',()=>{
+   const fields=$('research-sources').querySelectorAll('[data-research-key=id]'),used=new Set(Array.from(fields,n=>n.value.trim()));
+   const existing=Array.from($('research-sources').querySelectorAll('[data-research-key=locator]')).some(n=>n.value===record.source);
+   if(existing){$('bib-status').textContent='Cette source est déjà dans le journal.';return;}
+   if($('research-sources').children.length>=30){$('bib-status').textContent='Journal plein (30 sources).';return;}
+   let i=1;while(used.has('S'+i))i++;
+   addResearchRow('sources',{id:'S'+i,citation:record.title+(record.year?' ('+record.year+')':''),locator:record.source});
+   $('bib-status').textContent='Source S'+i+' ajoutée au journal, sans validation de son contenu.';add.disabled=true;
+  });
+  box.append(title,info,link,document.createElement('br'),add);host.append(box);
+ }
+ $('bib-export').disabled=false;
+}
+$('bib-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(!bibEnabled||bibBusy||!$('bib-consent').checked)return;
+ invalidateBibliography();const rev=bibRevision;bibBusy=true;$('bib-search').disabled=true;$('bib-consent').checked=false;
+ $('bib-status').textContent='Recherche bibliographique en cours…';
+ try{const r=await request('/workspace/research/bibliography',{query:$('bib-query').value,rows:Number($('bib-rows').value),consent:true});if(rev===bibRevision)showBibliography(r);}
+ catch{if(rev===bibRevision)$('bib-status').textContent='Recherche refusée ou fournisseur indisponible. Vérifier l’autorisation et réessayer après le délai de protection.';}
+ finally{bibBusy=false;$('bib-search').disabled=!bibEnabled;}
+});
+$('bib-export').addEventListener('click',()=>{if(bibResult)assemblyDownload(JSON.stringify(bibResult,null,2),'publications-crossref.json','application/json');});
 """

@@ -675,3 +675,30 @@ def test_workspace_research_ledger(page,serve):
     pw.expect(page.locator("#research-status")).to_contain_text("Observations contradictoires")
     assert page.locator("#research-studio img").count()==0
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def test_workspace_prometheus_bibliography(page,serve,monkeypatch):
+    from super_professeur import professor_workspace_bibliography as b
+    from super_professeur.science import Publication
+    monkeypatch.setenv("SP_WORKSPACE_RESEARCH_NETWORK","1")
+    calls=[]
+    def fake(query,rows):
+        calls.append((query,rows))
+        return [Publication("10.1234/test","<img src=x onerror=alert(1)>",2020,"journal-article")]
+    monkeypatch.setattr(b.crossref,"acquire",fake)
+    page.goto(serve()+"workspace")
+    pw.expect(page.locator("#bib-search")).to_be_enabled()
+    page.locator("#bib-query").fill("classical mechanics")
+    page.locator("#bib-consent").check()
+    page.locator("#bib-search").click()
+    pw.expect(page.locator("#bib-results article")).to_have_count(1)
+    pw.expect(page.locator("#bib-results img")).to_have_count(0)
+    pw.expect(page.locator("#bib-consent")).not_to_be_checked()
+    page.locator("#bib-results button").click()
+    pw.expect(page.locator('#research-sources [data-research-key=id]')).to_have_value("S1")
+    pw.expect(page.locator('#research-sources [data-research-key=locator]')).to_have_value("https://doi.org/10.1234/test")
+    with page.expect_download() as download:
+        page.locator("#bib-export").click()
+    assert download.value.suggested_filename=="publications-crossref.json"
+    assert calls==[("classical mechanics",10)]
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

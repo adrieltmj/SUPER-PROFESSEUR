@@ -20,6 +20,8 @@ from . import professor_workspace_biology as biology
 from . import professor_workspace_data as workspace_data
 from . import professor_workspace_documents as workspace_documents
 from . import professor_workspace_research as workspace_research
+from . import professor_workspace_bibliography as workspace_bibliography
+from .crossref import AcquisitionError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .logos_omega_hybrid import respond
 from .logos_question_generalization import answer_question
@@ -192,6 +194,11 @@ class ResearchDraft(Request):
     evidence:list[ResearchEvidence]=Field(max_length=60)
     experiments:list[ResearchExperiment]=Field(max_length=20)
 
+class BibliographicQuery(Request):
+    query:str=Field(min_length=1,max_length=300)
+    rows:int=Field(ge=1,le=20)
+    consent:bool
+
 class Question(Request):
     question:str=Field(min_length=1,max_length=1024)
     language:Literal["fr","en"]="fr"
@@ -246,6 +253,7 @@ def _bank():
     return {r["id"]:r for r in dataset()}
 
 def create_app(*,experimental_provider=None):
+    bibliography=workspace_bibliography.Bibliography()
     app=FastAPI(title="LOGOS OMEGA local teaching",version="1.0.0",
                 docs_url=None,redoc_url=None,openapi_url=None)
 
@@ -443,6 +451,23 @@ def create_app(*,experimental_provider=None):
             return workspace_research.review(req.model_dump())
         except (ValueError,UnicodeError):
             raise HTTPException(status_code=422,detail="Invalid research ledger")
+
+    @app.get("/workspace/research/bibliography/status")
+    def bibliography_status():
+        return {"enabled":bibliography.enabled(),"provider":"crossref","metadata_only":True}
+
+    @app.post("/workspace/research/bibliography")
+    def bibliography_search(req:BibliographicQuery):
+        try:
+            return bibliography.search(req.query,req.rows,req.consent)
+        except workspace_bibliography.NetworkDisabled:
+            raise HTTPException(status_code=403,detail="Research network disabled or not authorized")
+        except workspace_bibliography.SearchBusy:
+            raise HTTPException(status_code=429,detail="Search already running or cooldown")
+        except AcquisitionError:
+            raise HTTPException(status_code=502,detail="Bibliographic provider unavailable")
+        except (ValueError,UnicodeError):
+            raise HTTPException(status_code=422,detail="Invalid bibliographic query")
 
     @app.get("/health")
     def health():
