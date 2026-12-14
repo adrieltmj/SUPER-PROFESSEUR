@@ -1,0 +1,307 @@
+{
+  "recovery_report_sha256": "dede967fef5e347f1b8c6d9b0ca0b351524ba06ddb168aa2e272d2816b661bd8",
+  "recovery": {
+    "evidence": {
+      "report_sha256": "3757cc29689e93b8886e746a3fbae5c5e1245928ec1f92d46a65353535e9c906",
+      "training_sha256": "1c4c00c9fbc1890d0a8d9d4319d278f4c25acbc83e5aee3775e9d5e446886c44",
+      "predictions_sha256": "7c49e04e903e8115a8f4f2c642b0f1cb4e1b0d4da158ab0e53a787f125dd5c87",
+      "preflight_sha256": "1753239b1b929622c7b8e5759d622a043741cac5cc18a6366556a931f9efe0f5",
+      "adapter_parameter_sha256": "55244418a8a5141679151d0c6785d7dae38ab476b769157976a7a5e6cfe6b7e8",
+      "base_parameter_sha256": "5198a3cba1a6b77f4bc25c1a8eb155ce20cf9c73323bfce5870ac4dce39ac06e",
+      "checkpoint_manifest_sha256": {
+        "adapter-step-001": "d462a3a62b0b0ce16c0b2b87f60fae5acf4f06cdfbc70d06e276eff920b39a27",
+        "adapter-step-012": "fb276a2be9090872b8196a0c7b304c6e8d6b8b8badce16d7460afd3684a23fbc",
+        "adapter-step-024": "c0addeafda9bcffcec91b8f89d5ba6209e30e0395191b15a3de5844cd1669e3a",
+        "adapter-step-036": "ef541c759171ab67ccaaf7acec0ef5fbfca57a626fd8d61d029359aacf0adfcf",
+        "adapter-step-048": "d715c364018e17a2ebddd21a18c77dfa0a78739cb678399bc8e8eca05710b813",
+        "adapter-step-060": "70823acff06f31e98fa7e96e0120370cb1483f897966ac8b2be83e165fefa756",
+        "adapter-step-072": "bfb25b32e9b6e39608028ff99002ff1d677eaf146fa8606166f2a540bfb4995e",
+        "adapter-step-084": "a1c64ddf9d1c7dcf11a3e6e21d6533c8ee2a0164cda122d5d576190a256924a7",
+        "adapter-step-096": "63f4cb1095553d0d92aca14b155478de62f59c638e111d2e1d908d124f6dc016",
+        "adapter-step-108": "4bf24bb3a8453dd3a019ef23baf2f4ff96adfbb4043d0d0d043d3e31749b2f75",
+        "adapter-step-120": "6ef748a93a8ff3a6a8ea1069b60b7c7436d2d9f9758f0330651e5cee6f704616",
+        "adapter-step-132": "70484b3dee1ee526ab2028d8c0f2d10c0d8e78c0d6a2e522411f2be45d09d496",
+        "adapter-step-144": "81b1b1bc3cedf9b34f20429a2b2b76e24132a963586d41786b1a8193780f97c5"
+      },
+      "rescored": {
+        "partition_sha256": "a774155544f21de0adc50b7b8c1dd7f36ee6333a59fa8eeb1f3685c2f51b95c3",
+        "metrics": {
+          "strict_correct": {
+            "overall": {
+              "total": 24,
+              "before": 6,
+              "after": 16,
+              "gained": 10,
+              "lost": 0,
+              "retention": 1
+            },
+            "partitions": {
+              "diagnostic": {
+                "total": 12,
+                "before": 2,
+                "after": 7,
+                "gained": 5,
+                "lost": 0,
+                "retention": 1
+              },
+              "reserved": {
+                "total": 12,
+                "before": 4,
+                "after": 9,
+                "gained": 5,
+                "lost": 0,
+                "retention": 1
+              }
+            },
+            "domains": {
+              "linear_equation": {
+                "total": 4,
+                "before": 0,
+                "after": 2,
+                "gained": 2,
+                "lost": 0,
+                "retention": null
+              },
+              "mean": {
+                "total": 4,
+                "before": 3,
+                "after": 3,
+                "gained": 0,
+                "lost": 0,
+                "retention": 1
+              },
+              "fraction_addition": {
+                "total": 4,
+                "before": 0,
+                "after": 2,
+                "gained": 2,
+                "lost": 0,
+                "retention": null
+              },
+              "kinetic_energy": {
+                "total": 4,
+                "before": 0,
+                "after": 1,
+                "gained": 1,
+                "lost": 0,
+                "retention": null
+              },
+              "rectangle_area": {
+                "total": 4,
+                "before": 3,
+                "after": 4,
+                "gained": 1,
+                "lost": 0,
+                "retention": 1
+              },
+              "ohm_law": {
+                "total": 4,
+                "before": 0,
+                "after": 4,
+                "gained": 4,
+                "lost": 0,
+                "retention": null
+              }
+            },
+            "languages": {
+              "fr": {
+                "total": 12,
+                "before": 2,
+                "after": 10,
+                "gained": 8,
+                "lost": 0,
+                "retention": 1
+              },
+              "en": {
+                "total": 12,
+                "before": 4,
+                "after": 6,
+                "gained": 2,
+                "lost": 0,
+                "retention": 1
+              }
+            }
+          },
+          "tolerant_correct": {
+            "overall": {
+              "total": 24,
+              "before": 17,
+              "after": 21,
+              "gained": 4,
+              "lost": 0,
+              "retention": 1
+            },
+            "partitions": {
+              "diagnostic": {
+                "total": 12,
+                "before": 7,
+                "after": 10,
+                "gained": 3,
+                "lost": 0,
+                "retention": 1
+              },
+              "reserved": {
+                "total": 12,
+                "before": 10,
+                "after": 11,
+                "gained": 1,
+                "lost": 0,
+                "retention": 1
+              }
+            },
+            "domains": {
+              "linear_equation": {
+                "total": 4,
+                "before": 4,
+                "after": 4,
+                "gained": 0,
+                "lost": 0,
+                "retention": 1
+              },
+              "mean": {
+                "total": 4,
+                "before": 3,
+                "after": 3,
+                "gained": 0,
+                "lost": 0,
+                "retention": 1
+              },
+              "fraction_addition": {
+                "total": 4,
+                "before": 3,
+                "after": 4,
+                "gained": 1,
+                "lost": 0,
+                "retention": 1
+              },
+              "kinetic_energy": {
+                "total": 4,
+                "before": 2,
+                "after": 2,
+                "gained": 0,
+                "lost": 0,
+                "retention": 1
+              },
+              "rectangle_area": {
+                "total": 4,
+                "before": 3,
+                "after": 4,
+                "gained": 1,
+                "lost": 0,
+                "retention": 1
+              },
+              "ohm_law": {
+                "total": 4,
+                "before": 2,
+                "after": 4,
+                "gained": 2,
+                "lost": 0,
+                "retention": 1
+              }
+            },
+            "languages": {
+              "fr": {
+                "total": 12,
+                "before": 7,
+                "after": 11,
+                "gained": 4,
+                "lost": 0,
+                "retention": 1
+              },
+              "en": {
+                "total": 12,
+                "before": 10,
+                "after": 10,
+                "gained": 0,
+                "lost": 0,
+                "retention": 1
+              }
+            }
+          }
+        },
+        "checks": {
+          "strict_improves_both_partitions": true,
+          "strict_at_least_6_each": true,
+          "tolerant_no_domain_regression": true,
+          "strict_no_domain_regression": true,
+          "tolerant_retention_at_least_95": true,
+          "strict_retention_at_least_95": true,
+          "no_more_token_caps": true
+        },
+        "eligible_for_manual_review": true,
+        "public_development_only": true,
+        "adapter_identity_verified": false,
+        "external_validation": false,
+        "automatic_promotion": false
+      },
+      "checkpoint": "adapter-step-144"
+    },
+    "cycles": [
+      {
+        "cycle": 1,
+        "cases": 24,
+        "exact_output_match": true,
+        "matches": 24,
+        "sha256": "7c49e04e903e8115a8f4f2c642b0f1cb4e1b0d4da158ab0e53a787f125dd5c87"
+      },
+      {
+        "cycle": 2,
+        "cases": 24,
+        "exact_output_match": true,
+        "matches": 24,
+        "sha256": "7c49e04e903e8115a8f4f2c642b0f1cb4e1b0d4da158ab0e53a787f125dd5c87"
+      }
+    ],
+    "restoration_passed": true,
+    "training_performed": false,
+    "independent_exam_performed": false,
+    "automatic_promotion": false,
+    "seconds": 389.2072533178143
+  },
+  "historical": {
+    "1": {
+      "report_sha256": "f64725b7a12c4a43ae7a49424f1589c9c4b7d02cd5e6b84dda5de9bfe6ca1fd3",
+      "manifests": {
+        "adapter-step-001": "0c8fffc004b00f56ba366167710e0d793ae132a3ff5203dd1c092b40e00af1e5",
+        "adapter-step-012": "af588446274b38f93e48d91607c1fa90a5b710c75e73f7febb515cc0eeda189a",
+        "adapter-step-024": "f196bfbbdc00901959422c24b94bf632bec8a4bd289b2eefc2cfa90e1f4288d6",
+        "adapter-step-036": "5fd85a845a90f9894e27d8ca938361aaebb5692c0549b01d21b3ec1dc025459a",
+        "adapter-step-048": "9cb04827fbdc2d53ad77fddb5d8f3c63fdc327f8ebc44033e2640c157395e1c0",
+        "adapter-step-060": "ee97a43bf3d692afdcd2aba886b7270350059a7000b0744e06138075d3245358",
+        "adapter-step-072": "e36f3db38ad611dedab2231356ebb670af39e3a0c1f599e81c95d9cb4b7e4405"
+      }
+    },
+    "2": {
+      "report_sha256": "8a042d5ff041ebfc7c3231b051b5d1d2765851eecceae7a189b6ed813b8f54b8",
+      "manifests": {
+        "adapter-step-001": "10d60c5f87af2d4beaf1c38965fb71bacf46e6ebfeb177b6c315dee8e9801de1",
+        "adapter-step-012": "7b43521051a353c517c3644cedbdb9dee5814d7342204e79b6e2aff202d225b3",
+        "adapter-step-024": "0d91fe2930283226a9b1292f344804d0921c5df26fae87a29c5dfbb3adf22c2a",
+        "adapter-step-036": "2514a9b5aabebe75efde1d6b99b3616d1b1a7d132a08fa847c2e4ade248adbef",
+        "adapter-step-048": "d895d82ce7a53f26b09c3f548102b03e7ae42cd9a46a215c2aa7d04b42c48c6c",
+        "adapter-step-060": "f9fd6d92e8de6b2f9d52fccc3d9461fc11d81978536b93f6546f17b22965bfea",
+        "adapter-step-072": "e6546be284d8af52e3cf40d946c81bb95a696001fa39a793632dbc6aafe85052"
+      }
+    },
+    "3": {
+      "report_sha256": "3757cc29689e93b8886e746a3fbae5c5e1245928ec1f92d46a65353535e9c906",
+      "manifests": {
+        "adapter-step-001": "d462a3a62b0b0ce16c0b2b87f60fae5acf4f06cdfbc70d06e276eff920b39a27",
+        "adapter-step-012": "fb276a2be9090872b8196a0c7b304c6e8d6b8b8badce16d7460afd3684a23fbc",
+        "adapter-step-024": "c0addeafda9bcffcec91b8f89d5ba6209e30e0395191b15a3de5844cd1669e3a",
+        "adapter-step-036": "ef541c759171ab67ccaaf7acec0ef5fbfca57a626fd8d61d029359aacf0adfcf",
+        "adapter-step-048": "d715c364018e17a2ebddd21a18c77dfa0a78739cb678399bc8e8eca05710b813",
+        "adapter-step-060": "70823acff06f31e98fa7e96e0120370cb1483f897966ac8b2be83e165fefa756",
+        "adapter-step-072": "bfb25b32e9b6e39608028ff99002ff1d677eaf146fa8606166f2a540bfb4995e",
+        "adapter-step-084": "a1c64ddf9d1c7dcf11a3e6e21d6533c8ee2a0164cda122d5d576190a256924a7",
+        "adapter-step-096": "63f4cb1095553d0d92aca14b155478de62f59c638e111d2e1d908d124f6dc016",
+        "adapter-step-108": "4bf24bb3a8453dd3a019ef23baf2f4ff96adfbb4043d0d0d043d3e31749b2f75",
+        "adapter-step-120": "6ef748a93a8ff3a6a8ea1069b60b7c7436d2d9f9758f0330651e5cee6f704616",
+        "adapter-step-132": "70484b3dee1ee526ab2028d8c0f2d10c0d8e78c0d6a2e522411f2be45d09d496",
+        "adapter-step-144": "81b1b1bc3cedf9b34f20429a2b2b76e24132a963586d41786b1a8193780f97c5"
+      }
+    }
+  },
+  "pod_id": "a190vb4759nzy9",
+  "scope": "Verified 27 checkpoints, three reports, original model parameter identity and two exact restorations; not a byte-for-byte audit of every volume file."
+}
