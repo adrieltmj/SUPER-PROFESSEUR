@@ -57,9 +57,13 @@ def canonical_train(rows):
     return manifest
 
 
-def train(cpu, rows, *, max_steps=None, device="cpu", checkpoint=None):
+def train(cpu, rows, *, max_steps=None, device="cpu", checkpoint=None, resume=None, resume_checkpoint=None):
     if checkpoint is not None and not callable(checkpoint):
         raise ValueError("Checkpoint callback must be callable")
+    if resume_checkpoint is not None and not callable(resume_checkpoint):
+        raise ValueError("Resume checkpoint callback must be callable")
+    if resume is not None and (not isinstance(resume,tuple) or len(resume)!=2):
+        raise ValueError("Resume requires path and trusted manifest pin")
     manifest=canonical_train(rows)
     planned=math.ceil(len(rows)/BATCH)
     if max_steps is not None and (type(max_steps) is not int or not 1<=max_steps<=planned):
@@ -79,16 +83,25 @@ def train(cpu, rows, *, max_steps=None, device="cpu", checkpoint=None):
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen)
     adapter_before=tensor_digest(adapters)
-    optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
+    optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR,foreach=False,fused=False)
+    from .sapiens_v3_resume import configuration, restore
+    config=configuration(torch,device,manifest["corpus_sha256"],base_before,planned)
     encoded=[pair_encodings(cpu.tokenizer,r) for r in rows]
     order=list(range(len(rows)))
     random.Random(SEED).shuffle(order)
     pad=cpu.tokenizer.pad_token_id
     if pad is None:pad=cpu.tokenizer.eos_token_id
     history=[]
+    if resume is not None:
+        history,original_sha=restore(*resume,torch,adapters,optimizer,config)
+        if original_sha!=adapter_before:
+            raise ValueError("Initial adapter digest differs from deterministic initialization")
+        if len(history)>=steps:
+            raise ValueError("Resume target must be beyond saved step")
+    resumed_from=len(history)
     model.train()
     try:
-        for start in range(0,steps*BATCH,BATCH):
+        for start in range(resumed_from*BATCH,steps*BATCH,BATCH):
             indexes=order[start:start+BATCH]
             positive,negative=zip(*(encoded[i] for i in indexes))
             optimizer.zero_grad(set_to_none=True)
@@ -103,6 +116,8 @@ def train(cpu, rows, *, max_steps=None, device="cpu", checkpoint=None):
                             "contrast":float(contrast.detach())})
             if checkpoint is not None and (len(history)%16==0 or len(history)==steps):
                 checkpoint(len(history), adapters)
+            if resume_checkpoint is not None and (len(history)%16==0 or len(history)==steps):
+                resume_checkpoint(adapters,optimizer,history,config,adapter_before)
     finally:
         model.eval()
     base_after=tensor_digest(frozen)
@@ -110,7 +125,7 @@ def train(cpu, rows, *, max_steps=None, device="cpu", checkpoint=None):
     if base_after!=base_before or adapter_after==adapter_before:
         raise RuntimeError("Parameter integrity check failed")
     return adapters,{"corpus_sha256":manifest["corpus_sha256"],"optimizer_steps":len(history),
-                     "planned_steps":planned,"device":device,"examples_processed":min(steps*BATCH,len(rows)),
+                     "planned_steps":planned,"resumed_from_step":resumed_from,"device":device,"examples_processed":min(steps*BATCH,len(rows)),
                      "full_epoch_completed":steps==planned,"learning_rate":LR,"margin":MARGIN,
                      "contrast_weight":CONTRAST_WEIGHT,"history":history,
                      "base_before_sha256":base_before,"base_after_sha256":base_after,
