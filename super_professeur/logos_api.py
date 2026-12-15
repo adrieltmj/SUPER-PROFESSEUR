@@ -2,6 +2,7 @@ from typing import Literal,Any
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .logos_reasoning import plan
+from .logos_strategy import solve as strategy_solve,interval as strategy_interval
 from .logos_dimension_plan import execute as dimension_execute
 from .logos_analogy import compare as analogy_compare
 from .logos_counterfactual import analyze as counterfactual_analyze
@@ -53,6 +54,12 @@ class Counterfactual(BaseModel):
 class Bezout(BaseModel):
     left:list[str]=Field(min_length=1,max_length=13)
     right:list[str]=Field(min_length=1,max_length=13)
+
+class StrategyInput(BaseModel):
+    inputs:dict[str,str]=Field(max_length=16)
+    candidate:dict[str,str]|None=None
+class StrategyInterval(BaseModel):
+    inputs:dict[str,list[str]]=Field(max_length=16)
 
 def build_logos_router(provider,current_user,limit):
     router=APIRouter(prefix="/v3/logos",tags=["logos"])
@@ -115,5 +122,15 @@ def build_logos_router(provider,current_user,limit):
     def bezout(data:Bezout,request:Request,user=Depends(current_user)):
         limit(request,"logos-bezout")
         try:return gcd_certificate(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/strategy/solve")
+    def strategy(data:StrategyInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-strategy")
+        try:return strategy_solve(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/strategy/interval")
+    def strategy_range(data:StrategyInterval,request:Request,user=Depends(current_user)):
+        limit(request,"logos-strategy-interval")
+        try:return strategy_interval(data.inputs)
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
