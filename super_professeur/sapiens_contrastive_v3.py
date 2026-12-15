@@ -1,7 +1,7 @@
 """Experimental V3 supervised + contrastive objective.
 
 No model download, training or promotion on import. Only canonical train rows
-may reach the optimizer. CPU initially; the device-specific path is separate.
+may reach the optimizer. CUDA is explicit and must pass resource checks.
 """
 import math
 import random
@@ -57,7 +57,7 @@ def canonical_train(rows):
     return manifest
 
 
-def train(cpu, rows, *, max_steps=None):
+def train(cpu, rows, *, max_steps=None, device="cpu"):
     manifest=canonical_train(rows)
     planned=math.ceil(len(rows)/BATCH)
     if max_steps is not None and (type(max_steps) is not int or not 1<=max_steps<=planned):
@@ -66,9 +66,14 @@ def train(cpu, rows, *, max_steps=None):
     torch=cpu.torch
     torch.manual_seed(SEED)
     model=cpu.model
+    from .sapiens_v3_device import check_device
+    device=check_device(torch,device)
     if any(p.device.type!="cpu" for p in model.parameters()):
-        raise ValueError("This validated pilot is CPU-only")
+        raise ValueError("Attach adapters to an unmodified CPU model first")
     adapters=attach(model,torch)
+    model.to(device)
+    # Refresh parameter references after the device move, before the optimizer.
+    adapters={n:p for n,p in model.named_parameters() if p.requires_grad}
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen)
     adapter_before=tensor_digest(adapters)
@@ -85,8 +90,8 @@ def train(cpu, rows, *, max_steps=None):
             indexes=order[start:start+BATCH]
             positive,negative=zip(*(encoded[i] for i in indexes))
             optimizer.zero_grad(set_to_none=True)
-            chosen=completion_nll(model,torch,positive,pad,"cpu")
-            rejected=completion_nll(model,torch,negative,pad,"cpu")
+            chosen=completion_nll(model,torch,positive,pad,device)
+            rejected=completion_nll(model,torch,negative,pad,device)
             loss,sft,contrast=contrast_objective(torch,chosen,rejected)
             if not torch.isfinite(loss):raise RuntimeError("Nonfinite objective")
             loss.backward()
@@ -101,7 +106,7 @@ def train(cpu, rows, *, max_steps=None):
     if base_after!=base_before or adapter_after==adapter_before:
         raise RuntimeError("Parameter integrity check failed")
     return adapters,{"corpus_sha256":manifest["corpus_sha256"],"optimizer_steps":len(history),
-                     "planned_steps":planned,"examples_processed":min(steps*BATCH,len(rows)),
+                     "planned_steps":planned,"device":device,"examples_processed":min(steps*BATCH,len(rows)),
                      "full_epoch_completed":steps==planned,"learning_rate":LR,"margin":MARGIN,
                      "contrast_weight":CONTRAST_WEIGHT,"history":history,
                      "base_before_sha256":base_before,"base_after_sha256":base_after,
