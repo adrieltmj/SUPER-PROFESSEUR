@@ -12,6 +12,8 @@ from pydantic import BaseModel, Field
 from . import __version__
 from .auth import Auth, AuthError, RateLimited
 from .aegis_body import BodyGuard
+from .aegis_vault import Vault,key_from_hex
+from .aegis_maximum_api import build_maximum_router
 from .config import Settings
 from .contracts import ENGINES, validate_registry
 from .storage import Store
@@ -78,6 +80,7 @@ def create_app(settings=None):
     settings = settings or Settings.from_env()
     store = Store(settings.database)
     auth = Auth(store, settings.session_seconds)
+    vault = Vault(store,key_from_hex(settings.vault_key_hex))
     knowledge = Knowledge(store)
     practice = Practice(store)
     workspace = Workspace(store)
@@ -103,6 +106,7 @@ def create_app(settings=None):
         validate_registry()
         app.state.titan_startup = startup()
         store.initialize()
+        vault.initialize()
         workspace.initialize()
         knowledge.initialize()
         practice.initialize()
@@ -265,6 +269,7 @@ def create_app(settings=None):
         limit(request,"literature-federated")
         return federated_search(literature,native_index,q,count)
 
+    app.include_router(build_maximum_router(vault,auth,current_user,token,limit))
     app.include_router(build_alexandria_router(current_user,limit))
     app.include_router(build_logos_router(provider,current_user,limit))
     app.include_router(build_workspace_router(workspace,current_user,limit))

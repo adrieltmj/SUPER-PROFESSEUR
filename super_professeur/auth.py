@@ -61,6 +61,9 @@ class Auth:
         token = secrets.token_urlsafe(32)
         now = int(self.clock())
         with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            current=db.execute("SELECT password_hash FROM users WHERE id=?",(row["id"],)).fetchone()
+            if current is None or current["password_hash"]!=row["password_hash"]:raise AuthError("Invalid credentials")
             db.execute("DELETE FROM sessions WHERE expires_at<=?", (now,))
             db.execute("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)", (token_hash(token), row["id"], now+self.lifetime))
         return token
@@ -77,3 +80,29 @@ class Auth:
     def revoke(self, token):
         with self.store.connect() as db:
             db.execute("DELETE FROM sessions WHERE token_hash=?", (token_hash(token),))
+
+    def _active(self,db,owner,token):
+        if not isinstance(token,str) or not token or len(token)>128:raise AuthError("Invalid session")
+        if db.execute("SELECT 1 FROM sessions WHERE user_id=? AND token_hash=? AND expires_at>?",(owner,token_hash(token),int(self.clock()))).fetchone() is None:
+            raise AuthError("Invalid session")
+
+    def change_password(self,owner,token,current_password,new_password):
+        if not isinstance(current_password,str) or not isinstance(new_password,str) or not 12<=len(new_password)<=128 or not 12<=len(current_password)<=128 or new_password==current_password:
+            raise AuthError("Invalid password change")
+        with self.store.connect() as db:
+            self._active(db,owner,token)
+            old=db.execute("SELECT password_hash FROM users WHERE id=?",(owner,)).fetchone()
+        if old is None or not verify_password(current_password,old["password_hash"]):raise AuthError("Invalid credentials")
+        new=password_hash(new_password)
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE");self._active(db,owner,token)
+            if db.execute("UPDATE users SET password_hash=? WHERE id=? AND password_hash=?",(new,owner,old["password_hash"])).rowcount!=1:
+                raise AuthError("Password changed concurrently")
+            count=db.execute("DELETE FROM sessions WHERE user_id=?",(owner,)).rowcount
+        return {"password_changed":True,"sessions_revoked":count,"login_required":True}
+
+    def revoke_all(self,owner,token):
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE");self._active(db,owner,token)
+            count=db.execute("DELETE FROM sessions WHERE user_id=?",(owner,)).rowcount
+        return {"sessions_revoked":count,"login_required":True}

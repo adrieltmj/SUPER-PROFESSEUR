@@ -11,6 +11,11 @@ class BodyGuard:
         lengths=[v for k,v in scope.get("headers",[]) if k.lower()==b"content-length"]
         async def reject(status,detail):
             await JSONResponse({"detail":detail},status_code=status,headers={"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY"})(scope,receive,send)
+        headers=scope.get("headers",[])
+        if sum(k.lower()==b"authorization" for k,v in headers)>1:
+            await reject(400,"Ambiguous authorization");return
+        if lengths and any(k.lower()==b"transfer-encoding" for k,v in headers):
+            await reject(400,"Ambiguous body framing");return
         if len(lengths)>1 or (lengths and (not lengths[0].isdigit() or len(lengths[0])>10)):
             await reject(400,"Invalid Content-Length");return
         expected=int(lengths[0]) if lengths else None
