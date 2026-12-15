@@ -18,7 +18,7 @@ jobs:
       - name: Exercise pure Java scientific engines (no APK build)
         run: |
           mkdir -p /tmp/omega-jvm
-          javac -encoding UTF-8 -d /tmp/omega-jvm android/app/src/main/java/org/superprofesseur/local/{ScienceEngine,LocalProfessor,LocalLearning,LocalLab}.java android/tests/{ScienceEngineTest,LocalProfessorTest,LocalLearningTest,LocalLabTest}.java
-          for test in ScienceEngineTest LocalProfessorTest LocalLearningTest LocalLabTest; do
+          javac -encoding UTF-8 -d /tmp/omega-jvm android/app/src/main/java/org/superprofesseur/local/{ScienceEngine,LocalProfessor,LocalLearning,LocalLab,LocalSheet}.java android/tests/{ScienceEngineTest,LocalProfessorTest,LocalLearningTest,LocalLabTest,LocalSheetTest}.java
+          for test in ScienceEngineTest LocalProfessorTest LocalLearningTest LocalLabTest LocalSheetTest; do
             java -cp /tmp/omega-jvm org.superprofesseur.local.$test
           done

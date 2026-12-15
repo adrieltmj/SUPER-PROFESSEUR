@@ -24,14 +24,15 @@ public final class MainActivity extends Activity {
     private static final String[] MARKS={"ƒ","x","E","Ω","μ","V","P"};
     private static final String[] FORMULAS={"a + b  /  a − b  /  a × b  /  a ÷ b","ax + b = c","E = ½ mv²","U = R × I","μ = (n₁m₁ + n₂m₂) / (n₁ + n₂)","V = L × l × h","P = U × I"};
     private static final String[] DETAILS={"Additionner, soustraire, multiplier ou diviser des fractions.","Isoler l'inconnue et contrôler la solution par substitution.","Calculer l'énergie d'un corps en mouvement.","Calculer la tension aux bornes d'une résistance idéale.","Combiner deux moyennes en tenant compte des effectifs.","Étudier un solide rectangulaire idéal.","Calculer la puissance électrique en courant continu."};
-    private int bg,panel,ink,muted,border,field,gold,accent,good,warning;
+    int bg,panel,ink,muted,border,field,gold,accent,good,warning;
     private boolean light,wide,dual,validResult=false,building=false;
     private int selected=0;
     private String operation="+";
     private final String[][] drafts=new String[7][];
     private final ArrayList<EditText> fields=new ArrayList<>();
     private final ArrayList<Button> navigation=new ArrayList<>(),ops=new ArrayList<>();
-    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage,labPage,designPage;
+    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage,labPage,designPage,projectPage;
+    private ProjectPanel projects;
     private String[] exercise;
     private int exerciseSkill;
     private boolean assisted;
@@ -79,7 +80,7 @@ public final class MainActivity extends Activity {
             selected=Math.max(0,Math.min(6,state.getInt("tool",0)));
             for(int i=0;i<7;i++)drafts[i]=state.getStringArray("draft"+i);
             recalc=state.getBoolean("valid",false);
-            screen=Math.max(0,Math.min(6,state.getInt("screen",0)));
+            screen=Math.max(0,Math.min(7,state.getInt("screen",0)));
             exercise=state.getStringArray("exercise");exerciseSkill=state.getInt("exerciseSkill",0);assisted=state.getBoolean("assisted",false);
             ArrayList<String> previous=state.getStringArrayList("exchanges");if(previous!=null)exchanges.addAll(previous);
         }
@@ -108,8 +109,8 @@ public final class MainActivity extends Activity {
         theme.setOnClickListener(v->{getPreferences(MODE_PRIVATE).edit().putBoolean("light",!light).apply();recreate();});header.addView(theme,new LinearLayout.LayoutParams(-2,-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout topNav=row();topNav.setPadding(dp(12),dp(8),dp(12),dp(8));
-        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque","Laboratoire","Conception 3D"};
-        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==6?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
+        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque","Laboratoire","Conception 3D","Projets"};
+        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==7?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
         HorizontalScrollView spacesScroll=new HorizontalScrollView(this);spacesScroll.setHorizontalScrollBarEnabled(false);spacesScroll.addView(topNav);root.addView(spacesScroll,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout body=wide?row():col();body.setGravity(Gravity.TOP);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -133,6 +134,7 @@ public final class MainActivity extends Activity {
         libraryPage=col();add(content,libraryPage,0);buildLibrary();
         labPage=col();add(content,labPage,0);buildLab(false);
         designPage=col();add(content,designPage,0);buildLab(true);
+        projectPage=col();add(content,projectPage,0);projects=new ProjectPanel(this,projectPage,state);
         instrumentPage=col();add(content,instrumentPage,0);
         category=text("",12,gold,true);category.setLetterSpacing(.10f);add(instrumentPage,category,0);
         title=text("",wide?30:25,ink,true);add(instrumentPage,title,8);
@@ -167,6 +169,7 @@ public final class MainActivity extends Activity {
         libraryPage.setVisibility(next==4?View.VISIBLE:View.GONE);
         labPage.setVisibility(next==5?View.VISIBLE:View.GONE);
         designPage.setVisibility(next==6?View.VISIBLE:View.GONE);
+        projectPage.setVisibility(next==7?View.VISIBLE:View.GONE);
         instrumentNavigation.setVisibility(next==2?View.VISIBLE:View.GONE);
         for(int i=0;i<screenButtons.size();i++)highlight(screenButtons.get(i),i==next);
     }
@@ -184,6 +187,7 @@ public final class MainActivity extends Activity {
         LinearLayout lib=col();card(lib);add(homePage,lib,16);add(lib,text("Bibliothèque",22,ink,true),0);add(lib,text("Sept fiches de référence locales.",14,muted,false),8);Button rb=button("Explorer les fiches",false);add(lib,rb,12);rb.setOnClickListener(v->showScreen(4));
         Button sim=button("Laboratoire · Simulation thermique",false);add(homePage,sim,16);sim.setOnClickListener(v->showScreen(5));
         Button cad=button("Conception · Dessin et rotation 3D",false);add(homePage,cad,8);cad.setOnClickListener(v->showScreen(6));
+        Button project=button("Projets · Documents et tableur",false);add(homePage,project,8);project.setOnClickListener(v->showScreen(7));
         add(homePage,text("Mode autonome hors ligne. Aucun modèle neuronal embarqué.",13,muted,false),20);
     }
     void buildProfessor(Bundle state){
@@ -310,7 +314,9 @@ public final class MainActivity extends Activity {
         }catch(IllegalArgumentException e){invalidateResult();status.setText("Paramètres invalides");status.setTextColor(warning);method.setText(e.getMessage());}
         catch(IllegalStateException e){invalidateResult();status.setText("Calcul non vérifié");status.setTextColor(warning);method.setText("Le contrôle interne a échoué.");}
     }
+    @Override protected void onDestroy(){if(projects!=null)projects.close();super.onDestroy();}
     @Override protected void onSaveInstanceState(Bundle out){
+        if(projects!=null)projects.state(out);
         drafts[selected]=inputs();out.putInt("tool",selected);out.putBoolean("valid",validResult);out.putInt("screen",screen);out.putStringArrayList("exchanges",exchanges);out.putString("question",question.getText().toString());out.putStringArray("exercise",exercise);out.putInt("exerciseSkill",exerciseSkill);out.putBoolean("assisted",assisted);out.putString("learningAnswer",learningAnswer.getText().toString());out.putString("learningFeedback",learningFeedback.getText().toString());for(int i=0;i<7;i++)out.putStringArray("draft"+i,drafts[i]);super.onSaveInstanceState(out);
     }
 }
