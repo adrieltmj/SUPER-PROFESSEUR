@@ -1,0 +1,76 @@
+name: INFINITY final candidate compilation
+on:
+  pull_request:
+    types: [synchronize]
+    branches: [prometheus/v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'prometheus/v3')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      authorized: ${{ steps.intent.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - id: intent
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || [ "$(git show -s --format=%s "$HEAD")" = "feat(infinity): 266-270 qualify and compile final test candidates" ]; then
+            echo "authorized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "authorized=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v6
+        if: steps.intent.outputs.authorized == 'true'
+        with:
+          python-version: '3.11'
+      - if: steps.intent.outputs.authorized == 'true'
+        run: |
+          python -m pip install '.[test]'
+          python -m pytest -q
+          python -m compileall -q super_professeur
+  wheel:
+    needs: gate
+    if: needs.gate.outputs.authorized == 'true'
+    uses: ./.github/workflows/omega-package.yml
+  desktop:
+    needs: gate
+    if: needs.gate.outputs.authorized == 'true'
+    uses: ./.github/workflows/omega-desktop-candidate.yml
+  android:
+    needs: gate
+    if: needs.gate.outputs.authorized == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - run: gradle -p android --no-daemon :app:assembleDebug
+      - name: Verify debug APK and record checksum
+        run: |
+          mkdir candidate
+          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/super-professeur-local-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose candidate/super-professeur-local-debug.apk
+          cd candidate
+          sha256sum super-professeur-local-debug.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: omega-android-local-debug-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 14

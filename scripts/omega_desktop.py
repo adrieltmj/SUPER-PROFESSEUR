@@ -21,11 +21,15 @@ def main():
                 assert c.get("/ready").status_code==200
                 assert c.get("/atelier").status_code==200
                 assert "workspaceRequest" in c.get("/atelier/app.js").text
+                assert "drawMesh" in c.get("/atelier/app.js").text
                 u={"username":"desktoptest","password":"temporary-test-password"}
                 assert c.post("/auth/register",json=u).status_code==201
                 h={"Authorization":"Bearer "+c.post("/auth/login",json=u).json()["access_token"]}
                 r=c.post("/v3/omega/workspace/spreadsheet",json={"grid":[["2","3","=A1+B1"]]},headers=h)
                 assert r.status_code==200 and r.json()["values"]==[["2","3","5"]]
+                assert c.get("/v3/aegis/vault/status",headers=h).json()["configured"] is False
+                mesh=c.post("/v3/cosmos/extreme/stepped-prism",json={"length":"4","height":"3","step_length":"2","step_height":"1","depth":"5","density":"1000"},headers=h)
+                assert mesh.status_code==200 and mesh.json()["volume_mm3"]=="40"
                 assert c.post("/auth/logout",json={},headers=h).status_code==200
         print(json.dumps({"desktop_self_test":"passed","native_installer":False,"publication_authorized":False}))
         return

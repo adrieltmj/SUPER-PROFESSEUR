@@ -111,9 +111,11 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
         from .sapiens_grand_training import curriculum as grand_curriculum
         rows,stages,heldout,plan=grand_curriculum()
     else:rows,stages,heldout,plan=curriculum()
+    check_deadline()
     tokenizer,options=load_tokenizer(cfg,allow_download)
     _,token_report=audit(tokenizer,rows,cfg)
     encoded=[(name,[encode(tokenizer,r,cfg) for r in items]) for name,items in stages]
+    check_deadline()
     root.mkdir(exist_ok=False)
     dtype=torch.float32 if device=="cpu" else torch.bfloat16
     model=AutoModelForCausalLM.from_pretrained(cfg["model"],**options,use_safetensors=True,torch_dtype=dtype).to(device)
@@ -166,6 +168,7 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
         losses+=stage_losses
         current=adapter_hash(model)
         if current==previous:raise RuntimeError("Adapter did not change")
+        check_deadline()
         checkpoint=save_checkpoint(root,epoch,model,cfg,identity,losses,environment)
         verify_checkpoint(checkpoint,cfg,identity,environment)
         stage_reports.append({"stage":name,"examples":len(items),"steps":len(stage_losses),"mean_loss":sum(stage_losses)/len(stage_losses),"seconds":time.monotonic()-start,"adapter_sha256":current})
@@ -187,7 +190,8 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
     restored_base=AutoModelForCausalLM.from_pretrained(cfg["model"],**options,use_safetensors=True,torch_dtype=dtype).to(device)
     restored=PeftModel.from_pretrained(restored_base,checkpoint,is_trainable=True)
     if adapter_hash(restored)!=final:raise RuntimeError("Checkpoint reload differs")
-    data={"version":VERSION,"configuration":cfg,"environment":environment,"plan":plan,"token_audit":token_report,
+    check_deadline()
+    data={"version":cfg["version"],"configuration":cfg,"environment":environment,"plan":plan,"token_audit":token_report,
           "stages":stage_reports,"optimizer_steps":len(losses),"losses":losses,"trainable_parameters":count,
           "adapter_before_sha256":initial,"adapter_after_sha256":final,"base_unchanged":True,"checkpoint_reload_verified":True,
           "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,
