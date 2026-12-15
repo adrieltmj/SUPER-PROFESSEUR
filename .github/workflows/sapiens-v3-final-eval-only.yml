@@ -1,0 +1,68 @@
+name: SAPIENS V3 final comparative evaluation
+on:
+  push:
+    branches: ['diagnostic/v3-final-20261215']
+    paths: ['.github/workflows/sapiens-v3-final-eval-only.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-training
+  cancel-in-progress: false
+jobs:
+  final-evaluation:
+    if: github.event.head_commit.message == 'Authorize one V3 final comparative CPU evaluation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify resource headroom before installation
+        run: |
+          python - <<'PY'
+          import shutil
+          from super_professeur.sapiens_resources import detect, GIB
+          r = detect()
+          free = shutil.disk_usage(".").free
+          print({"logical_cpus": r.logical_cpus, "available_ram_bytes": r.available_ram, "disk_free_bytes": free})
+          if r.logical_cpus < 2 or r.available_ram is None or r.available_ram < 4 * GIB or free < 4 * GIB:
+              raise SystemExit("Insufficient runner resources")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: v3-mixed
+          run-id: 49626897144
+          github-token: ${{ github.token }}
+          path: v3-mixed
+      - uses: actions/download-artifact@v4
+        with:
+          name: v3-baseline
+          run-id: 49616721786
+          github-token: ${{ github.token }}
+          path: v3-baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: v3-arithmetic-eval
+          run-id: 49625075085
+          github-token: ${{ github.token }}
+          path: v3-arithmetic-eval
+      - run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install . 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'safetensors==0.8.0'
+      - name: Evaluate final V3 without optimizer
+        run: python -m super_professeur.sapiens_v3_runner --stage evaluate-mixed --source v3-mixed --output v3-final-eval --allow-download
+      - name: Compare three states and enforce qualification gate
+        run: python -m super_professeur.sapiens_v3_runner --stage finalize --source v3-mixed --output v3-final-eval --baseline v3-baseline --arithmetic v3-arithmetic-eval
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v3-final-eval
+          path: v3-final-eval
+          retention-days: 14
+          if-no-files-found: warn
