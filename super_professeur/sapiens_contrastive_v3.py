@@ -57,7 +57,9 @@ def canonical_train(rows):
     return manifest
 
 
-def train(cpu, rows, *, max_steps=None, device="cpu"):
+def train(cpu, rows, *, max_steps=None, device="cpu", checkpoint=None):
+    if checkpoint is not None and not callable(checkpoint):
+        raise ValueError("Checkpoint callback must be callable")
     manifest=canonical_train(rows)
     planned=math.ceil(len(rows)/BATCH)
     if max_steps is not None and (type(max_steps) is not int or not 1<=max_steps<=planned):
@@ -99,6 +101,8 @@ def train(cpu, rows, *, max_steps=None, device="cpu"):
             optimizer.step()
             history.append({"loss":float(loss.detach()),"sft":float(sft.detach()),
                             "contrast":float(contrast.detach())})
+            if checkpoint is not None and (len(history)%16==0 or len(history)==steps):
+                checkpoint(len(history), adapters)
     finally:
         model.eval()
     base_after=tensor_digest(frozen)
