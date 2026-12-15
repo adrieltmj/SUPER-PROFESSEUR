@@ -34,8 +34,13 @@ public final class MainActivity extends Activity {
         if(state!=null){selected=Math.max(0,Math.min(ScienceEngine.TOOLS.length-1,state.getInt("tool",0)));savedInputs=state.getStringArray("inputs");restoring=true;}
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
         LinearLayout root=column();root.setFitsSystemWindows(true);root.setPadding(dp(16),dp(16),dp(16),dp(16));scroll.addView(root);
-        root.addView(text("SUPER PROFESSEUR",24,INK,true));
-        root.addView(text("OMEGA · Atelier scientifique autonome",15,MUTED,false));
+        LinearLayout branding=new LinearLayout(this);branding.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        ImageView logo=new ImageView(this);logo.setImageResource(R.drawable.brand_dark);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        branding.addView(logo,new LinearLayout.LayoutParams(dp(64),dp(64)));
+        LinearLayout names=column();names.setPadding(dp(12),0,0,0);
+        names.addView(text("SUPER PROFESSEUR",24,INK,true));
+        names.addView(text("OMEGA · Atelier scientifique autonome",15,MUTED,false));
+        branding.addView(names,new LinearLayout.LayoutParams(0,-2,1));root.addView(branding);
         root.addView(text("Hors ligne • Calculs déterministes • Aucun serveur requis",13,0xff7dd3fc,false));
         LinearLayout workspace=new LinearLayout(this);
         boolean wide=getResources().getConfiguration().screenWidthDp>=720;

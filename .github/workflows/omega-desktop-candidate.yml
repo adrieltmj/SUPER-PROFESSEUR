@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install '.[test]' 'pyinstaller>=6,<7'
-      - run: python -m PyInstaller --noconfirm --clean --onedir --name super-professeur --collect-submodules uvicorn --collect-submodules PIL --collect-submodules cryptography --copy-metadata fastapi --copy-metadata starlette scripts/omega_desktop.py
+      - run: python -m PyInstaller --noconfirm --clean --onedir --name super-professeur --collect-data super_professeur --collect-submodules uvicorn --collect-submodules PIL --collect-submodules cryptography --copy-metadata fastapi --copy-metadata starlette scripts/omega_desktop.py
       - name: Self-test bundled executable outside checkout
         shell: python
         run: |

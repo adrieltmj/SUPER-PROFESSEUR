@@ -40,6 +40,8 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose candidate/super-professeur-offline-debug.apk
           "$ANDROID_HOME/build-tools/34.0.0/aapt" dump permissions candidate/super-professeur-offline-debug.apk > candidate/permissions.txt
           if grep -Fq android.permission.INTERNET candidate/permissions.txt; then exit 1; fi
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging candidate/super-professeur-offline-debug.apk > candidate/badging.txt
+          grep -Fq "application-icon-" candidate/badging.txt
           cd candidate
           sha256sum super-professeur-offline-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v6

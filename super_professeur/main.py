@@ -1,5 +1,6 @@
 """Foundation API; local deployment only until external security review."""
 from contextlib import asynccontextmanager
+from importlib.resources import files as package_files
 from dataclasses import asdict
 import time
 from fastapi import FastAPI, HTTPException, Depends, Request, Query
@@ -166,6 +167,12 @@ def create_app(settings=None):
     @app.get("/atelier",include_in_schema=False)
     def atelier():
         return page()
+
+    @app.get("/atelier/brand/{variant}.webp",include_in_schema=False)
+    def atelier_brand(variant:str):
+        if variant not in ("light","dark"):
+            raise HTTPException(404,"Logo unavailable")
+        return Response(package_files("super_professeur").joinpath("branding",variant+".webp").read_bytes(),media_type="image/webp")
 
     @app.get("/atelier/style.css",include_in_schema=False)
     def atelier_style():

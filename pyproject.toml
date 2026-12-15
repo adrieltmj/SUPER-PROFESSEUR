@@ -17,5 +17,8 @@ vault = ["cryptography>=44"]
 [tool.setuptools.packages.find]
 include = ["super_professeur*"]
 
+[tool.setuptools.package-data]
+super_professeur = ["branding/*.webp"]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
