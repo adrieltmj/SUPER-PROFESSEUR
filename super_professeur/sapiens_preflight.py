@@ -11,8 +11,9 @@ GIB=1024**3
 def estimate(config):
     # Nominal parameter count, not actual runtime peak.
     count=135_000_000 if config["model"].endswith("135M-Instruct") else 1_500_000_000
-    return {"nominal_parameters":count,"base_weight_bytes_ideal":math.ceil(count*(0.5 if config["mode"]=="qlora" else 2)),
-            "max_optimizer_steps":math.ceil(384/config["batch"])*config["epochs"],
+    training_examples=2016 if config.get("version")=="unified-gpu-v1" else 384
+    return {"nominal_parameters":count,"training_examples_upper_bound":training_examples,"base_weight_bytes_ideal":math.ceil(count*(0.5 if config["mode"]=="qlora" else 2)),
+            "max_optimizer_steps":math.ceil(training_examples/config["batch"])*config["epochs"],
             "minimum_free_vram_bytes":6*GIB,"suggested_free_disk_bytes":10*GIB,
             "peak_vram_estimated":False,"cost_estimated":False}
 
