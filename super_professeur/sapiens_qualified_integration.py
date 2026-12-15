@@ -72,15 +72,17 @@ def qualify(manifest, trusted_digest, evidence, adapter_path):
 
 def load_offline_adapter(data):
     """Load verified bytes onto a fresh local CPU checkpoint; never mutate baseline."""
-    from safetensors.torch import load
-    from .sapiens_cpu import CPUModel
+    if not isinstance(data, bytes) or not 8 <= len(data) <= MAX_ADAPTER_BYTES:
+        raise ValueError("Invalid adapter bytes")
     header_size = int.from_bytes(data[:8], "little")
     if not 2 <= header_size <= min(65536, len(data) - 8):
         raise ValueError("Invalid safetensors header")
     header = json.loads(data[8:8 + header_size])
-    if header.get("__metadata__") != {
+    if not isinstance(header, dict) or header.get("__metadata__") != {
             "model": MODEL, "revision": REVISION, "rank": str(RANK), "alpha": str(ALPHA)}:
         raise ValueError("Adapter metadata mismatch")
+    from safetensors.torch import load
+    from .sapiens_cpu import CPUModel
     cpu = CPUModel(MODEL, REVISION, allow_download=False)
     params = attach(cpu.model, cpu.torch)
     loaded = load(data)
@@ -147,6 +149,6 @@ class QualifiedRouter:
                     if not isinstance(response, ModelResponse) or not response.text.strip():
                         raise ProviderError("Invalid candidate response")
                     return response
-                except ProviderError:
+                except (ProviderError, RuntimeError, MemoryError):
                     self._candidate = None
             return await self._baseline.generate(request)
