@@ -2,6 +2,7 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Query,Request
 from pydantic import BaseModel,Field,StrictBool
 from .prometheus_publications import sections,citations
+from .prometheus_reading import dossier,measurements,compare as compare_measurements
 
 class DocumentInput(BaseModel):
     doi:str=Field(min_length=7,max_length=320)
@@ -67,4 +68,21 @@ def build_documents_router(documents,current_user,limit):
     def citation_graph(request:Request,count:int=Query(60,alias="limit",ge=1,le=100),user=Depends(current_user)):
         limit(request,"research-citations")
         return citations(documents,user["id"],count)
+    @router.get("/reading")
+    def read_dossier(request:Request,doi:str=Query(min_length=7,max_length=320),q:str=Query(min_length=1,max_length=300),count:int=Query(12,alias="limit",ge=1,le=20),user=Depends(current_user)):
+        limit(request,"research-reading")
+        try:return dossier(documents,user["id"],doi,q,count)
+        except LookupError:raise HTTPException(404,"Document unavailable")
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.get("/measurements")
+    def read_measurements(request:Request,doi:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
+        limit(request,"research-measurements")
+        try:return measurements(documents,user["id"],doi)
+        except LookupError:raise HTTPException(404,"Document unavailable")
+    @router.get("/measurement-compare")
+    def compare_values(request:Request,left:str=Query(min_length=7,max_length=320),right:str=Query(min_length=7,max_length=320),left_start:int=Query(ge=0,le=20000),right_start:int=Query(ge=0,le=20000),user=Depends(current_user)):
+        limit(request,"research-measurement-compare")
+        try:return compare_measurements(documents,user["id"],left,right,left_start,right_start)
+        except LookupError:raise HTTPException(404,"Measurement unavailable")
+        except ValueError as exc:raise HTTPException(422,str(exc))
     return router
