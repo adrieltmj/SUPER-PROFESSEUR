@@ -31,6 +31,7 @@ def main():
                     page.on("pageerror",lambda e:errors.append(str(e)))
                     page.goto(root+"/atelier")
                     expect(page.locator("#run")).to_be_disabled()
+                    assert not errors,errors
                     expect(page.locator("#tool-shortcuts button")).to_have_count(13)
                     page.locator("#studio-theme").click()
                     expect(page.locator("html")).to_have_attribute("data-theme","light")
@@ -41,6 +42,11 @@ def main():
                     page.locator(".studio-nav [data-screen=instruments]").click()
                     page.locator("#tool-shortcuts button").nth(2).click()
                     expect(page.locator("#tool")).to_have_value("2")
+                    for name,section in [("home","professional-home"),("professor","professional-professor"),("learning","professional-learning"),("library","professional-library"),("lab","professional-lab"),("design","professional-design"),("documents","studio-documents"),("history","professional-history"),("system","professional-system"),("update","professional-update"),("instruments","studio-instruments")]:
+                        page.locator(f".studio-nav [data-screen={name}]").click()
+                        expect(page.locator("#"+section)).to_be_visible()
+                        expect(page.locator(f".studio-nav [data-screen={name}]")).to_have_attribute("aria-current","page")
+                        assert not errors,errors
                     for width in (390,800,1280):
                         page.set_viewport_size({"width":width,"height":900})
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
@@ -96,7 +102,13 @@ def main():
                     expect(page.locator("#design-report")).to_contain_text("240000")
                     expect(page.locator("#design-angle")).to_be_enabled()
                     page.locator("#design-angle").fill("80")
+                    page.locator("#design-play").click()
+                    expect(page.locator("#design-play")).to_have_text("Arrêter")
                     page.locator(".studio-nav [data-screen=instruments]").click()
+                    expect(page.locator("#design-play")).to_have_text("Animer")
+                    angle=page.locator("#design-angle").input_value()
+                    page.wait_for_timeout(150)
+                    assert page.locator("#design-angle").input_value()==angle
                     page.locator(".studio-nav [data-screen=professor]").click()
                     page.locator("#professor-question").fill("Calcule 2+3*4")
                     page.locator("#professor-send").click()

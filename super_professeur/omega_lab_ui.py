@@ -68,5 +68,6 @@ const labControls=controls;
 controls=function(){labControls();for(const id of ['lab-model','lab-run','design-length','design-width','design-height','design-run'])el(id).disabled=busy||!token;for(const i of Object.values(labInputs))i.disabled=busy||!token;el('design-angle').disabled=el('design-play').disabled=busy||!token||!designData;if(busy)stopDesign();};
 const labSession=session;
 session=function(t){labSession(t);clearDesign();for(const [id,v] of [['design-length','100'],['design-width','60'],['design-height','40']])el(id).value=v;el('lab-model').value='thermal';renderLabFields();};
+document.addEventListener('omega-screen-change',event=>{if(event.detail!=='design')stopDesign();});
 renderLabFields();controls();
 """
