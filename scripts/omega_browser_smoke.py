@@ -31,6 +31,18 @@ def main():
                     page.on("pageerror",lambda e:errors.append(str(e)))
                     page.goto(root+"/atelier")
                     expect(page.locator("#run")).to_be_disabled()
+                    expect(page.locator("#tool-shortcuts button")).to_have_count(13)
+                    page.locator("#studio-theme").click()
+                    expect(page.locator("html")).to_have_attribute("data-theme","light")
+                    expect(page.locator("#studio-logo")).to_have_attribute("src","/atelier/brand/light.webp")
+                    page.locator("#studio-theme").click()
+                    expect(page.locator("html")).to_have_attribute("data-theme","dark")
+                    page.locator("#tool-shortcuts button").nth(2).click()
+                    expect(page.locator("#tool")).to_have_value("2")
+                    for width in (390,800,1280):
+                        page.set_viewport_size({"width":width,"height":900})
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
+                    page.set_viewport_size({"width":800,"height":1280})
                     page.locator("#username").fill("browserstudent")
                     page.locator("#password").fill("browser-test-password")
                     page.locator("#register").click()

@@ -63,7 +63,7 @@ function renderGuided(){
  for(const [k,v] of Object.entries(preset)){
  if(typeof v!=='string'&&typeof v!=='number')continue;
  const label=document.createElement('label');label.textContent=k;const input=document.createElement('input');input.value=String(v);input.disabled=busy||!token;
- input.addEventListener('change',()=>{try{const data=JSON.parse(el('payload').value);if(!data||Array.isArray(data)||typeof data!=='object')throw Error('Objet JSON requis');if(typeof v==='number'&&!Number.isSafeInteger(Number(input.value)))throw Error('Entier requis');data[k]=typeof v==='number'?Number(input.value):input.value;el('payload').value=JSON.stringify(data,null,2);el('guided-status').textContent='Paramètres mis à jour.';}catch(e){el('guided-status').textContent=e.message;}});
+ input.addEventListener('change',()=>{try{const data=JSON.parse(el('payload').value);if(!data||Array.isArray(data)||typeof data!=='object')throw Error('Objet JSON requis');if(typeof v==='number'&&!Number.isSafeInteger(Number(input.value)))throw Error('Entier requis');data[k]=typeof v==='number'?Number(input.value):input.value;el('payload').value=JSON.stringify(data,null,2);el('guided-status').textContent='Paramètres mis à jour.';el('output').textContent='';clearMesh();controls();}catch(e){el('guided-status').textContent=e.message;}});
  label.append(input);root.append(label);
  }
 }
