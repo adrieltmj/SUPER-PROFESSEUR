@@ -31,7 +31,7 @@ def decorate(html):
     html=html.replace('<h2>Instruments disponibles</h2><div id="tool-shortcuts"></div>','<details id="professional-tools"><summary>13 instruments scientifiques</summary><div id="tool-shortcuts"></div></details>')
     return html.replace('<section id="studio-instruments">',HOME+PROFESSOR+'<section id="studio-instruments">')
 SCRIPT=r"""
-const screens={home:el('professional-home'),professor:el('professional-professor'),instruments:el('studio-instruments'),documents:el('studio-documents'),learning:el('professional-learning'),library:el('professional-library'),lab:el('professional-lab'),design:el('professional-design')};
+const screens={home:el('professional-home'),professor:el('professional-professor'),instruments:el('studio-instruments'),documents:el('studio-documents'),learning:el('professional-learning'),library:el('professional-library'),lab:el('professional-lab'),design:el('professional-design'),history:el('professional-history'),system:el('professional-system')};
 function showProfessional(name){
  if(!Object.hasOwn(screens,name))return;
  for(const [key,node] of Object.entries(screens))node.hidden=key!==name;

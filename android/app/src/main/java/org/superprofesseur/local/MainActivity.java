@@ -31,7 +31,9 @@ public final class MainActivity extends Activity {
     private final String[][] drafts=new String[7][];
     private final ArrayList<EditText> fields=new ArrayList<>();
     private final ArrayList<Button> navigation=new ArrayList<>(),ops=new ArrayList<>();
-    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage,labPage,designPage,projectPage;
+    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage,labPage,designPage,projectPage,historyPage,systemPage;
+    private TextView historySummary,historyList;
+    private ScrollView workspaceScroll;
     private ProjectPanel projects;
     private String[] exercise;
     private int exerciseSkill;
@@ -80,7 +82,7 @@ public final class MainActivity extends Activity {
             selected=Math.max(0,Math.min(6,state.getInt("tool",0)));
             for(int i=0;i<7;i++)drafts[i]=state.getStringArray("draft"+i);
             recalc=state.getBoolean("valid",false);
-            screen=Math.max(0,Math.min(7,state.getInt("screen",0)));
+            screen=Math.max(0,Math.min(9,state.getInt("screen",0)));
             exercise=state.getStringArray("exercise");exerciseSkill=state.getInt("exerciseSkill",0);assisted=state.getBoolean("assisted",false);
             ArrayList<String> previous=state.getStringArrayList("exchanges");if(previous!=null)exchanges.addAll(previous);
         }
@@ -109,8 +111,8 @@ public final class MainActivity extends Activity {
         theme.setOnClickListener(v->{getPreferences(MODE_PRIVATE).edit().putBoolean("light",!light).apply();recreate();});header.addView(theme,new LinearLayout.LayoutParams(-2,-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout topNav=row();topNav.setPadding(dp(12),dp(8),dp(12),dp(8));
-        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque","Laboratoire","Conception 3D","Projets"};
-        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==7?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
+        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque","Laboratoire","Conception 3D","Projets","Historique","Ressources et IA"};
+        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==9?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
         HorizontalScrollView spacesScroll=new HorizontalScrollView(this);spacesScroll.setHorizontalScrollBarEnabled(false);spacesScroll.addView(topNav);root.addView(spacesScroll,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout body=wide?row():col();body.setGravity(Gravity.TOP);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -126,7 +128,7 @@ public final class MainActivity extends Activity {
             for(int i=0;i<7;i++){final int index=i;Button n=button(MARKS[i]+"  "+ScienceEngine.TOOLS[i],false);n.setOnClickListener(v->choose(index));navigation.add(n);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-2,-2);np.setMarginEnd(dp(8));chips.addView(n,np);}
             nav.addView(chips);instrumentNavigation=nav;body.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         }
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);content=col();int pad=wide?24:16;content.setPadding(dp(pad),dp(pad),dp(pad),dp(pad));scroll.addView(content);
+        ScrollView scroll=new ScrollView(this);workspaceScroll=scroll;scroll.setFillViewport(true);content=col();int pad=wide?24:16;content.setPadding(dp(pad),dp(pad),dp(pad),dp(pad));scroll.addView(content);
         body.addView(scroll,wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
         homePage=col();add(content,homePage,0);buildHome();
         professorPage=col();add(content,professorPage,0);buildProfessor(state);
@@ -135,6 +137,8 @@ public final class MainActivity extends Activity {
         labPage=col();add(content,labPage,0);buildLab(false);
         designPage=col();add(content,designPage,0);buildLab(true);
         projectPage=col();add(content,projectPage,0);projects=new ProjectPanel(this,projectPage,state);
+        historyPage=col();add(content,historyPage,0);buildHistory();
+        systemPage=col();add(content,systemPage,0);buildSystem();
         instrumentPage=col();add(content,instrumentPage,0);
         category=text("",12,gold,true);category.setLetterSpacing(.10f);add(instrumentPage,category,0);
         title=text("",wide?30:25,ink,true);add(instrumentPage,title,8);
@@ -170,6 +174,10 @@ public final class MainActivity extends Activity {
         labPage.setVisibility(next==5?View.VISIBLE:View.GONE);
         designPage.setVisibility(next==6?View.VISIBLE:View.GONE);
         projectPage.setVisibility(next==7?View.VISIBLE:View.GONE);
+        historyPage.setVisibility(next==8?View.VISIBLE:View.GONE);
+        systemPage.setVisibility(next==9?View.VISIBLE:View.GONE);
+        if(next==8)refreshHistory();
+        if(workspaceScroll!=null)workspaceScroll.scrollTo(0,0);
         instrumentNavigation.setVisibility(next==2?View.VISIBLE:View.GONE);
         for(int i=0;i<screenButtons.size();i++)highlight(screenButtons.get(i),i==next);
     }
@@ -188,6 +196,8 @@ public final class MainActivity extends Activity {
         Button sim=button("Laboratoire · Simulation thermique",false);add(homePage,sim,16);sim.setOnClickListener(v->showScreen(5));
         Button cad=button("Conception · Dessin et rotation 3D",false);add(homePage,cad,8);cad.setOnClickListener(v->showScreen(6));
         Button project=button("Projets · Documents et tableur",false);add(homePage,project,8);project.setOnClickListener(v->showScreen(7));
+        Button hist=button("Historique · Mon apprentissage",false);add(homePage,hist,8);hist.setOnClickListener(v->showScreen(8));
+        Button sys=button("Ressources et intelligence",false);add(homePage,sys,8);sys.setOnClickListener(v->showScreen(9));
         add(homePage,text("Mode autonome hors ligne. Aucun modèle neuronal embarqué.",13,muted,false),20);
     }
     void buildProfessor(Bundle state){
@@ -228,6 +238,41 @@ public final class MainActivity extends Activity {
             preview.setVisibility(View.VISIBLE);
         }catch(IllegalArgumentException ex){preview.setVisibility(View.INVISIBLE);report.setText(ex.getMessage());}});
     }
+    void buildHistory(){
+        add(historyPage,text("ATHENA · MÉMOIRE PÉDAGOGIQUE",12,gold,true),0);add(historyPage,text("Mon parcours",28,ink,true),8);
+        add(historyPage,text("Compteurs locaux et trente dernières tentatives. Aucune question personnelle enregistrée ici. Les données ne sont pas chiffrées.",14,muted,false),8);
+        historySummary=text("",15,ink,false);add(historyPage,historySummary,16);
+        historyList=text("",14,muted,false);historyList.setTextIsSelectable(true);add(historyPage,historyList,14);
+        Button erase=button("Effacer le suivi pédagogique",false);add(historyPage,erase,16);
+        erase.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setMessage("Effacer les compteurs et l’historique local ?").setNegativeButton("Annuler",null).setPositiveButton("Effacer",(d,w)->{
+            android.content.SharedPreferences.Editor e=getPreferences(MODE_PRIVATE).edit().remove("practiceHistory");
+            for(int i=0;i<3;i++){practiceAttempts[i]=practiceCorrect[i]=0;e.remove("attempt"+i).remove("correct"+i);}e.apply();
+            exercise=null;learningAnswer.setText("");learningFeedback.setText("");renderLearning();refreshHistory();
+        }).show());
+    }
+    void refreshHistory(){
+        StringBuilder summary=new StringBuilder(),list=new StringBuilder();
+        for(int i=0;i<3;i++)summary.append(LocalLearning.TOPICS[i]).append(" : ").append(practiceCorrect[i]).append(" réussite(s) sans indice / ").append(practiceAttempts[i]).append(" tentative(s)\n");
+        historySummary.setText(summary.toString());
+        String stored=getPreferences(MODE_PRIVATE).getString("practiceHistory","");
+        for(String event:stored.split("\n")){
+            String[] p=event.split("\\|");if(p.length!=4)continue;
+            try{int skill=Integer.parseInt(p[1]);if(skill<0||skill>=3)continue;
+                list.append(java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(Long.parseLong(p[0])))).append(" · ").append(LocalLearning.TOPICS[skill]).append(" · ").append(p[2].equals("1")?"Correct":"À revoir").append(p[3].equals("1")?" · Assisté":" · Sans indice").append("\n");
+            }catch(NumberFormatException ignored){}
+        }
+        historyList.setText(list.length()==0?"Aucune tentative récente enregistrée.":list.toString());
+    }
+    void buildSystem(){
+        add(systemPage,text("TITAN · SAPIENS",12,gold,true),0);add(systemPage,text("Ressources et intelligence",28,ink,true),8);
+        add(systemPage,text("Diagnostic ponctuel de cet appareil. Aucun modèle neuronal n’est intégré. GPU et NPU non qualifiés.",14,muted,false),8);
+        TextView report=text("",16,ink,false);report.setTextIsSelectable(true);add(systemPage,report,18);
+        Runnable probe=()->{
+            android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);android.app.ActivityManager.MemoryInfo m=new android.app.ActivityManager.MemoryInfo();am.getMemoryInfo(m);
+            report.setText("Android "+android.os.Build.VERSION.RELEASE+"\nArchitecture : "+String.join(", ",android.os.Build.SUPPORTED_ABIS)+"\nProcesseurs visibles : "+Runtime.getRuntime().availableProcessors()+"\nRAM totale : "+(m.totalMem/1048576)+" Mio\nRAM disponible : "+(m.availMem/1048576)+" Mio\nMémoire maximale JVM : "+(Runtime.getRuntime().maxMemory()/1048576)+" Mio\nPression mémoire : "+(m.lowMemory?"élevée":"non signalée")+"\n\nMoteur déterministe local ; aucun téléchargement ni entraînement automatique.");
+        };
+        Button refresh=button("Actualiser le diagnostic",false);add(systemPage,refresh,12);refresh.setOnClickListener(v->probe.run());probe.run();
+    }
     void buildLearning(Bundle state){
         add(learningPage,text("ATHENA · APPRENTISSAGE",12,gold,true),0);
         add(learningPage,text("Apprendre à ton rythme",wide?32:26,ink,true),8);
@@ -249,7 +294,11 @@ public final class MainActivity extends Activity {
             if(exercise==null||learningAnswer.getText().toString().trim().isEmpty())return;
             boolean ok=LocalLearning.correct(learningAnswer.getText().toString(),exercise[1]);
             if(practiceAttempts[exerciseSkill]<1000000){practiceAttempts[exerciseSkill]++;if(ok&&!assisted)practiceCorrect[exerciseSkill]++;}
-            getPreferences(MODE_PRIVATE).edit().putInt("attempt"+exerciseSkill,practiceAttempts[exerciseSkill]).putInt("correct"+exerciseSkill,practiceCorrect[exerciseSkill]).apply();
+            android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+            String event=System.currentTimeMillis()+"|"+exerciseSkill+"|"+(ok?1:0)+"|"+(assisted?1:0);
+            String previous=prefs.getString("practiceHistory","");String[] history=(event+"\n"+previous).split("\n");
+            String recent=String.join("\n",java.util.Arrays.copyOf(history,Math.min(30,history.length)));
+            prefs.edit().putInt("attempt"+exerciseSkill,practiceAttempts[exerciseSkill]).putInt("correct"+exerciseSkill,practiceCorrect[exerciseSkill]).putString("practiceHistory",recent).apply();
             learningFeedback.setText((ok?"Correct.":"Réponse attendue : "+exercise[1])+"\nMéthode : "+exercise[2]+(assisted?"\nTentative assistée.":""));
             exercise=null;renderLearning();
         });

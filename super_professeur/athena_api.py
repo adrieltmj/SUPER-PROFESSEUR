@@ -29,6 +29,10 @@ def build_athena_router(athena,current_user,limit):
         try:return athena.submit(user["id"],ident,data.response)
         except LookupError:raise HTTPException(404,"Exercise unavailable")
         except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.get("/history")
+    def history(request:Request,user=Depends(current_user)):
+        limit(request,"athena-history")
+        return athena.history(user["id"])
     @router.delete("/history")
     def clear(request:Request,user=Depends(current_user)):
         limit(request,"athena-clear")

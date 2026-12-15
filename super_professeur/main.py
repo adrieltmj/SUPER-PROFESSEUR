@@ -164,6 +164,12 @@ def create_app(settings=None):
         peer = request.client.host if request.client else "unknown"
         auth.limit(action + ":" + peer)
 
+    @app.get("/v3/omega/system/status")
+    def omega_system_status(user=Depends(current_user)):
+        return {"version":__version__,"local_provider_configured":provider is not None,
+                "provider_health_verified":False,"general_model_qualified":False,
+                "automatic_download":False,"remote_compute_started":False}
+
     @app.get("/atelier",include_in_schema=False)
     def atelier():
         return page()

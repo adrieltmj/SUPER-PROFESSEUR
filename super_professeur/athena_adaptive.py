@@ -123,6 +123,10 @@ class Athena:
         return {"correct":correct,"assisted":bool(row["hint_used"]),"expected":row["answer"],
                 "method":row["hint"],"skill":row["skill"],"mastery_certified":False}
 
+    def history(self,owner):
+        with self.store.connect() as db:
+            rows=db.execute("SELECT skill,level,answered,correct,hint_used FROM athena_exercises WHERE owner=? AND answered IS NOT NULL ORDER BY answered DESC,rowid DESC LIMIT 30",(owner,)).fetchall()
+        return {"attempts":[{"skill":r["skill"],"level":r["level"],"answered":r["answered"],"correct":bool(r["correct"]),"assisted":bool(r["hint_used"])} for r in rows],"scope":"latest_30_scored_attempts","mastery_certified":False}
     def clear(self,owner):
         with self.store.connect() as db:
             return db.execute("DELETE FROM athena_exercises WHERE owner=?",(owner,)).rowcount
