@@ -98,7 +98,13 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows,existing_adapters=None):
+def train(cpu,rows,existing_adapters=None,*,method_weight=0.0):
+    from .sapiens_method_learning import validate_weight
+    method_weight=validate_weight(method_weight)
+    rejected_rows=None
+    if method_weight:
+        from .sapiens_method_learning import prepare_pairs,objective
+        rejected_rows=prepare_pairs(rows)
     torch=cpu.torch
     torch.manual_seed(SEED)
     model=cpu.model
@@ -109,10 +115,12 @@ def train(cpu,rows,existing_adapters=None):
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
     optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
+    rejected_encoded=[encode(cpu.tokenizer,r) for r in rejected_rows] if rejected_rows is not None else None
     order=list(range(len(encoded)));random.Random(SEED).shuffle(order)
     pad=cpu.tokenizer.pad_token_id
     if pad is None:pad=cpu.tokenizer.eos_token_id
     losses=[]
+    ranking_losses=[]
     model.train()
     try:
         for start in range(0,len(order),BATCH):
@@ -122,7 +130,19 @@ def train(cpu,rows,existing_adapters=None):
             labels=torch.tensor([y+[-100]*(length-len(y)) for _,y in batch])
             attention=torch.tensor([[1]*len(x)+[0]*(length-len(x)) for x,_ in batch])
             optimizer.zero_grad(set_to_none=True)
-            loss=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False).loss
+            chosen=model(input_ids=inputs,attention_mask=attention,labels=labels,use_cache=False)
+            loss=chosen.loss
+            if rejected_encoded is not None:
+                rb=[rejected_encoded[i] for i in order[start:start+BATCH]]
+                rl=max(len(x) for x,_ in rb)
+                ri=torch.tensor([x+[pad]*(rl-len(x)) for x,_ in rb])
+                ry=torch.tensor([y+[-100]*(rl-len(y)) for _,y in rb])
+                ra=torch.tensor([[1]*len(x)+[0]*(rl-len(x)) for x,_ in rb])
+                rejected=model(input_ids=ri,attention_mask=ra,use_cache=False)
+                loss,rank=objective(torch,chosen,rejected,labels,ry,method_weight)
+                ranking_losses.append(float(rank.detach()))
+            else:
+                del chosen
             if not torch.isfinite(loss):raise RuntimeError("Nonfinite training loss")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
@@ -137,7 +157,8 @@ def train(cpu,rows,existing_adapters=None):
                      "frozen_parameters":sum(p.numel() for p in frozen.values()),
                      "adapter_before_sha256":before,"adapter_after_sha256":after,
                      "base_before_sha256":base_before,"base_after_sha256":base_after,
-                     "weights_changed":True,"base_unchanged":True,"losses":losses}
+                     "weights_changed":True,"base_unchanged":True,"losses":losses,
+                     "method_weight":method_weight,"ranking_losses":ranking_losses}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
