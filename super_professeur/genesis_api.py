@@ -1,6 +1,8 @@
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .genesis_discovery import explore
+from .genesis_invention import recurrence,counterexample
+from .genesis_cooling import compare as cooling_compare
 from .genesis_simulation import simulate
 from .genesis_hypotheses import hypotheses,experiments,relation
 from .genesis_diffusion import solve as diffusion
@@ -67,6 +69,25 @@ class InsulationInput(BaseModel):
     max_heat_loss:str
     max_cost:str
     candidates:list[dict[str,str]]=Field(min_length=1,max_length=24)
+
+class RecurrenceInput(BaseModel):
+    training:list[str]=Field(min_length=4,max_length=16)
+    validation:list[str]=Field(min_length=2,max_length=8)
+class CounterexampleInput(BaseModel):
+    sample_x:list[str]=Field(min_length=2,max_length=8)
+    coefficients:list[str]=Field(min_length=1,max_length=9)
+    test_x:str
+    scale:str="1"
+class CoolingObservation(BaseModel):
+    step:StrictInt=Field(ge=0,le=32)
+    temperature:str
+class CoolingInput(BaseModel):
+    training:list[CoolingObservation]=Field(min_length=3,max_length=16)
+    validation:list[CoolingObservation]=Field(min_length=2,max_length=16)
+    ambient:str
+    rates:list[str]=Field(min_length=1,max_length=24)
+    candidates:list[StrictInt]=Field(min_length=1,max_length=16)
+    tolerance:str="0"
 
 def build_genesis_router(current_user,limit):
     router=APIRouter(prefix="/v3/genesis",tags=["genesis"])
@@ -138,5 +159,20 @@ def build_genesis_router(current_user,limit):
     def check_independent(data:IndependentRegistered,request:Request,user=Depends(current_user)):
         limit(request,"genesis-independent-check")
         try:return independent_check(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/recurrence")
+    def recurrence_route(data:RecurrenceInput,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-recurrence")
+        try:return recurrence(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/counterexample")
+    def counterexample_route(data:CounterexampleInput,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-counterexample")
+        try:return counterexample(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/cooling")
+    def cooling_route(data:CoolingInput,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-cooling")
+        try:return cooling_compare(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
