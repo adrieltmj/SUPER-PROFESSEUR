@@ -23,11 +23,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install '.[test]' 'safetensors==0.6.2'
+      - run: python -m pip install '.[test]' 'safetensors==0.6.2' 'numpy==2.2.6'
       - run: python -m pip install 'torch==2.8.0' --index-url https://download.pytorch.org/whl/cpu
       - name: Verify actual tensor dependencies
         run: |
-          python -c "import torch,safetensors; print(torch.__version__,safetensors.__version__); assert not torch.cuda.is_available()"
+          python -c "import torch,safetensors,numpy; print(torch.__version__,safetensors.__version__,numpy.__version__); assert not torch.cuda.is_available()"
       - name: Neural CPU tests (no model download)
         run: |
           python -m pytest -q -rs tests/test_sapiens_contrastive_v3.py tests/test_sapiens_v3_execution.py tests/test_sapiens_v3_recovery.py tests/test_sapiens_v3_resume.py --junitxml=/tmp/neural.xml
