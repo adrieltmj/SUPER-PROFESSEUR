@@ -20,7 +20,7 @@ MIN_DISK = 2 * 1024**3
 def preflight(output):
     output = Path(output)
     parent = output.parent
-    missing = [name for name in ("torch", "transformers", "safetensors", "huggingface_hub")
+    missing = [name for name in ("torch", "transformers", "safetensors", "huggingface_hub", "numpy")
                if importlib.util.find_spec(name) is None]
     checks = {"dependencies_present": not missing, "new_output": not output.exists() and not output.is_symlink(),
               "output_parent_exists": parent.is_dir(),
