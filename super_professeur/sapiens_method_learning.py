@@ -45,9 +45,9 @@ def objective(torch,chosen,rejected,chosen_labels,rejected_labels,weight):
     rank=ranking_loss(torch,positive,negative)
     return chosen.loss+weight*rank,rank
 
-def train_methods(cpu,weight=0.25):
+def train_methods(cpu,weight=0.25,*,curriculum_schedule=False):
     """Explicit experimental entry point; no download, launch or promotion here."""
     from .sapiens_training import train
     weight=validate_weight(weight)
     if weight==0:raise ValueError("Use the ordinary trainer for zero method weight")
-    return train(cpu,generate()["train"],method_weight=weight)
+    return train(cpu,generate()["train"],method_weight=weight,curriculum_schedule=curriculum_schedule)

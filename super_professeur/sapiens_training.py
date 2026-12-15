@@ -98,9 +98,14 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows,existing_adapters=None,*,method_weight=0.0):
+def train(cpu,rows,existing_adapters=None,*,method_weight=0.0,curriculum_schedule=False):
     from .sapiens_method_learning import validate_weight
     method_weight=validate_weight(method_weight)
+    if type(curriculum_schedule) is not bool:raise ValueError("Invalid schedule flag")
+    schedule_manifest=None
+    if curriculum_schedule:
+        from .sapiens_difficulty import schedule
+        planned_order,schedule_manifest=schedule(rows)
     rejected_rows=None
     if method_weight:
         from .sapiens_method_learning import prepare_pairs,objective
@@ -116,7 +121,10 @@ def train(cpu,rows,existing_adapters=None,*,method_weight=0.0):
     optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
     encoded=[encode(cpu.tokenizer,r) for r in rows]
     rejected_encoded=[encode(cpu.tokenizer,r) for r in rejected_rows] if rejected_rows is not None else None
-    order=list(range(len(encoded)));random.Random(SEED).shuffle(order)
+    if curriculum_schedule:
+        order=planned_order
+    else:
+        order=list(range(len(encoded)));random.Random(SEED).shuffle(order)
     pad=cpu.tokenizer.pad_token_id
     if pad is None:pad=cpu.tokenizer.eos_token_id
     losses=[]
@@ -158,7 +166,8 @@ def train(cpu,rows,existing_adapters=None,*,method_weight=0.0):
                      "adapter_before_sha256":before,"adapter_after_sha256":after,
                      "base_before_sha256":base_before,"base_after_sha256":base_after,
                      "weights_changed":True,"base_unchanged":True,"losses":losses,
-                     "method_weight":method_weight,"ranking_losses":ranking_losses}
+                     "method_weight":method_weight,"ranking_losses":ranking_losses,
+                     "curriculum_schedule":schedule_manifest}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
