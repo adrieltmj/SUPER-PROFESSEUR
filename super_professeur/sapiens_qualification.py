@@ -89,6 +89,8 @@ def configured_qualified_provider(path, pinned_sha256):
     from .sapiens_cpu import CPUModel
     from .providers import ModelRouter
     model, revision = verify_manifest(read(Path(path)), pinned_sha256)
+    from .sapiens_resources import require_cpu_preflight
+    require_cpu_preflight(model)
     return ModelRouter([CPUModel(model, revision, allow_download=False)])
 
 def main():
