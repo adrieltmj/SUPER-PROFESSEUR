@@ -46,7 +46,11 @@ def create_app(settings=None):
     science = Science(store)
     context = Context(store)
     context_results = ContextResults(store)
-    provider = configured_provider(settings.local_model,settings.local_model_fallback)
+    if settings.qualified_manifest:
+        from .sapiens_qualification import configured_qualified_provider
+        provider = configured_qualified_provider(settings.qualified_manifest, settings.qualified_manifest_sha256)
+    else:
+        provider = configured_provider(settings.local_model,settings.local_model_fallback)
 
     @asynccontextmanager
     async def lifespan(app):
