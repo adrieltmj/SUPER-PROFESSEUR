@@ -49,6 +49,8 @@ from .omega_api import build_omega_router
 from .omega_workspace import Workspace
 from .omega_workspace_api import build_workspace_router
 from .logos_api import build_logos_router
+from .sapiens_verified_memory import VerifiedMemory
+from .sapiens_refinement_api import build_refinement_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -88,6 +90,7 @@ def create_app(settings=None):
     freshness = Freshness(store)
     review = Review(store)
     native_index = NativeIndex(store)
+    verified_memory = VerifiedMemory(store)
     context = Context(store)
     context_results = ContextResults(store)
     provider = configured_provider(settings.local_model,settings.local_model_fallback)
@@ -112,6 +115,7 @@ def create_app(settings=None):
         review.initialize()
         native_index.initialize()
         context.initialize()
+        verified_memory.initialize()
         context_results.initialize()
         yield
 
@@ -275,6 +279,7 @@ def create_app(settings=None):
     app.include_router(build_documents_router(documents,current_user,limit))
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
+    app.include_router(build_refinement_router(verified_memory,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
     return app
 

@@ -79,9 +79,16 @@ def assess(heldout,before,after):
     return {"splits":result,"sample_only":True,"pedagogical_quality_measured":False,
             "independent_execution_verified":False,"expert_quality_certified":False,"promotion_allowed":False}
 
-def run(root,device="cpu",*,allow_compute=False,allow_download=False):
+def experiment_config(preset,device):
+    if preset not in ("baseline","adamw_repeat") or device not in ("cpu","cuda"):raise ValueError("Invalid staged experiment")
+    cfg=configuration("lora",1,4)|{"version":VERSION,"epochs":4,"precision":"float32" if device=="cpu" else "bf16","device":device,"generation_tokens":96,
+        "preset":preset,"stage_repeats":1 if preset=="baseline" else 3}
+    if preset=="adamw_repeat":cfg.update(optimizer="adamw_stage_reset",learning_rate=0.0003,weight_decay=0.01)
+    return cfg
+
+def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="baseline"):
     if allow_compute is not True:raise ValueError("Explicit compute authorization required")
-    if device not in ("cpu","cuda"):raise ValueError("Unsupported device")
+    cfg=experiment_config(preset,device)
     import torch
     import transformers
     import peft
@@ -93,7 +100,6 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False):
         raise RuntimeError("Single BF16 CUDA device with 6 GiB free required")
     torch.set_num_threads(2);torch.manual_seed(20261215)
     if device=="cuda":torch.cuda.manual_seed_all(20261215)
-    cfg=configuration("lora",1,4)|{"version":VERSION,"epochs":4,"precision":"float32" if device=="cpu" else "bf16","device":device,"generation_tokens":96}
     rows,stages,heldout,plan=curriculum()
     tokenizer,options=load_tokenizer(cfg,allow_download)
     _,token_report=audit(tokenizer,rows,cfg)
@@ -129,8 +135,11 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False):
     write_json(root/"plan.json",plan)
     losses=[];stage_reports=[]
     for epoch,(name,items) in enumerate(encoded,1):
-        order=list(range(len(items)));random.Random(cfg["seed"]+epoch).shuffle(order)
-        optimizer=torch.optim.SGD(list(params.values()),lr=cfg["learning_rate"],momentum=0)
+        order=[]
+        for repeat in range(cfg["stage_repeats"]):
+            part=list(range(len(items)));random.Random(cfg["seed"]+epoch+100*repeat).shuffle(part);order.extend(part)
+        optimizer=(torch.optim.SGD(list(params.values()),lr=cfg["learning_rate"],momentum=0) if preset=="baseline"
+                   else torch.optim.AdamW(list(params.values()),lr=cfg["learning_rate"],weight_decay=cfg["weight_decay"]))
         model.train();start=time.monotonic();previous=adapter_hash(model);stage_losses=[]
         for i in range(0,len(order),cfg["batch"]):
             group=[items[j] for j in order[i:i+cfg["batch"]]]
@@ -176,7 +185,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--device",choices=("cpu","cuda"),default="cpu")
+    p.add_argument("--preset",choices=("baseline","adamw_repeat"),default="baseline")
     p.add_argument("--allow-compute",action="store_true");p.add_argument("--allow-download",action="store_true")
     a=p.parse_args()
-    print(json.dumps(run(a.output,a.device,allow_compute=a.allow_compute,allow_download=a.allow_download),indent=2,ensure_ascii=False,allow_nan=False))
+    print(json.dumps(run(a.output,a.device,allow_compute=a.allow_compute,allow_download=a.allow_download,preset=a.preset),indent=2,ensure_ascii=False,allow_nan=False))
 if __name__=="__main__":main()

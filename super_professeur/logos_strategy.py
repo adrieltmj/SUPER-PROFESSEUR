@@ -22,6 +22,8 @@ def solve(inputs,candidate=None):
     goal=matches[0];v={k:bounded(x) for k,x in inputs.items()}
     if goal=="linear_pair":
         a,b,c,d,e,f=(v[k] for k in ("a","b","c","d","e","f"))
+        if any(abs(x)>10000 or x.denominator>10000 for x in (a,b,c,d,e,f)):
+            raise ValueError("Linear-system coefficients exceed exact solver bounds")
         det=a*e-b*d
         if not det:
             result={"status":"abstained","reason":"nonunique_or_inconsistent_system","answer":None,"selected_tool":"linear_pair"}
