@@ -2,6 +2,7 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field,StrictInt
 from .cosmos_compute import system,minimize_quadratic,uncertainty
+from .cosmos_professional import taylor,conjugate_gradient,mech_thermal,rc_step,stoichiometry
 from .cosmos_sparse import solve as sparse_solve
 from .cosmos_calculus import interpolate,calculus
 from .cosmos_laboratory import damped_oscillator,thermal,resistor_network
@@ -84,6 +85,35 @@ class Expansion(BaseModel):
     maximum_cost:str=Field(max_length=64)
     candidates:list[dict[str,str]]=Field(min_length=1,max_length=24)
 
+class TaylorInput(BaseModel):
+    coefficients:list[str]=Field(min_length=1,max_length=13)
+    center:str
+    at:str
+    order:StrictInt=Field(ge=0,le=12)
+class CGInput(BaseModel):
+    diagonal:list[str]=Field(min_length=2,max_length=4096)
+    off_diagonal:list[str]=Field(min_length=1,max_length=4095)
+    vector:list[str]=Field(min_length=2,max_length=4096)
+    tolerance:str="1/100000000"
+    max_iterations:StrictInt=Field(default=512,ge=1,le=4096)
+class MechThermalInput(Mechanical):
+    heat_capacity:str
+    initial_temperature:str
+class RCInput(BaseModel):
+    resistance:str
+    capacitance:str
+    source_voltage:str
+    initial_voltage:str
+    duration:str
+    steps:StrictInt=Field(default=128,ge=8,le=512)
+class Species(BaseModel):
+    id:str
+    atoms:dict[str,StrictInt]
+    coefficient:str
+    initial_mol:str
+class StoichiometryInput(BaseModel):
+    species:list[Species]=Field(min_length=2,max_length=12)
+
 def build_cosmos_router(current_user,limit):
     router=APIRouter(prefix="/v3/cosmos",tags=["cosmos"])
     @router.post("/linear-system")
@@ -155,5 +185,30 @@ def build_cosmos_router(current_user,limit):
     def thermo_mechanics(data:Expansion,request:Request,user=Depends(current_user)):
         limit(request,"cosmos-expansion")
         try:return expansion(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/symbolic/taylor")
+    def taylor_route(data:TaylorInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-taylor")
+        try:return taylor(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/numerical/cg")
+    def cg_route(data:CGInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-cg")
+        try:return conjugate_gradient(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/multiphysics/mech-thermal")
+    def mech_thermal_route(data:MechThermalInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-mech-thermal")
+        try:return mech_thermal(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/circuits/rc")
+    def rc_route(data:RCInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-rc")
+        try:return rc_step(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/chemistry/stoichiometry")
+    def stoich_route(data:StoichiometryInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-stoichiometry")
+        try:return stoichiometry(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
