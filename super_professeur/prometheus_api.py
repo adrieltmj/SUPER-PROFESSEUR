@@ -1,7 +1,8 @@
-from typing import Literal
+from typing import Literal,Any
 from fastapi import APIRouter,Depends,HTTPException,Query,Request
 from pydantic import BaseModel,Field,StrictBool
 from .prometheus_publications import sections,citations
+from .prometheus_autonomous import packet,verify_packet
 from .prometheus_reading import dossier,measurements,compare as compare_measurements
 
 class DocumentInput(BaseModel):
@@ -11,6 +12,13 @@ class DocumentInput(BaseModel):
     license:Literal["CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","operator-owned"]
     attribution:str=Field(min_length=1,max_length=500)
     rights_confirmed:StrictBool
+
+class ReadingPacket(BaseModel):
+    dois:list[str]=Field(min_length=2,max_length=6)
+    query:str=Field(min_length=1,max_length=300)
+    limit:int=Field(default=12,ge=2,le=20)
+class PacketCheck(BaseModel):
+    report:dict[str,Any]
 
 def build_documents_router(documents,current_user,limit):
     router=APIRouter(prefix="/v3/research/documents",tags=["prometheus-v3"])
@@ -85,4 +93,15 @@ def build_documents_router(documents,current_user,limit):
         try:return compare_measurements(documents,user["id"],left,right,left_start,right_start)
         except LookupError:raise HTTPException(404,"Measurement unavailable")
         except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/review-packet")
+    def review_packet(data:ReadingPacket,request:Request,user=Depends(current_user)):
+        limit(request,"research-review-packet")
+        try:return packet(documents,user["id"],**data.model_dump())
+        except LookupError:raise HTTPException(404,"Document unavailable")
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/review-packet/check")
+    def packet_check(data:PacketCheck,request:Request,user=Depends(current_user)):
+        limit(request,"research-review-packet-check")
+        try:return verify_packet(documents,user["id"],data.report)
+        except (ValueError,TypeError,RecursionError):raise HTTPException(422,"Invalid review packet")
     return router

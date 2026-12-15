@@ -46,10 +46,8 @@ def dossier(documents,owner,doi,query,limit=12):
           "scientific_claim_verified":False,"eligible_for_training":False}
     return data|{"report_sha256":digest(data)}
 
-def measurements(documents,owner,doi):
-    records=documents._verified_records(owner)
-    if doi not in records:raise LookupError("Document unavailable")
-    r,h=records[doi];rows=[]
+def measurement_rows(r,h):
+    rows=[]
     for m in LINE.finditer(r["text"]):
         unit,scale=UNITS[m[4]];v=F(m[2])*scale
         u=F(m[3])*scale if m[3] is not None else None
@@ -57,13 +55,21 @@ def measurements(documents,owner,doi):
         rows.append(evidence(r,h,*m.span())|{"label":" ".join(m[1].casefold().split()),"normalized_unit":unit,
                     "value":str(v),"uncertainty":str(u) if u is not None else None})
         if len(rows)>=40:break
-    return {"doi":doi,"document_sha256":h,"measurements":rows,"method":"explicit_label_value_unit_lines",
+    return rows
+
+def measurements(documents,owner,doi):
+    records=documents._verified_records(owner)
+    if doi not in records:raise LookupError("Document unavailable")
+    r,h=records[doi]
+    return {"doi":doi,"document_sha256":h,"measurements":measurement_rows(r,h),"method":"explicit_label_value_unit_lines",
             "scientific_claim_verified":False}
 
 def compare(documents,owner,left,right,left_start,right_start):
     if left==right or any(type(v) is not int or v<0 for v in (left_start,right_start)):raise ValueError("Distinct documents and exact offsets required")
+    records=documents._verified_records(owner,(left,right))
+    if left not in records or right not in records:raise LookupError("Document unavailable")
     def pick(doi,start):
-        matches=[x for x in measurements(documents,owner,doi)["measurements"] if x["start"]==start]
+        matches=[x for x in measurement_rows(*records[doi]) if x["start"]==start]
         if len(matches)!=1:raise LookupError("Measurement unavailable")
         return matches[0]
     a,b=pick(left,left_start),pick(right,right_start)
