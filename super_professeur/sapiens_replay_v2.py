@@ -123,6 +123,7 @@ def summarize(shared, control, targeted, suites):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--allow-download",action="store_true")
+    p.add_argument("--multidisciplinary-check",action="store_true")
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     if not a.allow_download:p.error("Explicit model download permission required")
@@ -147,6 +148,10 @@ def main():
     shared=evaluate_all()
     retention_reference=asyncio.run(evaluate(cpu,retention_rows))
     retention_reports={}
+    direct_reports={}
+    if a.multidisciplinary_check:
+        from .sapiens_multidisciplinary import observe,compare as compare_direct
+        direct_reports["shared"]=asyncio.run(observe(cpu,adapters))
     reports={}; training={}
     for name,rows in (("control",control),("targeted",target)):
         with cpu.torch.no_grad():
@@ -155,6 +160,8 @@ def main():
         _,training[name]=train(cpu,rows,existing_adapters=adapters)
         reports[name]=evaluate_all()
         retention_reports[name]=asyncio.run(evaluate(cpu,retention_rows))
+        if a.multidisciplinary_check:
+            direct_reports[name]=asyncio.run(observe(cpu,adapters))
         save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
                   str(a.output/(name+".safetensors")),metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     if training["control"]["optimizer_steps"]!=training["targeted"]["optimizer_steps"]:raise RuntimeError("Step mismatch")
@@ -162,8 +169,12 @@ def main():
     retention={k:compare_retention(retention_reference,v,retention_rows) for k,v in retention_reports.items()}
     result["checks"]["targeted_retention"]=retention["targeted"]["retention_passed"]
     result["checks"]["retention_not_worse_than_control"]=retention["targeted"]["after_correct"]>=retention["control"]["after_correct"]
+    direct=None
+    if a.multidisciplinary_check:
+        direct=compare_direct(direct_reports["shared"],direct_reports["control"],direct_reports["targeted"])
+        result["checks"]["multidisciplinary"]=direct["multidisciplinary_pilot_passed"]
     result["targeted_pilot_passed"]=all(result["checks"].values())
-    data={"retention":retention,"retention_reference":retention_reference,"retention_reports":retention_reports,"model":MODEL,"revision":REVISION,"corpus":manifest,"initial":initial,"selection":selection,
+    data={"multidisciplinary":direct,"direct_reports":direct_reports,"retention":retention,"retention_reference":retention_reference,"retention_reports":retention_reports,"model":MODEL,"revision":REVISION,"corpus":manifest,"initial":initial,"selection":selection,
           "training":training,"shared":shared,"reports":reports,"result":result}
     (a.output/"report.json").write_text(json.dumps(data,indent=2),encoding="utf-8")
     print(json.dumps(result,indent=2))
