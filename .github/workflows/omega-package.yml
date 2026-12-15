@@ -1,6 +1,5 @@
 name: OMEGA candidate package
 on:
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,8 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: python -m pip install build
@@ -22,7 +21,7 @@ jobs:
           cd /tmp
           /tmp/omega-smoke/bin/python -c "from fastapi.testclient import TestClient; from super_professeur.main import create_app; from super_professeur.config import Settings; import tempfile; from pathlib import Path; d=tempfile.TemporaryDirectory(); c=TestClient(create_app(Settings(database=str(Path(d.name)/'smoke.sqlite')))); c.__enter__(); assert c.get('/ready').status_code==200; assert c.get('/atelier').status_code==200; assert c.get('/atelier/app.js').status_code==200; c.__exit__(None,None,None); d.cleanup()"
       - run: sha256sum dist/*.whl > dist/SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: omega-python-candidate
           path: dist/

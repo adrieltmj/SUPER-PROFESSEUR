@@ -1,6 +1,7 @@
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .genesis_discovery import explore
+from .genesis_compact import compact_register,compact_compare,compact_reproduce
 from .genesis_design import design as layer_design,register as layer_register,compare as layer_compare,reproduction as layer_reproduction
 from .genesis_invention import recurrence,counterexample
 from .genesis_cooling import compare as cooling_compare
@@ -110,6 +111,16 @@ class LayerReproduction(BaseModel):
     external_predictions:list[str]=Field(min_length=2,max_length=12)
     reviewer:str=Field(min_length=1,max_length=120)
 
+class CompactRegistration(BaseModel):
+    inputs:LayerDesign
+    design_sha256:str=Field(pattern=r"^[a-f0-9]{64}$")
+    temperature_differences:list[str]=Field(min_length=2,max_length=12)
+    tolerance:str="0"
+class CompactReproduction(LayerComparison):
+    comparison_sha256:str=Field(pattern=r"^[a-f0-9]{64}$")
+    external_predictions:list[str]=Field(min_length=2,max_length=12)
+    reviewer:str=Field(min_length=1,max_length=120)
+
 def build_genesis_router(current_user,limit):
     router=APIRouter(prefix="/v3/genesis",tags=["genesis"])
     @router.post("/explore")
@@ -215,5 +226,20 @@ def build_genesis_router(current_user,limit):
     def reproduce_layers(data:LayerReproduction,request:Request,user=Depends(current_user)):
         limit(request,"genesis-layer-reproduce")
         try:return layer_reproduction(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers/compact/register")
+    def compact_registration(data:CompactRegistration,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-compact-register")
+        try:return compact_register(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers/compact/compare")
+    def compact_comparison(data:LayerComparison,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-compact-compare")
+        try:return compact_compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers/compact/reproduce")
+    def compact_reproduction(data:CompactReproduction,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-compact-reproduce")
+        try:return compact_reproduce(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router

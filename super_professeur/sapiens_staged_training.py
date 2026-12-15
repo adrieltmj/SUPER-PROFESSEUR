@@ -102,10 +102,12 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False):
     dtype=torch.float32 if device=="cpu" else torch.bfloat16
     model=AutoModelForCausalLM.from_pretrained(cfg["model"],**options,use_safetensors=True,torch_dtype=dtype).to(device)
     if cfg["max_length"]>getattr(model.config,"max_position_embeddings",0):raise ValueError("Model context too short")
-    def responses(m):
+    probe_items=[next(r for _,items in stages for r in items if r["source"]==source) for source in ("indexed","universal","advanced","deep","expanded")]
+    probe={"seen_training":probe_items}
+    def responses(m,splits=heldout):
         m.eval();out={}
         with torch.inference_mode():
-            for split,items in heldout.items():
+            for split,items in splits.items():
                 out[split]={}
                 for r in items:
                     ids=tokenizer.apply_chat_template([{"role":"user","content":r["prompt"]}],tokenize=True,add_generation_prompt=True)
@@ -114,6 +116,7 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False):
                     out[split][r["id"]]=tokenizer.decode(y[0,len(ids):],skip_special_tokens=True)
         return out
     before=responses(model);write_json(root/"baseline.json",before)
+    fit_before=responses(model,probe)
     model=get_peft_model(model,LoraConfig(r=cfg["rank"],lora_alpha=cfg["alpha"],lora_dropout=0.,target_modules=["q_proj","v_proj"],bias="none",task_type="CAUSAL_LM"))
     params={n:p for n,p in model.named_parameters() if p.requires_grad}
     if not params or any("lora_" not in n for n in params):raise RuntimeError("Unexpected trainable parameters")
@@ -150,6 +153,9 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False):
     after=responses(model)
     write_json(root/"outputs.json",{"before":before,"after":after})
     quality=assess(heldout,before,after)
+    fit_after=responses(model,probe)
+    fit_quality=assess(probe,fit_before,fit_after)
+    write_json(root/"training_fit.json",{"before":fit_before,"after":fit_after,"quality":fit_quality,"ids":[r["id"] for r in probe_items]})
     count=sum(p.numel() for p in params.values())
     del loss,optimizer,params,frozen,model
     if device=="cuda":torch.cuda.empty_cache()
@@ -159,7 +165,8 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False):
     data={"version":VERSION,"configuration":cfg,"environment":environment,"plan":plan,"token_audit":token_report,
           "stages":stage_reports,"optimizer_steps":len(losses),"losses":losses,"trainable_parameters":count,
           "adapter_before_sha256":initial,"adapter_after_sha256":final,"base_unchanged":True,"checkpoint_reload_verified":True,
-          "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,"training_performed":True,
+          "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,
+          "training_fit_probe":fit_quality,"training_fit_is_not_generalization":True,"training_performed":True,
           "full_corpus_training_performed":False,"expert_quality_certified":False,"automatic_promotion":False}
     result=data|{"report_sha256":digest(data)}
     write_json(root/"report.json",result)

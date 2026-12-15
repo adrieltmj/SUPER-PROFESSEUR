@@ -22,15 +22,15 @@ jobs:
       HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
       TOKENIZERS_PARALLELISM: 'false'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - run: python -m pip install . -r requirements-tokenizer.txt
       - run: python -m pip check
       - run: python -c 'import jinja2; print(jinja2.__version__)'
       - run: python -m super_professeur.sapiens_execution audit --output token-audit.json --allow-download
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: sapiens-token-audit
           path: token-audit.json
