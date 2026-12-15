@@ -4,6 +4,7 @@ from pydantic import BaseModel,Field
 from .titan_resources import startup
 from .titan_autotune import recommend
 from .titan_compute import hardware
+from .titan_thermal import policy as thermal_policy,temperatures
 from .titan_offline import calculate,explain
 
 class OfflineBatch(BaseModel):
@@ -24,6 +25,10 @@ def build_runtime_router(current_user,limit):
     def budget(request:Request,mode:Literal["eco","balanced","performance"]="balanced",user=Depends(current_user)):
         limit(request,"titan-runtime-budget")
         return recommend(hardware(),mode)
+    @router.get("/runtime/thermal")
+    def thermal(request:Request,mode:Literal["eco","balanced","performance"]="balanced",user=Depends(current_user)):
+        limit(request,"titan-runtime-thermal")
+        return thermal_policy(hardware(),temperatures(),mode)
     @router.post("/offline/calculate")
     def batch(data:OfflineBatch,request:Request,user=Depends(current_user)):
         limit(request,"titan-offline-compute")
