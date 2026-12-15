@@ -71,6 +71,9 @@ def main():
                     if page.locator("#budget-run").is_enabled():
                         page.locator("#budget-run").click()
                         expect(page.locator("#budget-result")).to_contain_text("Estimation")
+                    page.locator(".studio-nav [data-screen=update]").click()
+                    page.locator("#update-refresh").click()
+                    expect(page.locator("#update-installed")).to_contain_text("Version du moteur :")
                     page.locator(".studio-nav [data-screen=library]").click()
                     page.locator("#library-query").fill("énergie")
                     page.locator("#library-search").click()

@@ -7,6 +7,7 @@ from . import omega_learning_ui as learning
 from . import omega_lab_ui as lab
 from . import omega_project_ui as project_ui
 from . import omega_system_ui as system_ui
+from . import omega_update_ui as update_ui
 
 STYLE="""*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:#101721;color:#e6edf5}header{padding:18px 24px;border-bottom:1px solid #344255;display:flex;justify-content:space-between;align-items:center;gap:12px}header strong{letter-spacing:.08em}main{max-width:1200px;margin:auto;padding:20px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px}section,aside{background:#172333;border:1px solid #344255;border-radius:12px;padding:18px}h1{font-size:24px;margin-top:0}h2{font-size:16px}label{display:block;margin:12px 0 5px}input,textarea,select,button{font:inherit;color:inherit;border:1px solid #536681;border-radius:6px;padding:10px;background:#101721;max-width:100%}input,textarea,select{width:100%}textarea{min-height:180px;resize:vertical;font-family:monospace}button{cursor:pointer;background:#254c65;margin:6px 4px 6px 0}button:disabled{opacity:.45;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101721;padding:12px;border-radius:6px;max-height:520px;overflow:auto}small,p{color:#b7c7d8;line-height:1.5}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}.workspace{grid-column:1/-1}.workspace-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px}.sheet-output{overflow:auto}.sheet-output table{border-collapse:collapse;width:100%;font-family:monospace}.sheet-output td{border:1px solid #536681;padding:8px;overflow-wrap:anywhere}@media(max-width:720px){.workspace-grid{grid-template-columns:1fr}}@media(max-width:720px){main{grid-template-columns:1fr;padding:12px}header{padding:12px}header strong{font-size:14px}}"""
 SCRIPT="""'use strict';
@@ -104,6 +105,8 @@ SCRIPT+=project_ui.SCRIPT
 HTML=system_ui.decorate(HTML)
 STYLE+=system_ui.STYLE
 SCRIPT+=system_ui.SCRIPT
+HTML=update_ui.decorate(HTML)
+SCRIPT+=update_ui.SCRIPT
 
 def page():
     return HTMLResponse(HTML,headers={"Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","Referrer-Policy":"no-referrer","Cache-Control":"no-store"})

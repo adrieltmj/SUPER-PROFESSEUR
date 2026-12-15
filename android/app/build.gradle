@@ -6,8 +6,8 @@ android {
         applicationId 'org.superprofesseur.local'
         minSdk 26
         targetSdk 35
-        versionCode 30
-        versionName '0.30.0-professional-system'
+        versionCode 31
+        versionName '0.31.0-professional-recovery'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

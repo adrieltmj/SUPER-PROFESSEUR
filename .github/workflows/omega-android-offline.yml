@@ -21,12 +21,13 @@ jobs:
       - name: Test offline engine on JVM
         run: |
           mkdir -p /tmp/omega-jvm
-          javac -encoding UTF-8 -d /tmp/omega-jvm android/app/src/main/java/org/superprofesseur/local/ScienceEngine.java android/tests/ScienceEngineTest.java android/app/src/main/java/org/superprofesseur/local/LocalProfessor.java android/tests/LocalProfessorTest.java android/app/src/main/java/org/superprofesseur/local/LocalLearning.java android/tests/LocalLearningTest.java android/app/src/main/java/org/superprofesseur/local/LocalLab.java android/tests/LocalLabTest.java android/app/src/main/java/org/superprofesseur/local/LocalSheet.java android/tests/LocalSheetTest.java
+          javac -encoding UTF-8 -d /tmp/omega-jvm android/app/src/main/java/org/superprofesseur/local/ScienceEngine.java android/tests/ScienceEngineTest.java android/app/src/main/java/org/superprofesseur/local/LocalProfessor.java android/tests/LocalProfessorTest.java android/app/src/main/java/org/superprofesseur/local/LocalLearning.java android/tests/LocalLearningTest.java android/app/src/main/java/org/superprofesseur/local/LocalLab.java android/tests/LocalLabTest.java android/app/src/main/java/org/superprofesseur/local/LocalSheet.java android/tests/LocalSheetTest.java android/app/src/main/java/org/superprofesseur/local/BackupCipher.java android/tests/BackupCipherTest.java
           java -cp /tmp/omega-jvm org.superprofesseur.local.ScienceEngineTest
           java -cp /tmp/omega-jvm org.superprofesseur.local.LocalProfessorTest
           java -cp /tmp/omega-jvm org.superprofesseur.local.LocalLearningTest
           java -cp /tmp/omega-jvm org.superprofesseur.local.LocalLabTest
           java -cp /tmp/omega-jvm org.superprofesseur.local.LocalSheetTest
+          java -cp /tmp/omega-jvm org.superprofesseur.local.BackupCipherTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
