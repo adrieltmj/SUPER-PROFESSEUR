@@ -30,6 +30,7 @@ jobs:
             staged-pilot/report.json
             staged-pilot/plan.json
             staged-pilot/outputs.json
+            staged-pilot/diagnostics.json
             staged-pilot/training_fit.json
             staged-pilot/epoch-04/manifest.json
             staged-pilot/epoch-04/adapter_config.json

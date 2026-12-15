@@ -180,6 +180,9 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
         from .sapiens_replay_guard import retention
         quality=retention(before,after)
     else:quality=assess(heldout,before,after)
+    from .sapiens_absolute_diagnostics import report as diagnostic_report
+    diagnostics=diagnostic_report(heldout,before,after)
+    write_json(root/"diagnostics.json",diagnostics)
     fit_after=responses(model,probe)
     fit_quality=assess(probe,fit_before,fit_after)
     write_json(root/"training_fit.json",{"before":fit_before,"after":fit_after,"quality":fit_quality,"ids":[r["id"] for r in probe_items]})
@@ -192,9 +195,9 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
     if adapter_hash(restored)!=final:raise RuntimeError("Checkpoint reload differs")
     check_deadline()
     data={"version":cfg["version"],"configuration":cfg,"environment":environment,"plan":plan,"token_audit":token_report,
-          "stages":stage_reports,"optimizer_steps":len(losses),"losses":losses,"trainable_parameters":count,
+          "stages":stage_reports,"optimizer_steps":len(losses),"actual_stage_passes":cfg["stage_repeats"],"epoch_label_means_stage_index":True,"losses":losses,"trainable_parameters":count,
           "adapter_before_sha256":initial,"adapter_after_sha256":final,"base_unchanged":True,"checkpoint_reload_verified":True,
-          "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,
+          "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,"diagnostics_sha256":diagnostics["report_sha256"],
           "training_fit_probe":fit_quality,"training_fit_is_not_generalization":True,"training_performed":True,
           "full_corpus_training_performed":preset=="grand","runtime_cap_minutes":max_minutes,"provider_shutdown_guaranteed":False,"expert_quality_certified":False,"automatic_promotion":False}
     result=data|{"report_sha256":digest(data)}
