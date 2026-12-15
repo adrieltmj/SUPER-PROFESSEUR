@@ -28,6 +28,7 @@ from .athena_adaptive import Athena
 from .athena_api import build_athena_router
 from .athena_socratic import Socratic
 from .athena_socratic_api import build_socratic_router
+from .omega_api import build_omega_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -210,6 +211,7 @@ def create_app(settings=None):
             raise HTTPException(422,"Unknown native provider")
         return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
 
+    app.include_router(build_omega_router(documents,review,athena,current_user,limit))
     app.include_router(build_socratic_router(socratic,current_user,limit))
     app.include_router(build_athena_router(athena,current_user,limit))
     app.include_router(build_cosmos_router(current_user,limit))
