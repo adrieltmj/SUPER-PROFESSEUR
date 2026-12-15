@@ -1,6 +1,7 @@
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .genesis_discovery import explore
+from .genesis_design import design as layer_design,register as layer_register,compare as layer_compare,reproduction as layer_reproduction
 from .genesis_invention import recurrence,counterexample
 from .genesis_cooling import compare as cooling_compare
 from .genesis_simulation import simulate
@@ -89,6 +90,26 @@ class CoolingInput(BaseModel):
     candidates:list[StrictInt]=Field(min_length=1,max_length=16)
     tolerance:str="0"
 
+class LayerDesign(BaseModel):
+    area:str
+    delta_t:str
+    max_heat:str
+    max_thickness:str
+    max_cost:str
+    materials:list[dict[str,str]]=Field(min_length=1,max_length=12)
+class LayerRegistration(BaseModel):
+    design_report:dict[str,Any]
+    temperature_differences:list[str]=Field(min_length=2,max_length=12)
+    tolerance:str="0"
+class LayerComparison(BaseModel):
+    registration:dict[str,Any]
+    observations:list[dict[str,str]]=Field(min_length=2,max_length=12)
+class LayerReproduction(BaseModel):
+    registration:dict[str,Any]
+    report:dict[str,Any]
+    external_predictions:list[str]=Field(min_length=2,max_length=12)
+    reviewer:str=Field(min_length=1,max_length=120)
+
 def build_genesis_router(current_user,limit):
     router=APIRouter(prefix="/v3/genesis",tags=["genesis"])
     @router.post("/explore")
@@ -174,5 +195,25 @@ def build_genesis_router(current_user,limit):
     def cooling_route(data:CoolingInput,request:Request,user=Depends(current_user)):
         limit(request,"genesis-cooling")
         try:return cooling_compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers")
+    def layers(data:LayerDesign,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-layer-design")
+        try:return layer_design(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers/register")
+    def register_layers(data:LayerRegistration,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-layer-register")
+        try:return layer_register(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers/compare")
+    def compare_layers(data:LayerComparison,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-layer-compare")
+        try:return layer_compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/invention/layers/reproduce")
+    def reproduce_layers(data:LayerReproduction,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-layer-reproduce")
+        try:return layer_reproduction(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
