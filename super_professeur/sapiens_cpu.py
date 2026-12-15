@@ -24,12 +24,16 @@ class CPUModel:
         self.name,self.revision,self.torch=name,revision,torch
         self._lock=threading.Lock()
 
+    def _place_inputs(self,inputs):
+        """Keep default CPU behavior; experimental subclasses may place inputs."""
+        return inputs
+
     def _generate(self,request):
         if len(request.instruction)>12000:
             raise ProviderError("Prompt too large")
         with self._lock,self.torch.inference_mode():
             prompt=self.tokenizer.apply_chat_template([{"role":"user","content":request.instruction}],tokenize=False,add_generation_prompt=True)
-            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
+            inputs=self._place_inputs(self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False))
             if inputs["input_ids"].shape[-1]>3072:
                 raise ProviderError("Context exceeds diagnostic bound")
             # Keep expensive CPU generation bounded.
@@ -55,7 +59,7 @@ class CPUModel:
             prompt=self.tokenizer.apply_chat_template(
                 [{"role":"system","content":system_prompt},{"role":"user","content":question}],
                 tokenize=False,add_generation_prompt=True)
-            inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
+            inputs=self._place_inputs(self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False))
             n=inputs["input_ids"].shape[-1]
             if n>3072:raise ProviderError("Context exceeds diagnostic bound")
             start=time.monotonic()
