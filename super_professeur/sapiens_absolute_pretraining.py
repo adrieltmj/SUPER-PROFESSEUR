@@ -4,6 +4,8 @@ import argparse
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 import json
+import tempfile
+import hashlib
 from pathlib import Path
 import re
 from .science import digest
@@ -68,7 +70,7 @@ def prepare(documents,tokenizer,*,block_size=512,max_train_tokens=250000):
             signature=tuple(chunk)
             if signature in token_sequences:raise ValueError("Duplicate token block")
             token_sequences.add(signature)
-            row={"document_id":d["id"],"role":d["role"],"offset":start,"input_ids":chunk}
+            row={"split":d["split"],"document_id":d["id"],"role":d["role"],"offset":start,"input_ids":chunk}
             row["id"]=digest(row);blocks[d["split"]].append(row)
             count+=len(chunk)-1;start+=len(chunk)-1
         if count!=len(raw):raise RuntimeError("Lost causal transition")
@@ -86,6 +88,7 @@ def prepare(documents,tokenizer,*,block_size=512,max_train_tokens=250000):
 def compare(blocks,before,after):
     """Paired held-out token NLL sums, not a substitute for reasoning benchmarks."""
     if not isinstance(blocks,list) or not blocks or len(blocks)>250000:raise ValueError("Validation blocks required")
+    if any(not isinstance(b,dict) or set(b)!={"id","split","document_id","role","offset","input_ids"} or b["split"]!="validation" or b["role"] not in ROLES or not isinstance(b["input_ids"],list) or not 2<=len(b["input_ids"])<=1024 or digest({k:v for k,v in b.items() if k!="id"})!=b["id"] for b in blocks):raise ValueError("Canonical validation block required")
     expected={b["id"]:b for b in blocks}
     if len(expected)!=len(blocks):raise ValueError("Duplicate blocks")
     def checked(values):
@@ -119,17 +122,35 @@ def compare(blocks,before,after):
             "metrics_independently_verified":False,"reasoning_retention_required":True,"automatic_promotion":False}
     return result|{"report_sha256":digest(result)}
 
+def export_blocks(destination,blocks,report):
+    dest=Path(destination)
+    if dest.exists():raise FileExistsError(dest)
+    if set(blocks)!=set(SPLITS) or digest(blocks)!=report["blocks_sha256"]:raise ValueError("Block manifest mismatch")
+    with tempfile.TemporaryDirectory(dir=dest.parent,prefix=".cpt-") as temp:
+        stage=Path(temp)/"data";stage.mkdir()
+        hashes={}
+        for split in SPLITS:
+            if any(row["split"]!=split for row in blocks[split]):raise ValueError("Split mismatch")
+            raw="".join(json.dumps(row,ensure_ascii=False,separators=(",",":"))+"\n" for row in blocks[split]).encode("utf-8")
+            (stage/(split+".jsonl")).write_bytes(raw)
+            hashes[split+".jsonl"]=hashlib.sha256(raw).hexdigest()
+        (stage/"manifest.json").write_text(json.dumps({"preparation":report,"files_sha256":hashes,"training_authorized":False},indent=2),encoding="utf-8")
+        stage.rename(dest)
+    return hashes
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("documents",type=Path);p.add_argument("--tokenizer",action="store_true");p.add_argument("--allow-download",action="store_true")
-    p.add_argument("--output",type=Path);p.add_argument("--block-size",type=int,default=512);p.add_argument("--max-train-tokens",type=int,default=250000)
+    p.add_argument("--export",type=Path);p.add_argument("--output",type=Path);p.add_argument("--block-size",type=int,default=512);p.add_argument("--max-train-tokens",type=int,default=250000)
     a=p.parse_args()
+    if a.export and not a.tokenizer:p.error("Token export requires tokenizer audit")
     if a.allow_download and not a.tokenizer:p.error("Explicit tokenizer audit required")
     docs=read_json(a.documents,3*1024**2)
     if a.tokenizer:
         cfg=configuration("lora",1,4);tok,_=load_tokenizer(cfg,a.allow_download)
-        _,result=prepare(docs,tok,block_size=a.block_size,max_train_tokens=a.max_train_tokens)
+        blocks,result=prepare(docs,tok,block_size=a.block_size,max_train_tokens=a.max_train_tokens)
         result={"configuration":cfg,"preparation":result}
+        if a.export:result["files_sha256"]=export_blocks(a.export,blocks,result["preparation"])
     else:result=validate(docs)
     if a.output:
         with a.output.open("x",encoding="utf-8") as f:json.dump(result,f,ensure_ascii=False,indent=2)

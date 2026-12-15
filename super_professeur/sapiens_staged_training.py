@@ -69,6 +69,9 @@ def assess(heldout,before,after):
         for r in items:
             def correct(value):
                 if not isinstance(value,str) or len(value)>8192: return False
+                if r["source"]=="absolute_methods":
+                    from .sapiens_absolute_corpus import grade
+                    return grade(r,value)
                 return grade_expanded(r,value) if r["source"]=="expanded" else grade_one(r,keys[r["id"]],value)
             b,a=correct(before[split][r["id"]]),correct(after[split][r["id"]])
             g=groups[r["source"]];g["total"]+=1;g["before"]+=int(b);g["after"]+=int(a)
@@ -80,19 +83,33 @@ def assess(heldout,before,after):
             "independent_execution_verified":False,"expert_quality_certified":False,"promotion_allowed":False}
 
 def experiment_config(preset,device):
-    if preset not in ("baseline","adamw_repeat","grand") or device not in ("cpu","cuda"):raise ValueError("Invalid staged experiment")
+    if preset not in ("baseline","adamw_repeat","grand","absolute") or device not in ("cpu","cuda"):raise ValueError("Invalid staged experiment")
     cfg=configuration("lora",1,4)|{"version":VERSION,"epochs":4,"precision":"float32" if device=="cpu" else "bf16","device":device,"generation_tokens":96,
         "preset":preset,"stage_repeats":1 if preset=="baseline" else 3}
-    if preset in ("adamw_repeat","grand"):cfg.update(optimizer="adamw_stage_reset",learning_rate=0.0003,weight_decay=0.01)
+    if preset in ("adamw_repeat","grand","absolute"):cfg.update(optimizer="adamw_stage_reset",learning_rate=0.0003,weight_decay=0.01)
     if preset=="grand":
         if device!="cuda":raise ValueError("Grand corpus requires explicitly authorized CUDA")
         cfg.update(epochs=2,stage_repeats=1,generation_tokens=256,version="grand-synthetic-v1")
+    if preset=="absolute":
+        if device!="cuda":raise ValueError("Absolute corpus requires authorized CUDA")
+        cfg.update(epochs=1,stage_repeats=2,generation_tokens=256,version="absolute-sft-v1")
     return cfg
 
-def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="baseline",max_minutes=None):
+def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="baseline",max_minutes=None,reviews=None,budget_inputs=None):
     if allow_compute is not True:raise ValueError("Explicit compute authorization required")
     cfg=experiment_config(preset,device)
-    if preset=="grand" and (type(max_minutes) is not int or not 1<=max_minutes<=1440):raise ValueError("Grand runtime cap required")
+    if preset in ("grand","absolute") and (type(max_minutes) is not int or not 1<=max_minutes<=1440):raise ValueError("Grand runtime cap required")
+    admission_evidence=None
+    if preset=="absolute":
+        from .sapiens_absolute_admission import corpus as absolute_corpus
+        from .sapiens_absolute_sft import require_reviews,budget
+        from .math_tools import rational
+        _,manifest=absolute_corpus()
+        checked=require_reviews(manifest,reviews)
+        if not isinstance(budget_inputs,(tuple,list)) or len(budget_inputs)!=5:raise ValueError("Explicit budget inputs required")
+        projection=budget(*budget_inputs)
+        if not projection["within_declared_cap"] or rational(budget_inputs[0])*max_minutes/60>rational(budget_inputs[1]):raise ValueError("Compute budget exceeded")
+        admission_evidence={"reviews":checked,"projection":projection,"corpus_sha256":manifest["corpus_sha256"],"review_authenticity_independently_verified":False}
     deadline=None if max_minutes is None else time.monotonic()+60*max_minutes
     def check_deadline():
         if deadline is not None and time.monotonic()>=deadline:raise TimeoutError("Operator runtime budget reached; no new operation admitted")
@@ -110,6 +127,9 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
     if preset=="grand":
         from .sapiens_grand_training import curriculum as grand_curriculum
         rows,stages,heldout,plan=grand_curriculum()
+    elif preset=="absolute":
+        from .sapiens_absolute_sft import curriculum as absolute_curriculum
+        rows,stages,heldout,plan=absolute_curriculum()
     else:rows,stages,heldout,plan=curriculum()
     check_deadline()
     tokenizer,options=load_tokenizer(cfg,allow_download)
@@ -120,7 +140,8 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
     dtype=torch.float32 if device=="cpu" else torch.bfloat16
     model=AutoModelForCausalLM.from_pretrained(cfg["model"],**options,use_safetensors=True,torch_dtype=dtype).to(device)
     if cfg["max_length"]>getattr(model.config,"max_position_embeddings",0):raise ValueError("Model context too short")
-    probe_items=[next(r for _,items in stages for r in items if r["source"]==source) for source in ("indexed","universal","advanced","deep","expanded")]
+    sources=("indexed","universal","advanced","deep","expanded")+(("absolute_methods",) if preset=="absolute" else ())
+    probe_items=[next(r for _,items in stages for r in items if r["source"]==source) for source in sources]
     probe={"seen_training":probe_items}
     def responses(m,splits=heldout):
         m.eval();out={}
@@ -179,9 +200,12 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
     if preset=="grand":
         from .sapiens_replay_guard import retention
         quality=retention(before,after)
+    elif preset=="absolute":
+        from .sapiens_absolute_sft import paired
+        quality=paired(heldout,before,after)
     else:quality=assess(heldout,before,after)
     from .sapiens_absolute_diagnostics import report as diagnostic_report
-    diagnostics=diagnostic_report(heldout,before,after)
+    diagnostics=diagnostic_report(heldout,before,after,absolute=preset=="absolute")
     write_json(root/"diagnostics.json",diagnostics)
     fit_after=responses(model,probe)
     fit_quality=assess(probe,fit_before,fit_after)
@@ -199,7 +223,7 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
           "adapter_before_sha256":initial,"adapter_after_sha256":final,"base_unchanged":True,"checkpoint_reload_verified":True,
           "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,"diagnostics_sha256":diagnostics["report_sha256"],
           "training_fit_probe":fit_quality,"training_fit_is_not_generalization":True,"training_performed":True,
-          "full_corpus_training_performed":preset=="grand","runtime_cap_minutes":max_minutes,"provider_shutdown_guaranteed":False,"expert_quality_certified":False,"automatic_promotion":False}
+          "full_corpus_training_performed":preset in ("grand","absolute"),"admission_evidence":admission_evidence,"runtime_cap_minutes":max_minutes,"provider_shutdown_guaranteed":False,"expert_quality_certified":False,"automatic_promotion":False}
     result=data|{"report_sha256":digest(data)}
     write_json(root/"report.json",result)
     return result

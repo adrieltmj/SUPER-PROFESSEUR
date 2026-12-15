@@ -14,6 +14,9 @@ from .math_tools import rational
 MAX_OUTPUT=8192
 FENCE=re.compile(r"\A\x60{3}(?:json|text)?[ \t]*\r?\n([\s\S]*?)\r?\n\x60{3}[ \t]*\Z",re.I)
 def strict(row,key,text):
+    if row["source"]=="absolute_methods":
+        from .sapiens_absolute_corpus import grade
+        return grade(row,text)
     return grade_expanded(row,text) if row["source"]=="expanded" else grade_one(row,key,text)
 
 def classify(row,key,output):
@@ -43,7 +46,7 @@ def classify(row,key,output):
         try:rational(value["answer"])
         except (ValueError,TypeError,RecursionError):return "invalid_number"
         return "wrong_answer"
-    if row["source"]=="advanced":
+    if row["source"] in ("advanced","absolute_methods"):
         steps=value["steps"];expected=target["steps"]
         if not isinstance(steps,list) or len(steps)!=len(expected):return "wrong_schema"
         for x,y in zip(steps,expected):
@@ -54,11 +57,14 @@ def classify(row,key,output):
         return "wrong_answer"
     return "rejected_structured_answer"
 
-def report(heldout,before,after):
+def report(heldout,before,after,*,absolute=False):
     if not isinstance(heldout,dict) or set(heldout)!={"validation","transfer"} or not isinstance(before,dict) or not isinstance(after,dict) or set(before)!=set(heldout) or set(after)!=set(heldout):raise ValueError("Both paired evaluation splits required")
     _,keys,_=build()
     from .sapiens_supremacy import combined
-    rows,manifest=combined()
+    if absolute:
+        from .sapiens_absolute_admission import corpus
+        rows,manifest=corpus()
+    else:rows,manifest=combined()
     result={};seen=set()
     for split,items in heldout.items():
         canonical={r["id"]:r for r in rows[split]}
