@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from . import __version__
 from .auth import Auth, AuthError, RateLimited
+from .aegis_body import BodyGuard
 from .config import Settings
 from .contracts import ENGINES, validate_registry
 from .storage import Store
@@ -97,6 +98,8 @@ def create_app(settings=None):
 
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
     app.state.store, app.state.auth = store, auth
+
+    app.add_middleware(BodyGuard,maximum=settings.max_request_bytes)
 
     @app.middleware("http")
     async def security(request, call_next):

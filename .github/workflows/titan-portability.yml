@@ -1,0 +1,25 @@
+name: TITAN desktop portability
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: titan-portability-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest -q tests/test_titan_batch_91_95.py tests/test_titan_batch_86_90.py tests/test_titan_runtime_api.py
+      - run: python -m super_professeur.titan_benchmark --requests 40 --workers 2
