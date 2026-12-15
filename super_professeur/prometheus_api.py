@@ -36,6 +36,14 @@ def build_documents_router(documents,current_user,limit):
             raise HTTPException(404,"Document unavailable")
         except ValueError as exc:
             raise HTTPException(422,str(exc))
+    @router.get("/graph")
+    def graph(request:Request,q:str | None=Query(None,min_length=1,max_length=300),count:int=Query(30,alias="limit",ge=1,le=60),user=Depends(current_user)):
+        limit(request,"research-documents-graph")
+        return documents.graph(user["id"],q,count)
+    @router.get("/conflicts")
+    def conflicts(request:Request,count:int=Query(20,alias="limit",ge=1,le=40),user=Depends(current_user)):
+        limit(request,"research-documents-conflicts")
+        return documents.conflicts(user["id"],count)
     @router.get("/analyze")
     def analyze(request:Request,doi:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
         limit(request,"research-documents-analyze")

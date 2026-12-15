@@ -102,6 +102,14 @@ class Documents:
         b,bsh=records[right]
         return {**compare(a["text"],b["text"]),"left":{"doi":left,"sha256":ash},"right":{"doi":right,"sha256":bsh}}
 
+    def graph(self,owner,query=None,limit=30):
+        from .prometheus_graph import graph
+        return graph(self._verified_records(owner),passages,query,limit)
+
+    def conflicts(self,owner,limit=20):
+        from .prometheus_graph import conflict_candidates
+        return conflict_candidates(self._verified_records(owner),limit)
+
     def analyze(self,owner,doi):
         from .prometheus_extract import extract
         with self.store.connect() as db:
