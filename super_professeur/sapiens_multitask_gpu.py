@@ -27,7 +27,7 @@ def encode(tokenizer,row,config):
         raise ValueError("Missing tokens or EOS")
     tail=completion+[tokenizer.eos_token_id]
     if len(prefix)+len(tail)>config["max_length"] or len(tail)>config["generation_tokens"] or len(prefix)+config["generation_tokens"]>config["max_length"]:
-        raise ValueError("Token budget exceeded; no truncation")
+        raise ValueError(f"Token budget exceeded; no truncation: prompt={len(prefix)}, target={len(tail)}, context={config['max_length']}, generation={config['generation_tokens']}")
     return prefix+tail,[-100]*len(prefix)+tail
 
 def audit(tokenizer,rows,config):
@@ -35,7 +35,10 @@ def audit(tokenizer,rows,config):
     for split,items in rows.items():
         stats={}
         for row in items:
-            x,y=encode(tokenizer,row,config)
+            try:
+                x,y=encode(tokenizer,row,config)
+            except ValueError as exc:
+                raise ValueError(f"Token audit failed: split={split}, source={row['source']}, id={row.get('id','unknown')}: {exc}") from exc
             target=sum(v!=-100 for v in y)
             group=stats.setdefault(row["source"],{"examples":0,"max_prompt":0,"max_target":0,"max_total":0,"target_tokens":0})
             group["examples"]+=1;group["max_prompt"]=max(group["max_prompt"],len(x)-target)
@@ -78,6 +81,10 @@ def read_json(path,limit=16*1024*1024):
 def load_tokenizer(config,allow_download):
     os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
     os.environ["HF_HUB_DISABLE_IMPLICIT_TOKEN"]="1"
+    try:
+        import jinja2
+    except ImportError as exc:
+        raise RuntimeError("Install requirements-tokenizer.txt before applying chat templates") from exc
     from transformers import AutoTokenizer
     options={"revision":config["revision"],"trust_remote_code":False,"local_files_only":not allow_download,"token":False}
     tokenizer=AutoTokenizer.from_pretrained(config["model"],**options)

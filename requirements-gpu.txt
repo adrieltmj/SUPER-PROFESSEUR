@@ -1,5 +1,5 @@
 # Install PyTorch for the selected RunPod CUDA image separately.
-transformers>=4.48,<5
+-r requirements-tokenizer.txt
 peft>=0.14,<1
 accelerate>=1.2,<2
 safetensors>=0.5,<1

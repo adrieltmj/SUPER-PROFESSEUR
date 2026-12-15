@@ -33,3 +33,8 @@ def test_paired():
 
 def test_opt_in(tmp_path):
     with pytest.raises(ValueError):run(configuration(),tmp_path/"pilot")
+
+def test_audit_reports_example_and_lengths():
+    row={"id":"example-1","source":"deep","prompt":"q","completion":"a"*256}
+    with pytest.raises(ValueError,match=r"split=transfer, source=deep, id=example-1:.*prompt=3, target=257"):
+        audit(Tokenizer(),{"transfer":[row]},configuration())

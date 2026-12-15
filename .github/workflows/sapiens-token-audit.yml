@@ -7,6 +7,7 @@ on:
       - 'super_professeur/math_tools.py'
       - 'super_professeur/science.py'
       - '.github/workflows/sapiens-token-audit.yml'
+      - 'requirements-tokenizer.txt'
 permissions:
   contents: read
 concurrency:
@@ -25,8 +26,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install . 'transformers>=4.48,<5'
+      - run: python -m pip install . -r requirements-tokenizer.txt
       - run: python -m pip check
+      - run: python -c 'import jinja2; print(jinja2.__version__)'
       - run: python -m super_professeur.sapiens_execution audit --output token-audit.json --allow-download
       - uses: actions/upload-artifact@v4
         with:
