@@ -73,8 +73,9 @@ def worker(output):
         raise RuntimeError("Trainable parameters not on requested GPU")
     atomic_json(output/"training.json",training)
     stage("inference")
-    # Two cases per language, fixed first/last pairs. Not a quality benchmark.
-    rows=[splits["validation"][i] for i in (0,1,48,49)]
+    # One complete contrast pair per language. Not a quality benchmark.
+    rows=[row for lang in ("en","fr")
+          for row in [r for r in splits["validation"] if r["language"]==lang][:2]]
     start=time.monotonic()
     result=asyncio.run(evaluate(model,rows))
     torch.cuda.synchronize(0)
