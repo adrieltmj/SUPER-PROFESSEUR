@@ -17,6 +17,8 @@ from .core_api import build_core_router
 from .providers import configured_provider
 from .science import Science
 from .prometheus import LiteratureIndex, PROVIDERS
+from .prometheus_documents import Documents
+from .prometheus_api import build_documents_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -46,6 +48,7 @@ def create_app(settings=None):
     practice = Practice(store)
     science = Science(store)
     literature = LiteratureIndex(store)
+    documents = Documents(store)
     context = Context(store)
     context_results = ContextResults(store)
     provider = configured_provider(settings.local_model,settings.local_model_fallback)
@@ -58,6 +61,7 @@ def create_app(settings=None):
         practice.initialize()
         science.initialize()
         literature.initialize()
+        documents.initialize()
         context.initialize()
         context_results.initialize()
         yield
@@ -182,6 +186,7 @@ def create_app(settings=None):
             raise HTTPException(422,"Unknown literature provider")
         return {"results":literature.search(q,count,provider),"scope":"local_bibliographic_metadata","full_text_analyzed":False,"scientific_claim_verified":False}
 
+    app.include_router(build_documents_router(documents,current_user,limit))
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))

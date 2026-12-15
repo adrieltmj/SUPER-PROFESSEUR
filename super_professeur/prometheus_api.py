@@ -1,0 +1,32 @@
+from typing import Literal
+from fastapi import APIRouter,Depends,HTTPException,Query,Request
+from pydantic import BaseModel,Field,StrictBool
+
+class DocumentInput(BaseModel):
+    doi:str=Field(min_length=7,max_length=320)
+    title:str=Field(min_length=1,max_length=500)
+    text:str=Field(min_length=1,max_length=20000)
+    license:Literal["CC0-1.0","CC-BY-4.0","CC-BY-SA-4.0","operator-owned"]
+    attribution:str=Field(min_length=1,max_length=500)
+    rights_confirmed:StrictBool
+
+def build_documents_router(documents,current_user,limit):
+    router=APIRouter(prefix="/v3/research/documents",tags=["prometheus-v3"])
+    @router.post("",status_code=201)
+    def put(data:DocumentInput,request:Request,user=Depends(current_user)):
+        limit(request,"research-documents-write")
+        try:
+            return documents.put(user["id"],**data.model_dump())
+        except ValueError as exc:
+            raise HTTPException(422,str(exc))
+    @router.get("/search")
+    def search(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),user=Depends(current_user)):
+        limit(request,"research-documents-search")
+        return {"results":documents.search(user["id"],q,count),"scope":"private_user_supplied_text","scientific_claim_verified":False}
+    @router.delete("")
+    def delete(request:Request,doi:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
+        limit(request,"research-documents-write")
+        if not documents.delete(user["id"],doi):
+            raise HTTPException(404,"Document unavailable")
+        return {"deleted":True}
+    return router
