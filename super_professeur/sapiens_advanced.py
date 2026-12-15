@@ -191,7 +191,7 @@ def grade(split,outputs):
         for i,e in enumerate(expected):
             if i>=len(actual):break
             a=actual[i]
-            if not isinstance(a,dict) or set(a)!={"key","answer","unit"} or not all(isinstance(v,str) and len(v)<=200 for v in a.values()):
+            if not isinstance(a,dict) or not {"key","answer","unit"}<=set(a) or not set(a)<={"key","answer","unit","formula"} or not all(isinstance(v,str) and len(v)<=200 for v in a.values()):
                 continue
             try:
                 correct+=int(a["key"]==e["key"] and a["unit"]==e["unit"] and rational(a["answer"])==rational(e["answer"]))

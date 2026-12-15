@@ -27,6 +27,8 @@ def test_grade(splits):
     rows=splits["transfer"]
     outputs=[{"id":r["id"],"steps":[{k:s[k] for k in ("key","answer","unit")} for s in r["steps"]]} for r in rows]
     assert grade("transfer",outputs)["all_steps_correct"]==192
+    full=[{"id":r["id"],"steps":r["steps"]} for r in rows]
+    assert grade("transfer",full)["all_steps_correct"]==192
     outputs[0]["steps"][0]["unit"]="wrong"
     report=grade("transfer",outputs)
     assert report["all_steps_correct"]==191
