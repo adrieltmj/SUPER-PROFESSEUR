@@ -44,6 +44,8 @@ from .athena_human_api import build_human_router
 from .athena_socratic import Socratic
 from .athena_socratic_api import build_socratic_router
 from .omega_api import build_omega_router
+from .omega_workspace import Workspace
+from .omega_workspace_api import build_workspace_router
 from .logos_api import build_logos_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
@@ -72,6 +74,7 @@ def create_app(settings=None):
     auth = Auth(store, settings.session_seconds)
     knowledge = Knowledge(store)
     practice = Practice(store)
+    workspace = Workspace(store)
     athena = Athena(store)
     master = Master(store,athena)
     inquiry = Inquiry(store)
@@ -92,6 +95,7 @@ def create_app(settings=None):
         validate_registry()
         app.state.titan_startup = startup()
         store.initialize()
+        workspace.initialize()
         knowledge.initialize()
         practice.initialize()
         athena.initialize()
@@ -250,6 +254,7 @@ def create_app(settings=None):
 
     app.include_router(build_alexandria_router(current_user,limit))
     app.include_router(build_logos_router(provider,current_user,limit))
+    app.include_router(build_workspace_router(workspace,current_user,limit))
     app.include_router(build_omega_router(documents,review,athena,current_user,limit))
     app.include_router(build_socratic_router(socratic,current_user,limit))
     app.include_router(build_inquiry_router(inquiry,current_user,limit))
