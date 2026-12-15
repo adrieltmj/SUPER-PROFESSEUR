@@ -1,0 +1,42 @@
+name: SAPIENS V2 saved adapter diagnostic
+on:
+  push:
+    branches: ['sapiens/corrective-v2-run-20261215']
+    paths: ['.github/workflows/sapiens-v2-resume.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-training
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    if: github.event.head_commit.message == 'Evaluate saved V2 adapter'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: sapiens-corrective-v2
+          run-id: 49588827768
+          github-token: ${{ github.token }}
+          path: saved-v2
+      - run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install . 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'safetensors==0.8.0'
+      - run: python -m super_professeur.sapiens_shared_diagnostic --source saved-v2 --output evaluated-v2 --allow-download
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sapiens-v2-shared-diagnostic
+          path: evaluated-v2
+          if-no-files-found: warn
+          retention-days: 14
