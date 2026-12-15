@@ -40,6 +40,7 @@ function showProfessional(name){
  }
  if(name==='instruments')el('professional-tools').open=true;
  else stopMesh();
+ if(name!=='design'&&typeof stopDesign==='function')stopDesign();
  window.scrollTo(0,0);
 }
 for(const b of document.querySelectorAll('button[data-screen]'))b.onclick=()=>showProfessional(b.dataset.screen);

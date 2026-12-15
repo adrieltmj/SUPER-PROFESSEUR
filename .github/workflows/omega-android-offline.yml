@@ -66,3 +66,24 @@ jobs:
           path: candidate/
           if-no-files-found: error
           retention-days: 14
+  emulator-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: omega-android-offline-debug-candidate
+          path: candidate
+      - name: Enable emulator KVM
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 scripts/omega_android_smoke.py candidate/super-professeur-offline-debug.apk

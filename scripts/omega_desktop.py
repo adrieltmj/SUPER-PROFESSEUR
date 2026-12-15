@@ -2,6 +2,9 @@
 import argparse
 import json
 import tempfile
+import threading
+import time
+import webbrowser
 from pathlib import Path
 import uvicorn
 from fastapi.testclient import TestClient
@@ -11,6 +14,7 @@ from super_professeur.main import create_app
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test",action="store_true")
+    parser.add_argument("--no-browser",action="store_true")
     parser.add_argument("--port",type=int,default=8000)
     parser.add_argument("--database",default=str(Path.home()/".super-professeur"/"workspace.sqlite"))
     args=parser.parse_args()
@@ -34,5 +38,16 @@ def main():
         print(json.dumps({"desktop_self_test":"passed","native_installer":False,"publication_authorized":False}))
         return
     print("Atelier local : http://127.0.0.1:"+str(args.port)+"/atelier")
-    uvicorn.run(create_app(Settings(database=args.database)),host="127.0.0.1",port=args.port,access_log=False,loop="asyncio",http="h11",ws="none")
+    config=uvicorn.Config(create_app(Settings(database=args.database)),host="127.0.0.1",port=args.port,access_log=False,loop="asyncio",http="h11",ws="none")
+    server=uvicorn.Server(config)
+    def open_when_started():
+        deadline=time.monotonic()+15
+        while not server.started and not server.should_exit and time.monotonic()<deadline:
+            time.sleep(.1)
+        if server.started and not server.should_exit:
+            try:webbrowser.open("http://127.0.0.1:"+str(args.port)+"/atelier")
+            except Exception:pass
+    if not args.no_browser:
+        threading.Thread(target=open_when_started,daemon=True).start()
+    server.run()
 if __name__=="__main__":main()

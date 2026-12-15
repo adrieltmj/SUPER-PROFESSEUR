@@ -107,6 +107,7 @@ STYLE+=system_ui.STYLE
 SCRIPT+=system_ui.SCRIPT
 HTML=update_ui.decorate(HTML)
 SCRIPT+=update_ui.SCRIPT
+STYLE+='\n@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}} .studio-nav button:focus-visible{outline:2px solid var(--gold);outline-offset:2px} .lab-fields input{min-width:0} .professional-tiles button{overflow-wrap:anywhere}'
 
 def page():
     return HTMLResponse(HTML,headers={"Content-Security-Policy":"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'","Referrer-Policy":"no-referrer","Cache-Control":"no-store"})

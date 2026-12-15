@@ -74,6 +74,10 @@ def main():
                     page.locator(".studio-nav [data-screen=update]").click()
                     page.locator("#update-refresh").click()
                     expect(page.locator("#update-installed")).to_contain_text("Version du moteur :")
+                    for width in (390,800,1280):
+                        page.set_viewport_size({"width":width,"height":900})
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
+                    page.set_viewport_size({"width":800,"height":1280})
                     page.locator(".studio-nav [data-screen=library]").click()
                     page.locator("#library-query").fill("énergie")
                     page.locator("#library-search").click()

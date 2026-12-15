@@ -66,7 +66,7 @@ public final class MainActivity extends Activity {
     }
     TextView text(String value,int size,int color,boolean bold){
         TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setFontFeatureSettings("kern");
-        t.setIncludeFontPadding(false);t.setLineSpacing(dp(3),1f);if(bold)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
+        t.setIncludeFontPadding(true);t.setLineSpacing(dp(3),1f);if(bold)t.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return t;
     }
     void add(LinearLayout parent,View child,int top){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=dp(top);parent.addView(child,p);}
     void card(LinearLayout v){v.setBackground(shape(panel,border,16));v.setPadding(dp(18),dp(18),dp(18),dp(18));}
@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
         }
         for(int i=0;i<3;i++){practiceAttempts[i]=getPreferences(MODE_PRIVATE).getInt("attempt"+i,0);practiceCorrect[i]=getPreferences(MODE_PRIVATE).getInt("correct"+i,0);}
         palette();
-        int width=getResources().getConfiguration().screenWidthDp;wide=width>=720;dual=width>=940;
+        int width=getResources().getConfiguration().screenWidthDp;wide=width>=720;dual=width>=1100;
         LinearLayout root=col();root.setBackgroundColor(bg);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(android.os.Build.VERSION.SDK_INT>=30){
@@ -107,30 +107,31 @@ public final class MainActivity extends Activity {
         header.addView(logo,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout name=col();name.setPadding(dp(12),0,dp(8),0);add(name,text("SUPER PROFESSEUR",wide?20:16,ink,true),0);add(name,text("Atelier scientifique",12,muted,false),4);
         header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
-        if(wide){TextView offline=text("●  Hors ligne",13,good,true);offline.setPadding(0,0,dp(16),0);header.addView(offline);}
+        if(getResources().getConfiguration().screenWidthDp>=1000){TextView offline=text("●  Hors ligne",13,good,true);offline.setPadding(0,0,dp(16),0);header.addView(offline);}
         Button theme=button(light?"Sombre":"Clair",false);theme.setContentDescription(light?"Activer le thème sombre":"Activer le thème clair");
         theme.setOnClickListener(v->{getPreferences(MODE_PRIVATE).edit().putBoolean("light",!light).apply();recreate();});header.addView(theme,new LinearLayout.LayoutParams(-2,-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout topNav=row();topNav.setPadding(dp(12),dp(8),dp(12),dp(8));
         String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque","Laboratoire","Conception 3D","Projets","Historique","Ressources et IA","Mises à jour"};
         for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==10?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
-        HorizontalScrollView spacesScroll=new HorizontalScrollView(this);spacesScroll.setHorizontalScrollBarEnabled(false);spacesScroll.addView(topNav);root.addView(spacesScroll,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout body=wide?row():col();body.setGravity(Gravity.TOP);
-        root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout shell=wide?row():col();shell.setGravity(Gravity.TOP);
+        root.addView(shell,new LinearLayout.LayoutParams(-1,0,1));
         if(wide){
-            ScrollView navScroll=new ScrollView(this);navScroll.setFillViewport(true);navScroll.setBackgroundColor(panel);
-            LinearLayout rail=col();rail.setPadding(dp(12),dp(20),dp(12),dp(20));navScroll.addView(rail);
-            TextView label=text("INSTRUMENTS",11,muted,true);label.setLetterSpacing(.12f);label.setPadding(dp(8),0,0,0);add(rail,label,0);
-            for(int i=0;i<7;i++){final int index=i;Button n=button(MARKS[i]+"   "+ScienceEngine.TOOLS[i],false);n.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);n.setOnClickListener(v->choose(index));navigation.add(n);add(rail,n,7);}
-            add(rail,text("7 instruments locaux\nAucun serveur requis",12,muted,false),24);
-            instrumentNavigation=navScroll;body.addView(navScroll,new LinearLayout.LayoutParams(dp(218),-1));
+            topNav.setOrientation(LinearLayout.VERTICAL);topNav.setGravity(Gravity.TOP);topNav.setBackgroundColor(panel);
+            for(Button b:screenButtons){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(5);b.setLayoutParams(p);b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);}
+            ScrollView rail=new ScrollView(this);rail.setFillViewport(true);rail.setBackgroundColor(panel);rail.addView(topNav);shell.addView(rail,new LinearLayout.LayoutParams(dp(196),-1));
         }else{
+            HorizontalScrollView spacesScroll=new HorizontalScrollView(this);spacesScroll.setHorizontalScrollBarEnabled(true);spacesScroll.addView(topNav);shell.addView(spacesScroll,new LinearLayout.LayoutParams(-1,-2));
+        }
+        LinearLayout body=col();body.setGravity(Gravity.TOP);
+        shell.addView(body,wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
+        {
             HorizontalScrollView nav=new HorizontalScrollView(this);nav.setHorizontalScrollBarEnabled(false);LinearLayout chips=row();chips.setPadding(dp(14),dp(10),dp(14),dp(10));
             for(int i=0;i<7;i++){final int index=i;Button n=button(MARKS[i]+"  "+ScienceEngine.TOOLS[i],false);n.setOnClickListener(v->choose(index));navigation.add(n);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-2,-2);np.setMarginEnd(dp(8));chips.addView(n,np);}
             nav.addView(chips);instrumentNavigation=nav;body.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         }
         ScrollView scroll=new ScrollView(this);workspaceScroll=scroll;scroll.setFillViewport(true);content=col();int pad=wide?24:16;content.setPadding(dp(pad),dp(pad),dp(pad),dp(pad));scroll.addView(content);
-        body.addView(scroll,wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
+        body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         homePage=col();add(content,homePage,0);buildHome();
         professorPage=col();add(content,professorPage,0);buildProfessor(state);
         learningPage=col();add(content,learningPage,0);buildLearning(state);
@@ -182,7 +183,7 @@ public final class MainActivity extends Activity {
         if(next==8)refreshHistory();
         if(workspaceScroll!=null)workspaceScroll.scrollTo(0,0);
         instrumentNavigation.setVisibility(next==2?View.VISIBLE:View.GONE);
-        for(int i=0;i<screenButtons.size();i++)highlight(screenButtons.get(i),i==next);
+        for(int i=0;i<screenButtons.size();i++){Button b=screenButtons.get(i);highlight(b,i==next);b.setContentDescription(b.getText()+(i==next?" · page active":""));}
     }
     void buildHome(){
         add(homePage,text("ESPACE INTELLECTUEL",12,gold,true),0);

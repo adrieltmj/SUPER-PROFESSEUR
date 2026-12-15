@@ -46,12 +46,12 @@ final class UpdatePanel{
         Intent intent=new Intent(code==EXPORT?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);intent.setType(code==APK?"application/vnd.android.package-archive":code==EXPORT?"application/octet-stream":"*/*");
         if(code==EXPORT)intent.putExtra(Intent.EXTRA_TITLE,"super-professeur-documents.spbackup");
-        try{a.startActivityForResult(intent,code);}catch(RuntimeException e){clear();status.setText("Sélecteur de fichiers indisponible.");}
+        busy=true;controls(false);try{a.startActivityForResult(intent,code);}catch(RuntimeException e){busy=false;controls(true);clear();status.setText("Sélecteur de fichiers indisponible.");}
     }
     boolean result(int code,int result,Intent data){
         if(code!=APK&&code!=EXPORT&&code!=IMPORT)return false;
+        busy=false;controls(true);
         if(result!=Activity.RESULT_OK||data==null||data.getData()==null){clear();return true;}
-        if(busy)return true;
         char[] secret=pending;pending=null;if(code!=APK&&secret==null){status.setText("Opération annulée après changement d’écran. Recommence.");return true;}
         Uri uri=data.getData();busy=true;controls(false);status.setText("Contrôle local en cours…");
         new Thread(()->{String message;try{

@@ -36,6 +36,11 @@ jobs:
           python -m pip install '.[test]'
           python -m pytest -q
           python -m compileall -q super_professeur
+      - if: steps.intent.outputs.authorized == 'true'
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python scripts/omega_browser_smoke.py
   wheel:
     needs: gate
     if: needs.gate.outputs.authorized == 'true'
