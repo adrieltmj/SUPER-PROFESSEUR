@@ -1,9 +1,10 @@
 """Bound request bodies before application parsing, including actual ASGI chunks."""
+import asyncio
 from starlette.responses import JSONResponse
 
 class BodyGuard:
-    def __init__(self,app,maximum):
-        self.app,self.maximum=app,maximum
+    def __init__(self,app,maximum,timeout=10):
+        self.app,self.maximum,self.timeout=app,maximum,timeout
     async def __call__(self,scope,receive,send):
         if scope["type"]!="http":
             await self.app(scope,receive,send);return
@@ -18,8 +19,15 @@ class BodyGuard:
         if expected is None and scope.get("method") in ("POST","PUT","PATCH"):
             await reject(411,"Content-Length required");return
         body=bytearray()
+        deadline=asyncio.get_running_loop().time()+self.timeout
         while True:
-            msg=await receive()
+            remaining=deadline-asyncio.get_running_loop().time()
+            if remaining<=0:
+                await reject(408,"Request body timeout");return
+            try:
+                msg=await asyncio.wait_for(receive(),remaining)
+            except TimeoutError:
+                await reject(408,"Request body timeout");return
             if msg["type"]=="http.disconnect":return
             if msg["type"]!="http.request":
                 await reject(400,"Invalid request body");return

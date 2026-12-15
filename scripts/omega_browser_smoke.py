@@ -1,0 +1,56 @@
+"""Real browser smoke against a temporary local server; no external accounts."""
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from playwright.sync_api import sync_playwright,expect
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="omega-browser-") as tmp:
+        with socket.socket() as s:
+            s.bind(("127.0.0.1",0));port=s.getsockname()[1]
+        root=f"http://127.0.0.1:{port}"
+        env=os.environ|{"SP_DATABASE":str(Path(tmp)/"browser.sqlite")}
+        with subprocess.Popen([sys.executable,"-m","uvicorn","super_professeur.main:app","--host","127.0.0.1","--port",str(port)],env=env) as server:
+            try:
+                for _ in range(100):
+                    try:
+                        with urllib.request.urlopen(root+"/ready",timeout=1) as response:
+                            if response.status==200:break
+                    except OSError:time.sleep(0.1)
+                else:raise RuntimeError("Server readiness timeout")
+                with sync_playwright() as p:
+                    browser=p.chromium.launch()
+                    page=browser.new_page(viewport={"width":800,"height":1280})
+                    errors=[]
+                    page.on("pageerror",lambda e:errors.append(str(e)))
+                    page.goto(root+"/atelier")
+                    expect(page.locator("#run")).to_be_disabled()
+                    page.locator("#username").fill("browserstudent")
+                    page.locator("#password").fill("browser-test-password")
+                    page.locator("#register").click()
+                    expect(page.locator("#run")).to_be_enabled()
+                    expect(page.locator("#login")).to_be_disabled()
+                    for index,expected in [(0,("answer","9")),(1,("definite_integral","9")),(2,("unit","mm")),(3,("signed_volume_mm3","100000")),(4,("total_mass_g","30")),(5,("scope","finite_sequence_pattern_search")),(6,("kind","table_lesson")),(7,("status","completed")),(8,("status","completed"))]:
+                        page.locator("#tool").select_option(str(index))
+                        page.locator("#run").click()
+                        expect(page.locator("#run")).to_be_enabled(timeout=15000)
+                        value=json.loads(page.locator("#output").inner_text())
+                        assert value[expected[0]]==expected[1],(index,value)
+                    page.locator("#logout").click()
+                    expect(page.locator("#login")).to_be_enabled()
+                    expect(page.locator("#run")).to_be_disabled()
+                    expect(page.locator("#output")).to_be_empty()
+                    assert not errors,errors
+                    browser.close()
+                print("Nine tools, session lifecycle and browser script execution passed.")
+            finally:
+                server.terminate()
+                try:server.wait(timeout=5)
+                except subprocess.TimeoutExpired:server.kill();server.wait()
+if __name__=="__main__":main()

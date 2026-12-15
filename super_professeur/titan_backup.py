@@ -72,11 +72,13 @@ def restore(snapshot,destination,expected_sha256):
     if any(os.path.lexists(str(p)+s) for s in ("-wal","-shm","-journal")):raise ValueError("Standalone backup required")
     with tempfile.TemporaryDirectory(prefix="sp-restore-") as tmp:
         staged=Path(tmp)/"restored.sqlite"
-        with p.open("rb") as f:
-            raw=f.read(MAX_BYTES+1)
-        if len(raw)>MAX_BYTES or hashlib.sha256(raw).hexdigest()!=expected_sha256:raise ValueError("Backup hash mismatch")
-        staged.write_bytes(raw)
-        del raw
+        h=hashlib.sha256();total=0
+        with p.open("rb") as inp,staged.open("xb") as out:
+            for chunk in iter(lambda:inp.read(1024*1024),b""):
+                total+=len(chunk)
+                if total>MAX_BYTES:raise ValueError("Backup exceeds size budget")
+                h.update(chunk);out.write(chunk)
+        if h.hexdigest()!=expected_sha256:raise ValueError("Backup hash mismatch")
         with closing(sqlite3.connect(staged)) as db:
             check(db)
             db.execute("DELETE FROM sessions")

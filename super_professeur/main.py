@@ -104,13 +104,6 @@ def create_app(settings=None):
 
     @app.middleware("http")
     async def security(request, call_next):
-        if request.method in ("POST", "PUT", "PATCH"):
-            length = request.headers.get("content-length")
-            # Bounded bodies even when clients omit Content-Length.
-            if length is not None and (not length.isdecimal() or len(length)>10 or int(length)>settings.max_request_bytes):
-                return JSONResponse({"detail":"Request too large"}, status_code=413)
-            if length is None:
-                return JSONResponse({"detail":"Content-Length required"}, status_code=411)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
