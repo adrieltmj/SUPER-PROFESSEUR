@@ -1,6 +1,7 @@
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .genesis_discovery import explore
+from .genesis_creator import hypotheses as factorial_hypotheses,register as factorial_register,compare as factorial_compare,reproduce as factorial_reproduce,enclosure
 from .genesis_compact import compact_register,compact_compare,compact_reproduce
 from .genesis_design import design as layer_design,register as layer_register,compare as layer_compare,reproduction as layer_reproduction
 from .genesis_invention import recurrence,counterexample
@@ -120,6 +121,25 @@ class CompactReproduction(LayerComparison):
     comparison_sha256:str=Field(pattern=r"^[a-f0-9]{64}$")
     external_predictions:list[str]=Field(min_length=2,max_length=12)
     reviewer:str=Field(min_length=1,max_length=120)
+
+class FactorialInput(BaseModel):
+    training:list[dict[str,str]]=Field(min_length=4,max_length=4)
+    validation:list[dict[str,str]]=Field(min_length=2,max_length=12)
+    tolerance:str="0"
+class FactorialRegistration(FactorialInput):
+    test_points:list[dict[str,str]]=Field(min_length=2,max_length=12)
+class FactorialComparison(BaseModel):
+    registration:dict[str,Any]
+    measured:list[dict[str,str]]=Field(min_length=2,max_length=12)
+class FactorialReproduction(FactorialComparison):
+    expected_sha256:str=Field(pattern=r"^[a-f0-9]{64}$")
+class EnclosureInput(BaseModel):
+    dimensions:list[str]=Field(min_length=1,max_length=12)
+    min_volume:str
+    max_dimension:str
+    material_cost_per_m2:str
+    surface_budget:str
+    cost_budget:str
 
 def build_genesis_router(current_user,limit):
     router=APIRouter(prefix="/v3/genesis",tags=["genesis"])
@@ -241,5 +261,30 @@ def build_genesis_router(current_user,limit):
     def compact_reproduction(data:CompactReproduction,request:Request,user=Depends(current_user)):
         limit(request,"genesis-compact-reproduce")
         try:return compact_reproduce(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/creator/factorial")
+    def creator_factorial(data:FactorialInput,request:Request,user=Depends(current_user)):
+        limit(request,"creator-factorial")
+        try:return factorial_hypotheses(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/creator/register")
+    def creator_register(data:FactorialRegistration,request:Request,user=Depends(current_user)):
+        limit(request,"creator-register")
+        try:return factorial_register(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/creator/compare")
+    def creator_compare(data:FactorialComparison,request:Request,user=Depends(current_user)):
+        limit(request,"creator-compare")
+        try:return factorial_compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/creator/reproduce")
+    def creator_reproduce(data:FactorialReproduction,request:Request,user=Depends(current_user)):
+        limit(request,"creator-reproduce")
+        try:return factorial_reproduce(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/creator/enclosure")
+    def creator_enclosure(data:EnclosureInput,request:Request,user=Depends(current_user)):
+        limit(request,"creator-enclosure")
+        try:return enclosure(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
