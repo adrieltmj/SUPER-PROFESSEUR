@@ -2,7 +2,7 @@
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 import time
-from fastapi import FastAPI, HTTPException, Depends, Request
+from fastapi import FastAPI, HTTPException, Depends, Request, Query
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -16,6 +16,7 @@ from .practice import Practice
 from .core_api import build_core_router
 from .providers import configured_provider
 from .science import Science
+from .prometheus import LiteratureIndex, PROVIDERS
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -44,6 +45,7 @@ def create_app(settings=None):
     knowledge = Knowledge(store)
     practice = Practice(store)
     science = Science(store)
+    literature = LiteratureIndex(store)
     context = Context(store)
     context_results = ContextResults(store)
     provider = configured_provider(settings.local_model,settings.local_model_fallback)
@@ -55,6 +57,7 @@ def create_app(settings=None):
         knowledge.initialize()
         practice.initialize()
         science.initialize()
+        literature.initialize()
         context.initialize()
         context_results.initialize()
         yield
@@ -171,6 +174,13 @@ def create_app(settings=None):
         result = feedback(get_lesson(lesson_id),attempt.response)
         store.add_attempt(user["id"],lesson_id,result["correct"],int(time.time()))
         return result
+
+    @app.get("/v2/literature/search")
+    def literature_search(request: Request, q: str=Query(min_length=1,max_length=300), count: int=Query(10,alias="limit",ge=1,le=20), provider: str | None=Query(None,max_length=20), user=Depends(current_user)):
+        limit(request,"literature-search")
+        if provider is not None and provider not in PROVIDERS:
+            raise HTTPException(422,"Unknown literature provider")
+        return {"results":literature.search(q,count,provider),"scope":"local_bibliographic_metadata","full_text_analyzed":False,"scientific_claim_verified":False}
 
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
