@@ -31,3 +31,6 @@ Typed reasoning plans, exact systems/statistics, bounded propositional logic and
 
 ## OMEGA — atelier local (candidat de développement)
 Sur la branche de développement, ouvrir http://127.0.0.1:8000/atelier après démarrage du serveur. Ne pas exposer le serveur sur Internet. Neuf outils pédagogiques et scientifiques à paramètres JSON, authentification locale et résultats textuels. La qualification du paquet Python est distincte des applications natives et de la validation du modèle. Voir docs/OMEGA_BATCH_96_100.md. Publication V1.0 bloquée tant que les contrôles restants ne sont pas satisfaits.
+
+## EXPERT SUPREMACY — candidat de développement
+L'atelier local comporte des projets privés, des éditeurs texte et un tableur exact, ainsi que des outils scientifiques supplémentaires. Les 100 chantiers EXPERT SUPREMACY sont abordés, mais la qualification indépendante, le modèle neuronal, les appareils réels et Android restent des conditions de publication. Voir docs/OMEGA_196_200.md. Les candidats exécutables de bureau ne sont pas des installateurs signés. Ne pas exposer sur Internet.

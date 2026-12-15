@@ -4,6 +4,8 @@ from dataclasses import asdict
 import time
 from fastapi import FastAPI, HTTPException, Depends, Request, Query
 from fastapi.responses import JSONResponse, Response
+from fastapi.exceptions import RequestValidationError
+from .aegis_validation import invalid_request
 from .omega_workbench import page,STYLE,SCRIPT
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
@@ -117,6 +119,7 @@ def create_app(settings=None):
     app.state.store, app.state.auth = store, auth
 
     app.add_middleware(BodyGuard,maximum=settings.max_request_bytes)
+    app.add_exception_handler(RequestValidationError,invalid_request)
 
     @app.middleware("http")
     async def security(request, call_next):
@@ -124,6 +127,8 @@ def create_app(settings=None):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         return response
 
     @app.exception_handler(RateLimited)

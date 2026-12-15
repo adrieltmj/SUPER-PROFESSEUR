@@ -26,7 +26,7 @@ for(let i=0;i<tools.length;i++){const opt=document.createElement('option');opt.v
 function example(){el('payload').value=JSON.stringify(tools[Number(el('tool').value)][2],null,2);}
 el('tool').addEventListener('change',example);example();
 function status(s){el('status').textContent=s;}
-function session(t){token=t;el('output').textContent='';resetWorkspace();controls();}
+function session(t){token=t;el('output').textContent='';resetWorkspace();example();controls();}
 async function request(path,data,auth=false){
  const headers={'Content-Type':'application/json'};
  if(auth&&token)headers.Authorization='Bearer '+token;
@@ -39,7 +39,7 @@ async function login(register){
  if(busy||token)return;
  const data={username:el('username').value,password:el('password').value};
  el('password').value='';lock(true);
- try{if(register)await request('/auth/register',data);const body=await request('/auth/login',data);session(body.access_token);status('Session locale ouverte.');}
+ try{if(register)await request('/auth/register',data);const body=await request('/auth/login',data);session(body.access_token);status('Session locale ouverte.');try{await refreshProjects();}catch(e){el('workspace-status').textContent='Liste indisponible : '+e.message;}}
  catch(e){session(null);status(e.message);}
  finally{lock(false);}
 }

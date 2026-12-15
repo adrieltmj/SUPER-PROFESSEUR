@@ -13,6 +13,7 @@ class Settings:
     def from_env(cls):
         return cls(database=os.environ.get("SP_DATABASE", cls.database),
                    session_seconds=int(os.environ.get("SP_SESSION_SECONDS", "86400")),
+                   max_request_bytes=int(os.environ.get("SP_MAX_REQUEST_BYTES", "16384")),
                    local_model=os.environ.get("SP_LOCAL_MODEL") or None,
                    local_model_fallback=os.environ.get("SP_LOCAL_MODEL_FALLBACK") or None)
 
