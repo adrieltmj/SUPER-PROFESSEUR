@@ -36,3 +36,25 @@ def test_reproducible_export(tmp_path):
     assert export(tmp_path/"a") == export(tmp_path/"b")
     for name in ("train.jsonl","validation.jsonl","transfer.jsonl","manifest.json"):
         assert (tmp_path/"a"/name).read_bytes() == (tmp_path/"b"/name).read_bytes()
+
+
+def test_v2_gate(splits):
+    from super_professeur.sapiens_training_v2 import compare
+    evaluation = {k:splits[k] for k in ("validation","transfer")}
+    evaluation["retention"] = old()["validation"]
+    def report(rows, n):
+        records = []
+        for i,row in enumerate(rows):
+            output = row["chosen"] if i < n else row["rejected"]
+            records.append({"id":row["id"],"family":row["family"],"language":row["language"],
+                            "completed":True,"output":output,**score(output,row)})
+        return {"total":len(rows),"completed":len(rows),"records":records,
+                "correct":sum(r["correct"] for r in records),
+                "candidates":sum(r["candidate"] for r in records),
+                "exact_expressions":sum(r["exact_expression"] for r in records)}
+    before = {k:report(v,10) for k,v in evaluation.items()}
+    after = {k:report(v,40) for k,v in evaluation.items()}
+    result = compare(before,after,evaluation)
+    assert result["pilot_quality_passed"] and not result["automatic_promotion"]
+    after["retention"] = report(evaluation["retention"],9)
+    assert not compare(before,after,evaluation)["pilot_quality_passed"]
