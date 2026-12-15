@@ -2,6 +2,7 @@ from typing import Literal,Any
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .logos_reasoning import plan
+from .logos_ultimate import composite,affine,classify
 from .logos_strategy import solve as strategy_solve,interval as strategy_interval
 from .logos_dimension_plan import execute as dimension_execute
 from .logos_analogy import compare as analogy_compare
@@ -60,6 +61,17 @@ class StrategyInput(BaseModel):
     candidate:dict[str,str]|None=None
 class StrategyInterval(BaseModel):
     inputs:dict[str,list[str]]=Field(max_length=16)
+
+class CompositeInput(BaseModel):
+    facts:dict[str,str]=Field(max_length=8)
+    candidate:dict[str,str]|None=None
+class AffineInput(BaseModel):
+    variables:list[str]=Field(min_length=1,max_length=8)
+    equations:list[dict[str,Any]]=Field(min_length=1,max_length=12)
+    goal:str=Field(min_length=1,max_length=16)
+class ClaimInput(BaseModel):
+    premises:list[Any]=Field(max_length=12)
+    conclusion:Any
 
 def build_logos_router(provider,current_user,limit):
     router=APIRouter(prefix="/v3/logos",tags=["logos"])
@@ -133,4 +145,19 @@ def build_logos_router(provider,current_user,limit):
         limit(request,"logos-strategy-interval")
         try:return strategy_interval(data.inputs)
         except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/ultimate/composite")
+    def composite_route(data:CompositeInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-ultimate-composite")
+        try:return composite(**data.model_dump())
+        except (ValueError,TypeError,RecursionError):raise HTTPException(422,"Invalid composite problem")
+    @router.post("/ultimate/affine")
+    def affine_route(data:AffineInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-ultimate-affine")
+        try:return affine(**data.model_dump())
+        except (ValueError,TypeError,RecursionError):raise HTTPException(422,"Invalid affine problem")
+    @router.post("/ultimate/claim")
+    def claim_route(data:ClaimInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-ultimate-claim")
+        try:return classify(**data.model_dump())
+        except (ValueError,TypeError,RecursionError):raise HTTPException(422,"Invalid logical claim")
     return router

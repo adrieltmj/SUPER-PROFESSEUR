@@ -1,0 +1,7 @@
+# FINAL MASTERY 216–220 — LOGOS ULTIMATE
+
+216–218: exact schema-based plan generation for mechanical lifting, ideal fluid pumping and constant DC resistor energy/power. Dimensional DAG with kg/m/s/A and separate rearranged formulas. Strictly positive magnitudes, efficiency <= 1; no freeform interpretation, external validation, general mechanical/fluid dynamics or independent experimental methods.
+219: exact candidate comparison and correction of energy/power, abstention on unknown schemas; no general hallucination detection.
+220: affine constraints, up to 8 variables and 12 equations; rational elimination with tracked original-row linear combinations. Target-specific identifiability (not necessarily unique whole system), contradiction certificate or two distinct verified solutions. No nonlinear or probabilistic constraints. Four-way propositional claim classification via positive/negative entailment and existing dual truth-table checks; inconsistent premises never certify claims. Existing causal tools remain available; no empirical causal inference added.
+
+Three authenticated API routes. Tests cover exact identities, incomplete/inconsistent problems, countermodels and auth. No training, remote compute, release builds or merges.
