@@ -43,14 +43,17 @@ def qualification(*,allow_compute=False,iterations=8,probe=hardware,sensor_probe
     if type(iterations) is not int or not 1<=iterations<=32:raise ValueError("Invalid repeat count")
     info=probe();before=policy(info,sensor_probe(),"eco")
     if before["pause_new_batches"]:return {"status":"thermal_pause","before":before}
+    if not before["cpu_workers"]:return {"status":"resource_budget_unavailable","before":before}
     task={"tool":"linear-system","inputs":{"matrix":[["4","-1"],["-1","4"]],"vector":["3","3"]}}
-    wall=time.perf_counter();cpu=time.process_time();done=0;correct=0
+    wall=time.perf_counter();cpu=time.process_time();done=0;correct=0;stop=None
     for _ in range(iterations):
-        if policy(probe(),sensor_probe(),"eco")["pause_new_batches"]:break
+        current=policy(probe(),sensor_probe(),"eco")
+        if current["pause_new_batches"]:stop="thermal_pause";break
+        if not current["cpu_workers"]:stop="resource_budget_unavailable";break
         r=execute(task);done+=1
         correct+=int(r["status"]=="success" and r["result"]["particular_solution"]==["1","1"])
     elapsed=time.perf_counter()-wall;used=time.process_time()-cpu
-    data={"status":"completed" if done==iterations else "thermal_pause","iterations":done,"correct":correct,
+    data={"status":"completed" if done==iterations else stop,"iterations":done,"correct":correct,
           "elapsed_seconds":elapsed,"process_cpu_seconds":used,"before":before,
           "after":policy(probe(),sensor_probe(),"eco"),"energy_joules":None,
           "energy_measured":False,"scope":"single_small_local_cpu_reference",
