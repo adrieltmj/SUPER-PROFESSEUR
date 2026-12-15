@@ -1,0 +1,124 @@
+{
+  "source_commit": "92abcdb2fc4e15ad51380ca3aa886200fc7d7b40",
+  "pod_id": "nyqoadoe8kr987",
+  "report": {
+    "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
+    "corpus_sha256": "93c1a58d3f246c661e43a9b791550a1509d3e723050e7f0bb7e55896dfee3d64",
+    "gpu": "NVIDIA RTX 2000 Ada Generation",
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "initial_free_bytes": 16624386048,
+    "total_memory_bytes": 16724066304,
+    "peak_allocated_bytes": 3964642816,
+    "peak_reserved_bytes": 5609881600,
+    "model_load_seconds": 3.290345082990825,
+    "training_phase_seconds": 5.908935533370823,
+    "inference_four_cases_seconds": 2.754640629980713,
+    "training": {
+      "corpus_sha256": "93c1a58d3f246c661e43a9b791550a1509d3e723050e7f0bb7e55896dfee3d64",
+      "optimizer_steps": 4,
+      "planned_steps": 176,
+      "resumed_from_step": 0,
+      "device": "cuda:0",
+      "examples_processed": 16,
+      "full_epoch_completed": false,
+      "learning_rate": 0.0003,
+      "margin": 0.5,
+      "contrast_weight": 0.25,
+      "history": [
+        {
+          "loss": 3.0338966846466064,
+          "sft": 2.9027457237243652,
+          "contrast": 0.5246036052703857
+        },
+        {
+          "loss": 1.7941453456878662,
+          "sft": 1.765934944152832,
+          "contrast": 0.11284145712852478
+        },
+        {
+          "loss": 2.06801438331604,
+          "sft": 1.9708350896835327,
+          "contrast": 0.3887172341346741
+        },
+        {
+          "loss": 1.7901872396469116,
+          "sft": 1.7282034158706665,
+          "contrast": 0.24793508648872375
+        }
+      ],
+      "base_before_sha256": "76542aea9ec22adddae3ec4b86fcb5450bf0879e2c2dbbe398d4f511bd635daf",
+      "base_after_sha256": "76542aea9ec22adddae3ec4b86fcb5450bf0879e2c2dbbe398d4f511bd635daf",
+      "adapter_before_sha256": "f623106f49ccc061abc0d185a2e65587f58c6e341b158c5993b5e14286b78db0",
+      "adapter_after_sha256": "60aa84773f2da41304bd9fe60eced9316b451772cc3ee80908b9bd9f48e6987c",
+      "base_unchanged": true,
+      "weights_changed": true,
+      "automatic_promotion": false
+    },
+    "inference": {
+      "total": 4,
+      "correct": 0,
+      "candidates": 0,
+      "exact_expressions": 0,
+      "completed": 4,
+      "records": [
+        {
+          "id": "b0b0354dba3e75cab8ba8b5cd510744581776151d74dc8d70bec28fdd9274dbb",
+          "family": "product_adjust",
+          "language": "en",
+          "completed": true,
+          "output": "(68 * 84 - 83) / 100",
+          "candidate": false,
+          "correct": false,
+          "exact_expression": false
+        },
+        {
+          "id": "d36c1b11eb81bc7833b1fa991c86da02af829a0f7520654ee9d98d20f1556966",
+          "family": "product_adjust",
+          "language": "en",
+          "completed": true,
+          "output": "(68 * 84 - 83) / 100\n\nThis expression calculates the amount due for the 68 dollars and",
+          "candidate": false,
+          "correct": false,
+          "exact_expression": false
+        },
+        {
+          "id": "bdaef11e2f1daa09574df688049ea7ad848ad4ba7c7e4b5b4afeebbdd7c8a7e1",
+          "family": "product_adjust",
+          "language": "fr",
+          "completed": true,
+          "output": "(60 - 88) / 62 = 10",
+          "candidate": false,
+          "correct": false,
+          "exact_expression": false
+        },
+        {
+          "id": "bb8fa2e7649252779bbd3b6a3223a5e467638cf1e1f5a248a76b4978aa1fcd89",
+          "family": "product_adjust",
+          "language": "fr",
+          "completed": true,
+          "output": "(60 - 88) / 62 = 10",
+          "candidate": false,
+          "correct": false,
+          "exact_expression": false
+        }
+      ]
+    },
+    "checks": {
+      "cuda_training": true,
+      "bounded_steps": true,
+      "frozen_base": true,
+      "updated_adapter": true,
+      "finite_losses": true,
+      "inference_completed": true,
+      "memory_measured": true
+    },
+    "smoke_passed": true,
+    "full_training_performed": false,
+    "independent_qualification": false,
+    "automatic_promotion": false,
+    "scope": "four optimization steps; not an estimate of full epoch or deployment quality",
+    "cloud_stop_guaranteed": false
+  }
+}
