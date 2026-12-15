@@ -141,6 +141,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-download",action="store_true")
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--learn-errors",action="store_true",help="Opt-in bounded replay of verified train errors")
     args=parser.parse_args()
     if not args.allow_download:parser.error("Explicit model download permission required")
     splits=generate();manifest=validate(splits)
@@ -149,7 +150,13 @@ def main():
     from safetensors.torch import save_file
     cpu=CPUModel(MODEL,REVISION,True)
     before={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
-    adapters,training=train(cpu,splits["train"])
+    train_rows=splits["train"]
+    replay=None
+    if args.learn_errors:
+        from .sapiens_error_learning import build_replay
+        diagnostic=asyncio.run(evaluate(cpu,train_rows))
+        train_rows,replay=build_replay(diagnostic["records"],score)
+    adapters,training=train(cpu,train_rows)
     after={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     quality=compare(before,after)
     args.output.mkdir(parents=True,exist_ok=True)
@@ -158,6 +165,7 @@ def main():
               metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     report={"model":MODEL,"revision":REVISION,"corpus_sha256":CORPUS,"training":training,
             "before":before,"after":after,"quality":quality,"training_performed":True,
+            "error_replay":replay,
             "scope":"small synthetic pilot; no external benchmark or independent semantic review"}
     (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps({"training":{k:v for k,v in training.items() if k!="losses"},
