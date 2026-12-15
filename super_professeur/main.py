@@ -21,6 +21,8 @@ from .prometheus_documents import Documents
 from .prometheus_federation import search as federated_search
 from .prometheus_native import NativeIndex, PROVIDERS as NATIVE_PROVIDERS
 from .prometheus_api import build_documents_router
+from .prometheus_memory import Memory
+from .prometheus_evolution_api import build_evolution_router
 from .veritas_review import Review
 from .veritas_api import build_review_router
 from .genesis_api import build_genesis_router
@@ -63,6 +65,7 @@ def create_app(settings=None):
     science = Science(store)
     literature = LiteratureIndex(store)
     documents = Documents(store)
+    research_memory = Memory(store,documents)
     review = Review(store)
     native_index = NativeIndex(store)
     context = Context(store)
@@ -80,6 +83,7 @@ def create_app(settings=None):
         science.initialize()
         literature.initialize()
         documents.initialize()
+        research_memory.initialize()
         review.initialize()
         native_index.initialize()
         context.initialize()
@@ -225,6 +229,7 @@ def create_app(settings=None):
     app.include_router(build_cosmos_router(current_user,limit))
     app.include_router(build_genesis_router(current_user,limit))
     app.include_router(build_review_router(review,current_user,limit))
+    app.include_router(build_evolution_router(documents,research_memory,review,current_user,limit))
     app.include_router(build_documents_router(documents,current_user,limit))
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
