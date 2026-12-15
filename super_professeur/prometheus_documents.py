@@ -67,6 +67,17 @@ class Documents:
                 results.append({"doi":record["doi"],"title":record["title"],"source":record["source"],"license":record["license"],"attribution":record["attribution"],"start":start,"end":end,"excerpt":excerpt,"score":len(match),"document_sha256":row["checksum"],"rights_status":record["rights_status"],"scientific_claim_verified":False})
         return sorted(results,key=lambda r:(-r["score"],r["doi"],r["start"]))[:limit]
 
+    def analyze(self,owner,doi):
+        from .prometheus_extract import extract
+        with self.store.connect() as db:
+            row=db.execute("SELECT payload,checksum FROM research_docs_v3 WHERE owner=? AND doi=?",(owner,doi)).fetchone()
+        if row is None:
+            raise LookupError("Document unavailable")
+        record=json.loads(row["payload"])
+        if digest(record)!=row["checksum"] or record["doi"]!=doi:
+            raise RuntimeError("Document integrity mismatch")
+        return {**extract(record["text"]),"doi":doi,"source":record["source"],"document_sha256":row["checksum"]}
+
     def delete(self,owner,doi):
         with self.store.connect() as db:
             return db.execute("DELETE FROM research_docs_v3 WHERE owner=? AND doi=?",(owner,doi)).rowcount==1

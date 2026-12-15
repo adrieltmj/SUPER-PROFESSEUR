@@ -18,6 +18,7 @@ from .providers import configured_provider
 from .science import Science
 from .prometheus import LiteratureIndex, PROVIDERS
 from .prometheus_documents import Documents
+from .prometheus_native import NativeIndex, PROVIDERS as NATIVE_PROVIDERS
 from .prometheus_api import build_documents_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
@@ -49,6 +50,7 @@ def create_app(settings=None):
     science = Science(store)
     literature = LiteratureIndex(store)
     documents = Documents(store)
+    native_index = NativeIndex(store)
     context = Context(store)
     context_results = ContextResults(store)
     provider = configured_provider(settings.local_model,settings.local_model_fallback)
@@ -62,6 +64,7 @@ def create_app(settings=None):
         science.initialize()
         literature.initialize()
         documents.initialize()
+        native_index.initialize()
         context.initialize()
         context_results.initialize()
         yield
@@ -185,6 +188,13 @@ def create_app(settings=None):
         if provider is not None and provider not in PROVIDERS:
             raise HTTPException(422,"Unknown literature provider")
         return {"results":literature.search(q,count,provider),"scope":"local_bibliographic_metadata","full_text_analyzed":False,"scientific_claim_verified":False}
+
+    @app.get("/v3/literature/native/search")
+    def native_search(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),provider:str | None=Query(None,max_length=20),user=Depends(current_user)):
+        limit(request,"literature-native-search")
+        if provider is not None and provider not in NATIVE_PROVIDERS:
+            raise HTTPException(422,"Unknown native provider")
+        return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
 
     app.include_router(build_documents_router(documents,current_user,limit))
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
