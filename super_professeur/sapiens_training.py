@@ -140,12 +140,19 @@ def train(cpu,rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-download",action="store_true")
+    parser.add_argument("--curriculum-v2",action="store_true",help="Use expanded synthetic composition curriculum")
     parser.add_argument("--error-replay",action="store_true",help="Optional training-only targeted replay")
     parser.add_argument("--output",type=Path,required=True)
     args=parser.parse_args()
     if not args.allow_download:parser.error("Explicit model download permission required")
-    splits=generate();manifest=validate(splits)
-    if manifest["corpus_sha256"]!=CORPUS:raise ValueError("Pinned corpus mismatch")
+    if args.curriculum_v2 and args.error_replay:
+        parser.error("V2 replay requires a separate validated protocol")
+    if args.curriculum_v2:
+        from .sapiens_curriculum_v2 import generate as generate_v2, validate as validate_v2
+        splits=generate_v2();manifest=validate_v2(splits)
+    else:
+        splits=generate();manifest=validate(splits)
+        if manifest["corpus_sha256"]!=CORPUS:raise ValueError("Pinned corpus mismatch")
     from .sapiens_cpu import CPUModel
     from safetensors.torch import save_file
     cpu=CPUModel(MODEL,REVISION,True)
@@ -163,7 +170,7 @@ def main():
     save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
               str(args.output/"experimental_adapter.safetensors"),
               metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
-    report={"model":MODEL,"revision":REVISION,"corpus_sha256":CORPUS,"training":training,"error_replay":replay,
+    report={"model":MODEL,"revision":REVISION,"corpus_sha256":manifest["corpus_sha256"],"curriculum_version":manifest["version"],"training":training,"error_replay":replay,
             "before":before,"after":after,"quality":quality,"training_performed":True,
             "scope":"small synthetic pilot; no external benchmark or independent semantic review"}
     (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
