@@ -98,11 +98,13 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows):
+def train(cpu,rows,existing_adapters=None):
     torch=cpu.torch
     torch.manual_seed(SEED)
     model=cpu.model
-    adapters=attach(model,torch)
+    adapters=attach(model,torch) if existing_adapters is None else existing_adapters
+    actual={n:p for n,p in model.named_parameters() if p.requires_grad}
+    if set(actual)!=set(adapters) or any(actual[n] is not adapters[n] for n in actual):raise ValueError("Unexpected trainable parameters")
     frozen={n:p for n,p in model.named_parameters() if not p.requires_grad}
     base_before=tensor_digest(frozen);before=tensor_digest(adapters)
     optimizer=torch.optim.AdamW(list(adapters.values()),lr=LR)
