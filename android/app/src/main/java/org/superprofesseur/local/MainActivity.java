@@ -31,7 +31,14 @@ public final class MainActivity extends Activity {
     private final String[][] drafts=new String[7][];
     private final ArrayList<EditText> fields=new ArrayList<>();
     private final ArrayList<Button> navigation=new ArrayList<>(),ops=new ArrayList<>();
-    private LinearLayout form,content,homePage,professorPage,instrumentPage;
+    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage;
+    private String[] exercise;
+    private int exerciseSkill;
+    private boolean assisted;
+    private TextView learningQuestion,learningFeedback,learningSummary;
+    private EditText learningAnswer;
+    private Button learningCheck,learningHint;
+    private final int[] practiceAttempts=new int[3],practiceCorrect=new int[3];
     private View instrumentNavigation;
     private int screen=0;
     private final ArrayList<Button> screenButtons=new ArrayList<>();
@@ -72,9 +79,11 @@ public final class MainActivity extends Activity {
             selected=Math.max(0,Math.min(6,state.getInt("tool",0)));
             for(int i=0;i<7;i++)drafts[i]=state.getStringArray("draft"+i);
             recalc=state.getBoolean("valid",false);
-            screen=Math.max(0,Math.min(2,state.getInt("screen",0)));
+            screen=Math.max(0,Math.min(4,state.getInt("screen",0)));
+            exercise=state.getStringArray("exercise");exerciseSkill=state.getInt("exerciseSkill",0);assisted=state.getBoolean("assisted",false);
             ArrayList<String> previous=state.getStringArrayList("exchanges");if(previous!=null)exchanges.addAll(previous);
         }
+        for(int i=0;i<3;i++){practiceAttempts[i]=getPreferences(MODE_PRIVATE).getInt("attempt"+i,0);practiceCorrect[i]=getPreferences(MODE_PRIVATE).getInt("correct"+i,0);}
         palette();
         int width=getResources().getConfiguration().screenWidthDp;wide=width>=720;dual=width>=940;
         LinearLayout root=col();root.setBackgroundColor(bg);
@@ -99,9 +108,9 @@ public final class MainActivity extends Activity {
         theme.setOnClickListener(v->{getPreferences(MODE_PRIVATE).edit().putBoolean("light",!light).apply();recreate();});header.addView(theme,new LinearLayout.LayoutParams(-2,-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout topNav=row();topNav.setPadding(dp(12),dp(8),dp(12),dp(8));
-        String[] spaces={"Accueil","Professeur","Instruments"};
-        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMarginEnd(dp(i==2?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
-        root.addView(topNav,new LinearLayout.LayoutParams(-1,-2));
+        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque"};
+        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==4?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
+        HorizontalScrollView spacesScroll=new HorizontalScrollView(this);spacesScroll.setHorizontalScrollBarEnabled(false);spacesScroll.addView(topNav);root.addView(spacesScroll,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout body=wide?row():col();body.setGravity(Gravity.TOP);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(wide){
@@ -120,6 +129,8 @@ public final class MainActivity extends Activity {
         body.addView(scroll,wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
         homePage=col();add(content,homePage,0);buildHome();
         professorPage=col();add(content,professorPage,0);buildProfessor(state);
+        learningPage=col();add(content,learningPage,0);buildLearning(state);
+        libraryPage=col();add(content,libraryPage,0);buildLibrary();
         instrumentPage=col();add(content,instrumentPage,0);
         category=text("",12,gold,true);category.setLetterSpacing(.10f);add(instrumentPage,category,0);
         title=text("",wide?30:25,ink,true);add(instrumentPage,title,8);
@@ -150,6 +161,8 @@ public final class MainActivity extends Activity {
         homePage.setVisibility(next==0?View.VISIBLE:View.GONE);
         professorPage.setVisibility(next==1?View.VISIBLE:View.GONE);
         instrumentPage.setVisibility(next==2?View.VISIBLE:View.GONE);
+        learningPage.setVisibility(next==3?View.VISIBLE:View.GONE);
+        libraryPage.setVisibility(next==4?View.VISIBLE:View.GONE);
         instrumentNavigation.setVisibility(next==2?View.VISIBLE:View.GONE);
         for(int i=0;i<screenButtons.size();i++)highlight(screenButtons.get(i),i==next);
     }
@@ -163,7 +176,9 @@ public final class MainActivity extends Activity {
         LinearLayout lab=col();card(lab);add(homePage,lab,16);
         add(lab,text("Atelier scientifique",22,ink,true),0);add(lab,text("Sept instruments exacts : mathématiques, physique, statistiques et géométrie.",14,muted,false),8);
         Button tools=button("Ouvrir les instruments",false);add(lab,tools,14);tools.setOnClickListener(v->showScreen(2));
-        add(homePage,text("Mode autonome hors ligne. Les autres espaces et le modèle neuronal restent à intégrer.",13,muted,false),20);
+        LinearLayout learn=col();card(learn);add(homePage,learn,16);add(learn,text("Apprentissage",22,ink,true),0);add(learn,text("Exercices locaux et suivi des tentatives.",14,muted,false),8);Button lb=button("Commencer à apprendre",false);add(learn,lb,12);lb.setOnClickListener(v->showScreen(3));
+        LinearLayout lib=col();card(lib);add(homePage,lib,16);add(lib,text("Bibliothèque",22,ink,true),0);add(lib,text("Sept fiches de référence locales.",14,muted,false),8);Button rb=button("Explorer les fiches",false);add(lib,rb,12);rb.setOnClickListener(v->showScreen(4));
+        add(homePage,text("Mode autonome hors ligne. Aucun modèle neuronal embarqué.",13,muted,false),20);
     }
     void buildProfessor(Bundle state){
         add(professorPage,text("LOGOS · ASSISTANT LOCAL",12,gold,true),0);
@@ -182,6 +197,55 @@ public final class MainActivity extends Activity {
             exchanges.add(message);while(exchanges.size()>10){exchanges.remove(0);dialogue.removeViewAt(0);}appendDialogue(message);question.setText("");
         });
         Button clear=button("Effacer les échanges",false);add(professorPage,clear,12);clear.setOnClickListener(v->{exchanges.clear();dialogue.removeAllViews();question.setText("");});
+    }
+    void buildLearning(Bundle state){
+        add(learningPage,text("ATHENA · APPRENTISSAGE",12,gold,true),0);
+        add(learningPage,text("Apprendre à ton rythme",wide?32:26,ink,true),8);
+        add(learningPage,text("Trois compétences locales. Le suivi ne certifie pas la maîtrise.",15,muted,false),8);
+        learningSummary=text("",14,muted,false);add(learningPage,learningSummary,14);
+        Button next=button("Exercice recommandé",false);add(learningPage,next,16);
+        LinearLayout c=col();card(c);add(learningPage,c,16);
+        learningQuestion=text("",20,ink,true);add(c,learningQuestion,0);
+        learningAnswer=new EditText(this);learningAnswer.setTextColor(ink);learningAnswer.setHintTextColor(muted);learningAnswer.setHint("Réponse numérique");learningAnswer.setContentDescription("Réponse numérique");learningAnswer.setSingleLine(true);learningAnswer.setFilters(new InputFilter[]{new InputFilter.LengthFilter(64)});learningAnswer.setBackground(shape(field,border,10));learningAnswer.setPadding(dp(12),dp(12),dp(12),dp(12));add(c,learningAnswer,14);
+        learningCheck=button("Vérifier ma réponse",true);add(c,learningCheck,12);
+        learningHint=button("Demander un indice",false);add(c,learningHint,8);
+        learningFeedback=text("",15,muted,false);add(c,learningFeedback,12);
+        next.setOnClickListener(v->{
+            if(exercise!=null){Toast.makeText(this,"Termine l'exercice en cours.",Toast.LENGTH_SHORT).show();return;}
+            exerciseSkill=LocalLearning.recommend(practiceAttempts);exercise=LocalLearning.exercise(exerciseSkill,new java.security.SecureRandom());assisted=false;learningFeedback.setText("");learningAnswer.setText("");renderLearning();
+        });
+        learningHint.setOnClickListener(v->{if(exercise!=null){assisted=true;learningFeedback.setText("Indice : "+exercise[2]+" (tentative assistée)");}});
+        learningCheck.setOnClickListener(v->{
+            if(exercise==null||learningAnswer.getText().toString().trim().isEmpty())return;
+            boolean ok=LocalLearning.correct(learningAnswer.getText().toString(),exercise[1]);
+            if(practiceAttempts[exerciseSkill]<1000000){practiceAttempts[exerciseSkill]++;if(ok&&!assisted)practiceCorrect[exerciseSkill]++;}
+            getPreferences(MODE_PRIVATE).edit().putInt("attempt"+exerciseSkill,practiceAttempts[exerciseSkill]).putInt("correct"+exerciseSkill,practiceCorrect[exerciseSkill]).apply();
+            learningFeedback.setText((ok?"Correct.":"Réponse attendue : "+exercise[1])+"\nMéthode : "+exercise[2]+(assisted?"\nTentative assistée.":""));
+            exercise=null;renderLearning();
+        });
+        renderLearning();
+        if(state!=null){learningAnswer.setText(state.getString("learningAnswer",""));learningFeedback.setText(state.getString("learningFeedback",""));}
+    }
+    void renderLearning(){
+        StringBuilder counts=new StringBuilder();for(int i=0;i<3;i++){if(i>0)counts.append("\n");counts.append(LocalLearning.TOPICS[i]).append(" : ").append(practiceCorrect[i]).append(" réussite(s) sans indice / ").append(practiceAttempts[i]).append(" tentative(s)");}
+        learningSummary.setText(counts);learningQuestion.setText(exercise==null?"Choisis un exercice recommandé.":exercise[0]);learningAnswer.setEnabled(exercise!=null);learningCheck.setEnabled(exercise!=null);learningHint.setEnabled(exercise!=null);
+    }
+    void buildLibrary(){
+        add(libraryPage,text("ALEXANDRIA · BIBLIOTHÈQUE",12,gold,true),0);
+        add(libraryPage,text("Explorer les connaissances",wide?32:26,ink,true),8);
+        add(libraryPage,text("Sept fiches locales originales, non validées par une expertise indépendante.",14,muted,false),8);
+        EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(ink);search.setHintTextColor(muted);search.setHint("Rechercher une fiche");search.setContentDescription("Rechercher une fiche");search.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});search.setBackground(shape(field,border,10));search.setPadding(dp(12),dp(12),dp(12),dp(12));add(libraryPage,search,16);
+        LinearLayout list=col();add(libraryPage,list,12);
+        Runnable filter=()->{
+            list.removeAllViews();String q=search.getText().toString().trim().toLowerCase(java.util.Locale.FRENCH);
+            for(int i=0;i<LocalLearning.TITLES.length;i++){
+                if(!(LocalLearning.TITLES[i]+" "+LocalLearning.NOTES[i]).toLowerCase(java.util.Locale.FRENCH).contains(q))continue;
+                LinearLayout card=col();card(card);add(list,card,10);add(card,text(LocalLearning.TITLES[i],19,ink,true),0);add(card,text(LocalLearning.NOTES[i],15,muted,false),10);
+            }
+            if(list.getChildCount()==0)add(list,text("Aucune fiche correspondante.",15,muted,false),0);
+        };
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){filter.run();}public void afterTextChanged(Editable x){}});
+        filter.run();
     }
     void appendDialogue(String message){LinearLayout c=col();card(c);TextView t=text(message,16,ink,false);t.setTextIsSelectable(true);add(c,t,0);add(dialogue,c,10);}
     void choose(int index){if(index==selected)return;drafts[selected]=inputs();selected=index;rebuild();}
@@ -221,6 +285,6 @@ public final class MainActivity extends Activity {
         catch(IllegalStateException e){invalidateResult();status.setText("Calcul non vérifié");status.setTextColor(warning);method.setText("Le contrôle interne a échoué.");}
     }
     @Override protected void onSaveInstanceState(Bundle out){
-        drafts[selected]=inputs();out.putInt("tool",selected);out.putBoolean("valid",validResult);out.putInt("screen",screen);out.putStringArrayList("exchanges",exchanges);out.putString("question",question.getText().toString());for(int i=0;i<7;i++)out.putStringArray("draft"+i,drafts[i]);super.onSaveInstanceState(out);
+        drafts[selected]=inputs();out.putInt("tool",selected);out.putBoolean("valid",validResult);out.putInt("screen",screen);out.putStringArrayList("exchanges",exchanges);out.putString("question",question.getText().toString());out.putStringArray("exercise",exercise);out.putInt("exerciseSkill",exerciseSkill);out.putBoolean("assisted",assisted);out.putString("learningAnswer",learningAnswer.getText().toString());out.putString("learningFeedback",learningFeedback.getText().toString());for(int i=0;i<7;i++)out.putStringArray("draft"+i,drafts[i]);super.onSaveInstanceState(out);
     }
 }
