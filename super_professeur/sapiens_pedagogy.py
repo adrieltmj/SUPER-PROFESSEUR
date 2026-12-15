@@ -21,7 +21,7 @@ METHODS = {
               "Divide the total by the number of equal parts."),
     "inventory": ("Calculer le total des caisses, puis soustraire ce qui est retiré.",
                   "Calculate the total in the boxes, then subtract what is removed."),
-    "discount": ("Calculer la réduction en divisant le pourcentage par 100, puis la soustraire du prix initial.",
+    "discount": ("Multiplier le prix initial par le pourcentage divisé par 100, puis soustraire cette réduction du prix initial.",
                  "Calculate the discount by dividing the percentage by 100 and subtracting that fraction of the original price."),
 }
 TEXT = {
@@ -126,7 +126,7 @@ def export(directory):
     instructions = {
         "fr": {"hint": "Donne un indice sans fournir la réponse finale.",
                "explain": "Explique la méthode, le calcul et la vérification.",
-               "practice": "Propose un exercice de transfert sans réponse."},
+               "practice": "Propose un exercice similaire sans réponse."},
         "en": {"hint": "Give a hint without the final answer.",
                "explain": "Explain the method, calculation and verification.",
                "practice": "Offer a practice exercise without its answer."},
