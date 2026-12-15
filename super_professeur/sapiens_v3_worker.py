@@ -47,7 +47,7 @@ def save_snapshot(directory, adapters, step, corpus_hash, *, final=False):
     return meta
 
 
-def worker(output, device):
+def worker(output, device, resume=None):
     import torch
     check_device(torch,device)
     splits=generate()
@@ -57,6 +57,8 @@ def worker(output, device):
     output.mkdir(exist_ok=False)
     snapshots=output/"snapshots"
     snapshots.mkdir()
+    continuation=output/"continuation"
+    continuation.mkdir()
     atomic_json(output/"corpus.json",manifest)
     def stage(name,**extra):
         atomic_json(output/"status.json",{"phase":name,**extra})
@@ -78,7 +80,12 @@ def worker(output, device):
     def checkpoint(step,adapters):
         meta=save_snapshot(snapshots,adapters,step,manifest["corpus_sha256"])
         stage("training",last_saved_step=step,adapter_sha256=meta["adapter_sha256"])
-    adapters,training=train(model,splits["train"],device=device,checkpoint=checkpoint)
+    from .sapiens_v3_resume import save as save_resume
+    def checkpoint_resume(adapters,optimizer,history,config,initial_sha):
+        meta=save_resume(continuation,torch,adapters,optimizer,history,config,initial_sha)
+        stage("training",last_resumable_step=meta["step"],resume_manifest_sha256=meta["manifest_sha256"],resume_path=meta["path"])
+    adapters,training=train(model,splits["train"],device=device,checkpoint=checkpoint,
+                            resume=resume,resume_checkpoint=checkpoint_resume)
     final=save_snapshot(snapshots,adapters,training["optimizer_steps"],
                         manifest["corpus_sha256"],final=True)
     atomic_json(output/"training.json",training)
@@ -100,11 +107,14 @@ def main():
     parser.add_argument("--execute",action="store_true")
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--device",required=True,choices=("cpu","cuda:0"))
+    parser.add_argument("--resume",type=Path)
+    parser.add_argument("--resume-sha256")
     args=parser.parse_args()
+    if bool(args.resume)!=bool(args.resume_sha256):parser.error("Both resume path and trusted manifest pin required")
     if not args.execute:parser.error("Explicit authorization required")
     if os.environ.get("HF_HUB_OFFLINE")!="1" or os.environ.get("TRANSFORMERS_OFFLINE")!="1":
         parser.error("Use the offline bounded launcher")
-    return worker(args.output,args.device)
+    return worker(args.output,args.device,(args.resume,args.resume_sha256) if args.resume else None)
 
 
 if __name__=="__main__":raise SystemExit(main())
