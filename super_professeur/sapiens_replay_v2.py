@@ -135,9 +135,18 @@ def main():
     snapshot={n:p.detach().clone() for n,p in adapters.items()}
     observations=asyncio.run(evaluate(cpu,splits["train"]))
     target,control,selection=prepare(observations)
+    from .sapiens_retention import anchors, generate as retention_suite, compare as compare_retention
+    rehearsal=anchors()
+    target=target+rehearsal;control=control+rehearsal
+    selection["anchor_ids"]=[r["id"] for r in rehearsal]
+    selection["total_examples_per_arm"]=len(target)
+    selection["total_optimizer_steps_per_arm"]=len(target)//BATCH
+    retention_rows=retention_suite()
     suites={"validation":splits["validation"],"transfer":splits["transfer"],"robustness":robustness_suite()}
     def evaluate_all():return {k:asyncio.run(evaluate(cpu,v)) for k,v in suites.items()}
     shared=evaluate_all()
+    retention_reference=asyncio.run(evaluate(cpu,retention_rows))
+    retention_reports={}
     reports={}; training={}
     for name,rows in (("control",control),("targeted",target)):
         with cpu.torch.no_grad():
@@ -145,11 +154,16 @@ def main():
         if tensor_digest(adapters)!=initial["adapter_after_sha256"]:raise RuntimeError("Shared snapshot mismatch")
         _,training[name]=train(cpu,rows,existing_adapters=adapters)
         reports[name]=evaluate_all()
+        retention_reports[name]=asyncio.run(evaluate(cpu,retention_rows))
         save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
                   str(a.output/(name+".safetensors")),metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     if training["control"]["optimizer_steps"]!=training["targeted"]["optimizer_steps"]:raise RuntimeError("Step mismatch")
     result=summarize(shared,reports["control"],reports["targeted"],suites)
-    data={"model":MODEL,"revision":REVISION,"corpus":manifest,"initial":initial,"selection":selection,
+    retention={k:compare_retention(retention_reference,v,retention_rows) for k,v in retention_reports.items()}
+    result["checks"]["targeted_retention"]=retention["targeted"]["retention_passed"]
+    result["checks"]["retention_not_worse_than_control"]=retention["targeted"]["after_correct"]>=retention["control"]["after_correct"]
+    result["targeted_pilot_passed"]=all(result["checks"].values())
+    data={"retention":retention,"retention_reference":retention_reference,"retention_reports":retention_reports,"model":MODEL,"revision":REVISION,"corpus":manifest,"initial":initial,"selection":selection,
           "training":training,"shared":shared,"reports":reports,"result":result}
     (a.output/"report.json").write_text(json.dumps(data,indent=2),encoding="utf-8")
     print(json.dumps(result,indent=2))
