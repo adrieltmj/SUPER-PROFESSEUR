@@ -63,7 +63,9 @@ def freeze(cases, references):
         raise ValueError("Invalid case count")
     if not isinstance(references, dict):
         raise ValueError("References must map IDs to numeric strings")
-    known = {normalize(r["question"]) for rows in generate().values() for r in rows}
+    from .sapiens_curriculum_v2 import generate as generate_v2
+    known = {normalize(r["question"]) for corpus in (generate(), generate_v2())
+             for rows in corpus.values() for r in rows}
     ids, questions = set(), set()
     langs, domains = Counter(), Counter()
     for case in cases:
