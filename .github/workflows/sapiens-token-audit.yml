@@ -30,9 +30,12 @@ jobs:
       - run: python -m pip check
       - run: python -c 'import jinja2; print(jinja2.__version__)'
       - run: python -m super_professeur.sapiens_execution audit --output token-audit.json --allow-download
+      - run: python -m super_professeur.sapiens_absolute_admission --tokenizer --allow-download --output absolute-admission.json
       - uses: actions/upload-artifact@v6
         with:
           name: sapiens-token-audit
-          path: token-audit.json
+          path: |
+            token-audit.json
+            absolute-admission.json
           if-no-files-found: error
           retention-days: 14
