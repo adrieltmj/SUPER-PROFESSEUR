@@ -31,7 +31,7 @@ public final class MainActivity extends Activity {
     private final String[][] drafts=new String[7][];
     private final ArrayList<EditText> fields=new ArrayList<>();
     private final ArrayList<Button> navigation=new ArrayList<>(),ops=new ArrayList<>();
-    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage;
+    private LinearLayout form,content,homePage,professorPage,instrumentPage,learningPage,libraryPage,labPage,designPage;
     private String[] exercise;
     private int exerciseSkill;
     private boolean assisted;
@@ -79,7 +79,7 @@ public final class MainActivity extends Activity {
             selected=Math.max(0,Math.min(6,state.getInt("tool",0)));
             for(int i=0;i<7;i++)drafts[i]=state.getStringArray("draft"+i);
             recalc=state.getBoolean("valid",false);
-            screen=Math.max(0,Math.min(4,state.getInt("screen",0)));
+            screen=Math.max(0,Math.min(6,state.getInt("screen",0)));
             exercise=state.getStringArray("exercise");exerciseSkill=state.getInt("exerciseSkill",0);assisted=state.getBoolean("assisted",false);
             ArrayList<String> previous=state.getStringArrayList("exchanges");if(previous!=null)exchanges.addAll(previous);
         }
@@ -108,8 +108,8 @@ public final class MainActivity extends Activity {
         theme.setOnClickListener(v->{getPreferences(MODE_PRIVATE).edit().putBoolean("light",!light).apply();recreate();});header.addView(theme,new LinearLayout.LayoutParams(-2,-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout topNav=row();topNav.setPadding(dp(12),dp(8),dp(12),dp(8));
-        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque"};
-        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==4?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
+        String[] spaces={"Accueil","Professeur","Instruments","Apprentissage","Bibliothèque","Laboratoire","Conception 3D"};
+        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.setMarginEnd(dp(i==6?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
         HorizontalScrollView spacesScroll=new HorizontalScrollView(this);spacesScroll.setHorizontalScrollBarEnabled(false);spacesScroll.addView(topNav);root.addView(spacesScroll,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout body=wide?row():col();body.setGravity(Gravity.TOP);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -131,6 +131,8 @@ public final class MainActivity extends Activity {
         professorPage=col();add(content,professorPage,0);buildProfessor(state);
         learningPage=col();add(content,learningPage,0);buildLearning(state);
         libraryPage=col();add(content,libraryPage,0);buildLibrary();
+        labPage=col();add(content,labPage,0);buildLab(false);
+        designPage=col();add(content,designPage,0);buildLab(true);
         instrumentPage=col();add(content,instrumentPage,0);
         category=text("",12,gold,true);category.setLetterSpacing(.10f);add(instrumentPage,category,0);
         title=text("",wide?30:25,ink,true);add(instrumentPage,title,8);
@@ -163,6 +165,8 @@ public final class MainActivity extends Activity {
         instrumentPage.setVisibility(next==2?View.VISIBLE:View.GONE);
         learningPage.setVisibility(next==3?View.VISIBLE:View.GONE);
         libraryPage.setVisibility(next==4?View.VISIBLE:View.GONE);
+        labPage.setVisibility(next==5?View.VISIBLE:View.GONE);
+        designPage.setVisibility(next==6?View.VISIBLE:View.GONE);
         instrumentNavigation.setVisibility(next==2?View.VISIBLE:View.GONE);
         for(int i=0;i<screenButtons.size();i++)highlight(screenButtons.get(i),i==next);
     }
@@ -178,6 +182,8 @@ public final class MainActivity extends Activity {
         Button tools=button("Ouvrir les instruments",false);add(lab,tools,14);tools.setOnClickListener(v->showScreen(2));
         LinearLayout learn=col();card(learn);add(homePage,learn,16);add(learn,text("Apprentissage",22,ink,true),0);add(learn,text("Exercices locaux et suivi des tentatives.",14,muted,false),8);Button lb=button("Commencer à apprendre",false);add(learn,lb,12);lb.setOnClickListener(v->showScreen(3));
         LinearLayout lib=col();card(lib);add(homePage,lib,16);add(lib,text("Bibliothèque",22,ink,true),0);add(lib,text("Sept fiches de référence locales.",14,muted,false),8);Button rb=button("Explorer les fiches",false);add(lib,rb,12);rb.setOnClickListener(v->showScreen(4));
+        Button sim=button("Laboratoire · Simulation thermique",false);add(homePage,sim,16);sim.setOnClickListener(v->showScreen(5));
+        Button cad=button("Conception · Dessin et rotation 3D",false);add(homePage,cad,8);cad.setOnClickListener(v->showScreen(6));
         add(homePage,text("Mode autonome hors ligne. Aucun modèle neuronal embarqué.",13,muted,false),20);
     }
     void buildProfessor(Bundle state){
@@ -197,6 +203,26 @@ public final class MainActivity extends Activity {
             exchanges.add(message);while(exchanges.size()>10){exchanges.remove(0);dialogue.removeViewAt(0);}appendDialogue(message);question.setText("");
         });
         Button clear=button("Effacer les échanges",false);add(professorPage,clear,12);clear.setOnClickListener(v->{exchanges.clear();dialogue.removeAllViews();question.setText("");});
+    }
+    void buildLab(boolean geometry){
+        LinearLayout page=geometry?designPage:labPage;
+        add(page,text("COSMOS",12,gold,true),0);add(page,text(geometry?"Dessin et représentation 3D":"Laboratoire thermique",wide?32:26,ink,true),8);
+        add(page,text(geometry?"Pavé droit paramétrique, vues de face, dessus, droite et rotation filaire.":"Relaxation idéale vers une température ambiante constante.",15,muted,false),8);
+        String[] names=geometry?new String[]{"Longueur (mm)","Largeur (mm)","Hauteur (mm)"}:new String[]{"Température initiale (K)","Température ambiante (K)","Constante de temps (s)","Durée (s)"};
+        String[] defaults=geometry?new String[]{"100","60","40"}:new String[]{"350","293","10","30"};
+        LinearLayout c=col();card(c);add(page,c,16);
+        EditText[] values=new EditText[names.length];
+        for(int i=0;i<names.length;i++){add(c,text(names[i],14,muted,true),12);EditText e=new EditText(this);e.setTextColor(ink);e.setSingleLine(true);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(64)});e.setText(defaults[i]);e.setContentDescription(names[i]);e.setBackground(shape(field,border,10));e.setPadding(dp(12),dp(10),dp(12),dp(10));add(c,e,6);values[i]=e;}
+        Button run=button(geometry?"Construire":"Simuler",true);add(c,run,14);
+        LabPreview preview=new LabPreview(this);LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,dp(340));pp.topMargin=dp(16);page.addView(preview,pp);
+        if(geometry){add(page,text("Rotation",14,muted,true),10);SeekBar angle=new SeekBar(this);angle.setMax(360);angle.setProgress(35);angle.setContentDescription("Rotation du pavé");add(page,angle,6);angle.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int value,boolean user){preview.rotation(value);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});}
+        TextView report=text("Prêt à calculer.",14,muted,false);add(page,report,12);
+        for(EditText e:values)e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){preview.setVisibility(View.INVISIBLE);report.setText("Paramètres modifiés.");}public void afterTextChanged(Editable e){}});
+        run.setOnClickListener(v->{try{String a=values[0].getText().toString(),b=values[1].getText().toString(),d=values[2].getText().toString();
+            if(geometry){double[] dims=LocalLab.box(a,b,d);preview.geometry(dims);report.setText(ScienceEngine.solve(5,new String[]{a,b,d}).value.replace("m³","mm³").replace("m²","mm²")+"\nGéométrie idéale ; aucune qualification industrielle.");}
+            else{double[] r=LocalLab.thermal(a,b,d,values[3].getText().toString());preview.curve(r);report.setText(String.format(java.util.Locale.FRANCE,"Température finale : %.3f K. Modèle idéal non validé physiquement.",r[r.length-1]));}
+            preview.setVisibility(View.VISIBLE);
+        }catch(IllegalArgumentException ex){preview.setVisibility(View.INVISIBLE);report.setText(ex.getMessage());}});
     }
     void buildLearning(Bundle state){
         add(learningPage,text("ATHENA · APPRENTISSAGE",12,gold,true),0);

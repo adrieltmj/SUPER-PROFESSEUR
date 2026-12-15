@@ -1,8 +1,6 @@
 name: OMEGA Android offline candidate
 on:
-  pull_request:
-    branches: [prometheus/v2]
-    paths: ['android/**', '.github/workflows/omega-android-offline.yml']
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read

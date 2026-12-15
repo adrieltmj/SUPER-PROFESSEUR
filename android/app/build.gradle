@@ -6,8 +6,8 @@ android {
         applicationId 'org.superprofesseur.local'
         minSdk 26
         targetSdk 35
-        versionCode 27
-        versionName '0.27.0-learning-library'
+        versionCode 28
+        versionName '0.28.0-professional-lab'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

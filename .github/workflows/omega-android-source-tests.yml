@@ -1,0 +1,24 @@
+name: OMEGA Android source tests
+on:
+  pull_request:
+    branches: [prometheus/v2]
+    paths: ['android/**', '.github/workflows/omega-android-source-tests.yml']
+permissions:
+  contents: read
+jobs:
+  jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Exercise pure Java scientific engines (no APK build)
+        run: |
+          mkdir -p /tmp/omega-jvm
+          javac -encoding UTF-8 -d /tmp/omega-jvm android/app/src/main/java/org/superprofesseur/local/{ScienceEngine,LocalProfessor,LocalLearning,LocalLab}.java android/tests/{ScienceEngineTest,LocalProfessorTest,LocalLearningTest,LocalLabTest}.java
+          for test in ScienceEngineTest LocalProfessorTest LocalLearningTest LocalLabTest; do
+            java -cp /tmp/omega-jvm org.superprofesseur.local.$test
+          done
