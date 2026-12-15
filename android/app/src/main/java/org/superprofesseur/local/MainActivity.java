@@ -2,80 +2,87 @@ package org.superprofesseur.local;
 
 import android.app.Activity;
 import android.os.Bundle;
-import android.net.Uri;
-import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
-import android.webkit.WebResourceError;
-import android.webkit.WebSettings;
-import android.webkit.CookieManager;
-import android.widget.LinearLayout;
-import android.widget.Button;
-import android.widget.TextView;
-import java.io.ByteArrayInputStream;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.InputFilter;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import java.util.ArrayList;
 
 public final class MainActivity extends Activity {
-    private static final String URL="http://127.0.0.1:8765/atelier";
-    private WebView web;
-    private TextView status;
-    private boolean pageFailed;
-
-    static boolean allowed(Uri uri) {
-        return uri!=null && "http".equals(uri.getScheme()) && "127.0.0.1".equals(uri.getHost())
-            && uri.getPort()==8765 && uri.getUserInfo()==null;
+    private static final int BG=0xff101721,PANEL=0xff172333,INK=0xffe6edf5,MUTED=0xffb7c7d8,ACCENT=0xff254c65;
+    private LinearLayout form,results;
+    private TextView result,method,verification,scope;
+    private Spinner selector;
+    private final ArrayList<EditText> fields=new ArrayList<>();
+    private int selected=0;
+    private boolean restoring=false;
+    private String[] savedInputs;
+    int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
+    TextView text(String value,int size,int color,boolean bold){
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setPadding(0,dp(5),0,dp(5));
+        if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
     }
-    @Override public void onCreate(Bundle state) {
+    LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    void panel(LinearLayout l){GradientDrawable bg=new GradientDrawable();bg.setColor(PANEL);bg.setCornerRadius(dp(12));bg.setStroke(dp(1),0xff344255);l.setBackground(bg);l.setPadding(dp(16),dp(16),dp(16),dp(16));}
+    Button button(String label){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(INK);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));b.setMinHeight(dp(48));return b;}
+    @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        LinearLayout root=new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setFitsSystemWindows(true);
-        status=new TextView(this);
-        status.setText("Prototype : moteur local de confiance requis sur 127.0.0.1:8765. Ne pas saisir de données sensibles.");
-        root.addView(status);
-        Button reload=new Button(this);
-        reload.setText("Reconnecter le moteur local");
-        root.addView(reload);
-        web=new WebView(this);
-        WebView.setWebContentsDebuggingEnabled(false);
-        WebSettings s=web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        s.setDomStorageEnabled(false);
-        s.setJavaScriptCanOpenWindowsAutomatically(false);
-        s.setSupportMultipleWindows(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
-        s.setSaveFormData(false);
-        CookieManager.getInstance().setAcceptCookie(false);
-        web.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
-                return !allowed(request.getUrl());
-            }
-            @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
-                if(allowed(request.getUrl()))return null;
-                return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",java.util.Collections.emptyMap(),
-                    new ByteArrayInputStream(new byte[0]));
-            }
-            @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap icon){pageFailed=false;}
-            @Override public void onReceivedHttpError(WebView view,WebResourceRequest request,WebResourceResponse error){
-                if(request.isForMainFrame()){pageFailed=true;status.setText("Erreur du moteur local.");}
-            }
-            @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
-                if(request.isForMainFrame()){pageFailed=true;status.setText("Moteur local indisponible. Démarrez le serveur puis reconnectez.");}
-            }
-            @Override public void onPageFinished(WebView view,String url){
-                if(!pageFailed&&allowed(Uri.parse(url)))status.setText("Atelier local de test — serveur non authentifié. N’utilisez pas de données sensibles.");
-            }
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        if(state!=null){selected=Math.max(0,Math.min(ScienceEngine.TOOLS.length-1,state.getInt("tool",0)));savedInputs=state.getStringArray("inputs");restoring=true;}
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);
+        LinearLayout root=column();root.setFitsSystemWindows(true);root.setPadding(dp(16),dp(16),dp(16),dp(16));scroll.addView(root);
+        root.addView(text("SUPER PROFESSEUR",24,INK,true));
+        root.addView(text("OMEGA · Atelier scientifique autonome",15,MUTED,false));
+        root.addView(text("Hors ligne • Calculs déterministes • Aucun serveur requis",13,0xff7dd3fc,false));
+        LinearLayout workspace=new LinearLayout(this);
+        boolean wide=getResources().getConfiguration().screenWidthDp>=720;
+        workspace.setOrientation(wide?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);root.addView(workspace);
+        LinearLayout controls=column();panel(controls);results=column();panel(results);
+        if(wide){
+            workspace.addView(controls,new LinearLayout.LayoutParams(0,-2,1));
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);rp.setMarginStart(dp(12));workspace.addView(results,rp);
+        }else{
+            workspace.addView(controls,new LinearLayout.LayoutParams(-1,-2));
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(12);workspace.addView(results,rp);
+        }
+        controls.addView(text("Instruments",18,INK,true));
+        selector=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,ScienceEngine.TOOLS);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);selector.setAdapter(adapter);controls.addView(selector,new LinearLayout.LayoutParams(-1,dp(52)));
+        form=column();controls.addView(form);
+        Button run=button("Calculer et vérifier");controls.addView(run);
+        Button reset=button("Réinitialiser les paramètres");controls.addView(reset);
+        results.addView(text("Résultat",18,INK,true));result=text("Choisis un instrument.",24,0xff7dd3fc,true);result.setTextIsSelectable(true);results.addView(result);
+        results.addView(text("Méthode de résolution",16,INK,true));method=text("",16,MUTED,false);method.setTextIsSelectable(true);results.addView(method);
+        results.addView(text("Contrôle",16,INK,true));verification=text("",15,MUTED,false);verification.setTextIsSelectable(true);results.addView(verification);
+        scope=text("",13,MUTED,false);results.addView(scope);
+        root.addView(text("Prototype natif : sept outils scientifiques intégrés. Pas de modèle neuronal ni de moteur Python embarqué.",13,MUTED,false));
+        selector.setSelection(selected);
+        rebuild(restoring?savedInputs:null);restoring=false;savedInputs=null;
+        selector.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(AdapterView<?> p,View v,int pos,long id){if(pos!=selected){selected=pos;rebuild(null);}}
+            public void onNothingSelected(AdapterView<?> p){}
         });
-        root.addView(web,new LinearLayout.LayoutParams(-1,0,1f));
-        reload.setOnClickListener(v->web.loadUrl(URL));
-        setContentView(root);
-        web.loadUrl(URL);
+        run.setOnClickListener(v->calculate());reset.setOnClickListener(v->rebuild(null));
+        setContentView(scroll);
     }
-    @Override protected void onDestroy(){
-        if(web!=null){web.stopLoading();web.destroy();}
-        super.onDestroy();
+    private void rebuild(String[] values){
+        fields.clear();form.removeAllViews();String[] labels=ScienceEngine.labels(selected),defaults=ScienceEngine.defaults(selected);
+        for(int i=0;i<labels.length;i++){
+            TextView label=text(labels[i],14,INK,false);form.addView(label);
+            EditText field=new EditText(this);field.setSingleLine(true);field.setTextColor(INK);field.setTextSize(16);field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(64)});
+            field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            field.setText(values!=null&&values.length==labels.length?values[i]:defaults[i]);field.setId(View.generateViewId());label.setLabelFor(field.getId());form.addView(field,new LinearLayout.LayoutParams(-1,dp(50)));fields.add(field);
+        }
+        result.setText("Prêt à calculer.");method.setText("");verification.setText("");scope.setText("");
     }
+    private String[] inputs(){String[] a=new String[fields.size()];for(int i=0;i<a.length;i++)a[i]=fields.get(i).getText().toString();return a;}
+    private void calculate(){
+        try{
+            ScienceEngine.Result r=ScienceEngine.solve(selected,inputs());result.setText(r.value);method.setText(r.method);verification.setText(r.verification);scope.setText(r.scope);
+        }catch(IllegalArgumentException e){result.setText("Paramètres invalides");method.setText(e.getMessage());verification.setText("");scope.setText("");}
+        catch(IllegalStateException e){result.setText("Calcul non vérifié");method.setText("Le contrôle interne a échoué.");verification.setText("");scope.setText("");}
+    }
+    @Override protected void onSaveInstanceState(Bundle out){out.putInt("tool",selected);out.putStringArray("inputs",inputs());super.onSaveInstanceState(out);}
 }
