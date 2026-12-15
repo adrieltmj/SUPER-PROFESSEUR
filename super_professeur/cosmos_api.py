@@ -2,6 +2,9 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field,StrictInt
 from .cosmos_compute import system,minimize_quadratic,uncertainty
+from .cosmos_cad import tube
+from .cosmos_thermoelastic import compare as thermoelastic_compare
+from .cosmos_reference import qualify
 from .cosmos_professional import taylor,conjugate_gradient,mech_thermal,rc_step,stoichiometry
 from .cosmos_sparse import solve as sparse_solve
 from .cosmos_calculus import interpolate,calculus
@@ -114,6 +117,17 @@ class Species(BaseModel):
 class StoichiometryInput(BaseModel):
     species:list[Species]=Field(min_length=2,max_length=12)
 
+class TubeInput(Solid):
+    wall:str=Field(max_length=64)
+    frames:StrictInt=Field(default=24,ge=2,le=120)
+class ThermoelasticInput(BaseModel):
+    length_mm:str
+    area_mm2:str
+    delta_temperature:str
+    max_stress_mpa:str
+    max_cost:str
+    candidates:list[dict[str,str]]=Field(min_length=1,max_length=24)
+
 def build_cosmos_router(current_user,limit):
     router=APIRouter(prefix="/v3/cosmos",tags=["cosmos"])
     @router.post("/linear-system")
@@ -211,4 +225,18 @@ def build_cosmos_router(current_user,limit):
         limit(request,"cosmos-stoichiometry")
         try:return stoichiometry(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/design/tube")
+    def tube_route(data:TubeInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-tube")
+        try:return tube(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/multiphysics/thermoelastic")
+    def thermoelastic_route(data:ThermoelasticInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-thermoelastic")
+        try:return thermoelastic_compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.get("/qualification/reference")
+    def reference_route(request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-reference")
+        return qualify()
     return router
