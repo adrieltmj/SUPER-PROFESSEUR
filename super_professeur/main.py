@@ -34,6 +34,8 @@ from .cosmos_api import build_cosmos_router
 from .titan_resources import startup
 from .titan_runtime_api import build_runtime_router
 from .athena_adaptive import Athena
+from .athena_master import Master
+from .athena_master_api import build_master_router
 from .athena_api import build_athena_router
 from .athena_tutor_api import build_tutor_router
 from .athena_human_api import build_human_router
@@ -69,6 +71,7 @@ def create_app(settings=None):
     knowledge = Knowledge(store)
     practice = Practice(store)
     athena = Athena(store)
+    master = Master(store,athena)
     socratic = Socratic(store)
     science = Science(store)
     literature = LiteratureIndex(store)
@@ -89,6 +92,7 @@ def create_app(settings=None):
         knowledge.initialize()
         practice.initialize()
         athena.initialize()
+        master.initialize()
         socratic.initialize()
         science.initialize()
         literature.initialize()
@@ -244,6 +248,7 @@ def create_app(settings=None):
     app.include_router(build_logos_router(provider,current_user,limit))
     app.include_router(build_omega_router(documents,review,athena,current_user,limit))
     app.include_router(build_socratic_router(socratic,current_user,limit))
+    app.include_router(build_master_router(master,current_user,limit))
     app.include_router(build_human_router(athena,socratic,current_user,limit))
     app.include_router(build_tutor_router(athena,documents,provider,current_user,limit))
     app.include_router(build_athena_router(athena,current_user,limit))
