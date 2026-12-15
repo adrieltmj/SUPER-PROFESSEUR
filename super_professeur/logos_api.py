@@ -1,9 +1,10 @@
-from typing import Literal
+from typing import Literal,Any
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .logos_reasoning import plan
 from .logos_hybrid import answer
 from .logos_proofs import division,verify
+from .logos_advanced import causal_sensitivity,inverse,correct,interval
 
 class Goal(BaseModel):
     goal:Literal["kinetic_energy","series_power","weighted_mean","linear_equation"]
@@ -15,6 +16,20 @@ class Polynomial(BaseModel):
 class Certificate(Polynomial):
     quotient:list[str]=Field(min_length=1,max_length=13)
     remainder:list[str]=Field(min_length=1,max_length=13)
+
+class InverseInput(BaseModel):
+    goal:Literal["mass_from_energy","series_resistance","missing_group_mean"]
+    inputs:dict[str,str]
+class Correction(Goal):
+    candidate:dict[str,str]
+class IntervalInput(BaseModel):
+    goal:Literal["kinetic_energy","series_power"]
+    inputs:dict[str,list[str]]
+class CausalInput(BaseModel):
+    hypotheses:list[dict[str,Any]]=Field(min_length=2,max_length=4)
+    outcome:str=Field(min_length=1,max_length=16)
+    treatment:str=Field(min_length=1,max_length=16)
+    observe:dict[str,bool]|None=None
 
 def build_logos_router(provider,current_user,limit):
     router=APIRouter(prefix="/v3/logos",tags=["logos"])
@@ -37,5 +52,25 @@ def build_logos_router(provider,current_user,limit):
     def check(data:Certificate,request:Request,user=Depends(current_user)):
         limit(request,"logos-certificate")
         try:return verify(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/causal/compare")
+    def causal(data:CausalInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-causal")
+        try:return causal_sensitivity(**data.model_dump())
+        except (ValueError,TypeError,RecursionError) as exc:raise HTTPException(422,"Invalid causal model")
+    @router.post("/inverse")
+    def invert(data:InverseInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-inverse")
+        try:return inverse(data.goal,data.inputs)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/correct")
+    def correction(data:Correction,request:Request,user=Depends(current_user)):
+        limit(request,"logos-correction")
+        try:return correct(data.goal,data.inputs,data.candidate)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/interval")
+    def uncertainty(data:IntervalInput,request:Request,user=Depends(current_user)):
+        limit(request,"logos-interval")
+        try:return interval(data.goal,data.inputs)
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
