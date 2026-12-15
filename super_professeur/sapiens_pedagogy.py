@@ -5,6 +5,7 @@ answer as a separate field. Progress signals do not certify mastery.
 """
 import argparse
 import json
+import re
 from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
@@ -111,8 +112,11 @@ def assess_attempt(case_id, answer):
     row = _row(case_id)
     if not isinstance(answer, str) or not 1 <= len(answer.strip()) <= 64:
         raise ValueError("Answer must be a bounded numeric string")
+    answer = answer.strip().replace(",", ".")
+    if not re.fullmatch(r"[+-]?[0-9]{1,30}(?:[./][0-9]{1,30})?", answer):
+        raise ValueError("Unsupported numeric format")
     try:
-        value = Fraction(answer.strip().replace(",", "."))
+        value = Fraction(answer)
     except (ValueError, ZeroDivisionError, OverflowError) as exc:
         raise ValueError("Invalid numeric answer") from exc
     return {"case_id": case_id, "correct": value == Fraction(row["expected"]),
