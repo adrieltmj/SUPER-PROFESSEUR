@@ -48,5 +48,7 @@ def detect(*,probe_cuda=False):
 
 def startup(mode="balanced",*,allow_accelerator=False):
     info=detect(probe_cuda=allow_accelerator is True and mode!="eco")
+    from .titan_autotune import recommend
     return {"hardware":info,"recommendation":profile(info,mode,allow_accelerator=allow_accelerator),
+            "adaptive_batch_policy":recommend(info,mode),
             "automatic_model_download":False,"remote_compute_started":False}

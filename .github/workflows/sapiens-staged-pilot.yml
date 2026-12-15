@@ -1,12 +1,6 @@
 name: SAPIENS staged CPU pilot
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'super_professeur/sapiens_staged_training.py'
-      - 'super_professeur/sapiens_supremacy.py'
-      - 'tests/test_sapiens_staged_training.py'
-      - '.github/workflows/sapiens-staged-pilot.yml'
 permissions:
   contents: read
 concurrency:
