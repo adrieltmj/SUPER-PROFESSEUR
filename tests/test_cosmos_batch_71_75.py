@@ -31,3 +31,18 @@ def test_expansion():
         {"id":"b","alpha_per_K":"1/50000","cost":"5"}])
     assert r["selected"]=="a" and r["candidates"][0]["expansion_mm"]=="1"
     assert not r["physical_validation"]
+
+
+def test_api(tmp_path):
+    from fastapi.testclient import TestClient
+    from super_professeur.main import create_app
+    from super_professeur.config import Settings
+    with TestClient(create_app(Settings(database=str(tmp_path/"api.db")))) as c:
+        path="/v3/cosmos/design/mesh";data={"length":"10","width":"20","height":"30","frames":12}
+        assert c.post(path,json=data).status_code==401
+        u={"username":"student","password":"long-test-password"}
+        c.post("/auth/register",json=u)
+        h={"Authorization":"Bearer "+c.post("/auth/login",json=u).json()["access_token"]}
+        r=c.post(path,json=data,headers=h)
+        assert r.status_code==200 and r.json()["signed_volume_mm3"]=="6000"
+        assert c.post(path,json=data|{"frames":True},headers=h).status_code==422

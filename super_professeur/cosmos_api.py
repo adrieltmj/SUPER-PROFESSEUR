@@ -5,6 +5,9 @@ from .cosmos_compute import system,minimize_quadratic,uncertainty
 from .cosmos_sparse import solve as sparse_solve
 from .cosmos_calculus import interpolate,calculus
 from .cosmos_laboratory import damped_oscillator,thermal,resistor_network
+from .cosmos_chemistry import composition
+from .cosmos_design import drawing,solid,mesh
+from .cosmos_multiphysics import expansion
 
 class LinearSystem(BaseModel):
     matrix:list[list[str]]=Field(min_length=1,max_length=12)
@@ -64,6 +67,23 @@ class Circuit(BaseModel):
     branches:list[Branch]=Field(min_length=1,max_length=32)
     fixed:list[FixedVoltage]=Field(min_length=1,max_length=12)
 
+class Composition(BaseModel):
+    components:list[dict[str,str]]=Field(min_length=2,max_length=16)
+class Dimensions(BaseModel):
+    length:str=Field(max_length=64)
+    width:str=Field(max_length=64)
+    height:str=Field(max_length=64)
+class Solid(Dimensions):
+    density:str=Field(max_length=64)
+class Mesh(Dimensions):
+    frames:StrictInt=Field(default=24,ge=2,le=120)
+class Expansion(BaseModel):
+    length_mm:str=Field(max_length=64)
+    delta_temperature:str=Field(max_length=64)
+    maximum_expansion_mm:str=Field(max_length=64)
+    maximum_cost:str=Field(max_length=64)
+    candidates:list[dict[str,str]]=Field(min_length=1,max_length=24)
+
 def build_cosmos_router(current_user,limit):
     router=APIRouter(prefix="/v3/cosmos",tags=["cosmos"])
     @router.post("/linear-system")
@@ -110,5 +130,30 @@ def build_cosmos_router(current_user,limit):
     def circuit(data:Circuit,request:Request,user=Depends(current_user)):
         limit(request,"cosmos-circuit")
         try:return resistor_network(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/chemistry/composition")
+    def chemistry(data:Composition,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-composition")
+        try:return composition(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/design/drawing")
+    def orthographic(data:Dimensions,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-drawing")
+        try:return drawing(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/design/solid")
+    def parametric(data:Solid,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-solid")
+        try:return solid(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/design/mesh")
+    def geometry(data:Mesh,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-mesh")
+        try:return mesh(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/multiphysics/expansion")
+    def thermo_mechanics(data:Expansion,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-expansion")
+        try:return expansion(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
