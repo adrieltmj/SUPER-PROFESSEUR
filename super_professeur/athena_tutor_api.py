@@ -1,8 +1,10 @@
-from typing import Literal
+from typing import Literal,Any
 from fastapi import APIRouter,Depends,HTTPException,Request,Query
 from pydantic import BaseModel,Field,StrictBool
 from .athena_tutor import learning_plan,tutor
 from .argus_dialogue import turn
+from .argus_scientific import equation
+from .argus_qualification import evaluate as argus_evaluate
 from .athena_multimodal import speech_text,transcript,table_lesson,document_lesson
 
 class TutorInput(BaseModel):
@@ -25,6 +27,13 @@ class VoiceTurn(BaseModel):
     goal:Literal["kinetic_energy","series_power","weighted_mean","linear_equation"]
     inputs:dict[str,str]
     confirmed:StrictBool=False
+
+class PhotoEquation(BaseModel):
+    text:str=Field(min_length=1,max_length=160)
+    image_sha256:str=Field(pattern=r"^[a-f0-9]{64}$")
+    confirmed:StrictBool=False
+class MediaEvaluation(BaseModel):
+    cases:list[dict[str,Any]]=Field(min_length=1,max_length=12)
 
 def build_tutor_router(athena,documents,provider,current_user,limit):
     router=APIRouter(prefix="/v3/athena/tutor",tags=["athena-tutor"])
@@ -61,5 +70,15 @@ def build_tutor_router(athena,documents,provider,current_user,limit):
     async def voice_turn(data:VoiceTurn,request:Request,user=Depends(current_user)):
         limit(request,"athena-voice-turn")
         try:return await turn(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/photo-equation")
+    def photo_equation(data:PhotoEquation,request:Request,user=Depends(current_user)):
+        limit(request,"athena-photo-equation")
+        try:return equation(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/media-evaluation")
+    def media_evaluation(data:MediaEvaluation,request:Request,user=Depends(current_user)):
+        limit(request,"athena-media-evaluation")
+        try:return argus_evaluate(data.cases)
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
