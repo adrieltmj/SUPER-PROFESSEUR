@@ -111,7 +111,24 @@ def test_no_baseline_no_activation():
 
 
 def test_bad_header_rejected_before_model_load(monkeypatch):
-    # The loader requires optional safetensors; no neural downloads in unit tests.
-    pytest.importorskip("safetensors")
+    # Reject malformed bytes even without optional neural dependencies.
     with pytest.raises(ValueError):
         integration.load_offline_adapter(b"bad header")
+
+
+def test_runtime_failure_rolls_back(package, monkeypatch):
+    m, e, p = package
+    class Broken(Provider):
+        async def generate(self, request):
+            if self.fail:
+                raise RuntimeError("simulated backend failure")
+            return await super().generate(request)
+    candidate = Broken("candidate")
+    monkeypatch.setattr(integration, "load_offline_adapter", lambda data: candidate)
+    async def run():
+        router = integration.QualifiedRouter(Provider("baseline"))
+        await router.activate(m, digest(m), e, p)
+        candidate.fail = True
+        assert (await router.generate(ModelRequest("test"))).provider == "baseline"
+        assert router.active == "baseline"
+    asyncio.run(run())
