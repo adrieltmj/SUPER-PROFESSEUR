@@ -23,6 +23,7 @@ from .prometheus_api import build_documents_router
 from .veritas_review import Review
 from .veritas_api import build_review_router
 from .genesis_api import build_genesis_router
+from .cosmos_api import build_cosmos_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -201,6 +202,7 @@ def create_app(settings=None):
             raise HTTPException(422,"Unknown native provider")
         return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
 
+    app.include_router(build_cosmos_router(current_user,limit))
     app.include_router(build_genesis_router(current_user,limit))
     app.include_router(build_review_router(review,current_user,limit))
     app.include_router(build_documents_router(documents,current_user,limit))
