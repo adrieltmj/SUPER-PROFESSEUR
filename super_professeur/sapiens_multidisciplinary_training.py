@@ -19,7 +19,7 @@ CONCEPTS={
  ("A lies before B, and B before C in a strict ordering. Does C precede A?","Dans un ordre strict, A précède B et B précède C. C précède-t-il A ?","NO"),
  ("Every member of a nonempty club owns a badge. Is there at least one badge owner?","Chaque membre d'un club non vide possède un badge. Existe-t-il au moins un détenteur de badge ?","YES"),
  ("Two distinct integers are both even. Is their sum odd?","Deux entiers distincts sont pairs. Leur somme est-elle impaire ?","NO"),
- ("A set contains every element of another set. Is any element of the smaller set also in the larger set?","Un ensemble contient tous les éléments d'un autre ensemble. Chaque élément du petit ensemble appartient-il aussi au grand ?","YES"),
+ ("A set contains every element of another set. Is every element of the smaller set also in the larger set?","Un ensemble contient tous les éléments d'un autre ensemble. Chaque élément du petit ensemble appartient-il aussi au grand ?","YES"),
  ("A locked box is necessary to store a sample under a rule. There is a locked box. Does that guarantee a sample is stored?","Une règle exige une boîte fermée pour stocker un échantillon. Une boîte fermée est présente. Cela garantit-il qu'un échantillon est stocké ?","NO"),
  ("An integer is divisible by four. Must it be even?","Un entier est divisible par quatre. Est-il nécessairement pair ?","YES")),
  "pedagogy":(
