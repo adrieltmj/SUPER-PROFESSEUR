@@ -1,6 +1,7 @@
 from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Query,Request
 from pydantic import BaseModel,Field,StrictBool
+from .prometheus_publications import sections,citations
 
 class DocumentInput(BaseModel):
     doi:str=Field(min_length=7,max_length=320)
@@ -57,4 +58,13 @@ def build_documents_router(documents,current_user,limit):
         if not documents.delete(user["id"],doi):
             raise HTTPException(404,"Document unavailable")
         return {"deleted":True}
+    @router.get("/sections")
+    def structured(request:Request,doi:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
+        limit(request,"research-sections")
+        try:return sections(documents,user["id"],doi)
+        except LookupError:raise HTTPException(404,"Document unavailable")
+    @router.get("/citation-graph")
+    def citation_graph(request:Request,count:int=Query(60,alias="limit",ge=1,le=100),user=Depends(current_user)):
+        limit(request,"research-citations")
+        return citations(documents,user["id"],count)
     return router

@@ -18,6 +18,7 @@ from .providers import configured_provider
 from .science import Science
 from .prometheus import LiteratureIndex, PROVIDERS
 from .prometheus_documents import Documents
+from .prometheus_federation import search as federated_search
 from .prometheus_native import NativeIndex, PROVIDERS as NATIVE_PROVIDERS
 from .prometheus_api import build_documents_router
 from .veritas_review import Review
@@ -211,6 +212,11 @@ def create_app(settings=None):
         if provider is not None and provider not in NATIVE_PROVIDERS:
             raise HTTPException(422,"Unknown native provider")
         return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
+
+    @app.get("/v3/literature/federated/search")
+    def federation(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),user=Depends(current_user)):
+        limit(request,"literature-federated")
+        return federated_search(literature,native_index,q,count)
 
     app.include_router(build_logos_router(provider,current_user,limit))
     app.include_router(build_omega_router(documents,review,athena,current_user,limit))
