@@ -31,7 +31,13 @@ public final class MainActivity extends Activity {
     private final String[][] drafts=new String[7][];
     private final ArrayList<EditText> fields=new ArrayList<>();
     private final ArrayList<Button> navigation=new ArrayList<>(),ops=new ArrayList<>();
-    private LinearLayout form,content;
+    private LinearLayout form,content,homePage,professorPage,instrumentPage;
+    private View instrumentNavigation;
+    private int screen=0;
+    private final ArrayList<Button> screenButtons=new ArrayList<>();
+    private EditText question;
+    private LinearLayout dialogue;
+    private final ArrayList<String> exchanges=new ArrayList<>();
     private TextView category,title,description,formula,result,method,verification,scope,status;
     private Button copy;
     int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -66,6 +72,8 @@ public final class MainActivity extends Activity {
             selected=Math.max(0,Math.min(6,state.getInt("tool",0)));
             for(int i=0;i<7;i++)drafts[i]=state.getStringArray("draft"+i);
             recalc=state.getBoolean("valid",false);
+            screen=Math.max(0,Math.min(2,state.getInt("screen",0)));
+            ArrayList<String> previous=state.getStringArrayList("exchanges");if(previous!=null)exchanges.addAll(previous);
         }
         palette();
         int width=getResources().getConfiguration().screenWidthDp;wide=width>=720;dual=width>=940;
@@ -90,6 +98,10 @@ public final class MainActivity extends Activity {
         Button theme=button(light?"Sombre":"Clair",false);theme.setContentDescription(light?"Activer le thème sombre":"Activer le thème clair");
         theme.setOnClickListener(v->{getPreferences(MODE_PRIVATE).edit().putBoolean("light",!light).apply();recreate();});header.addView(theme,new LinearLayout.LayoutParams(-2,-2));
         root.addView(header,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout topNav=row();topNav.setPadding(dp(12),dp(8),dp(12),dp(8));
+        String[] spaces={"Accueil","Professeur","Instruments"};
+        for(int i=0;i<spaces.length;i++){final int index=i;Button b=button(spaces[i],false);screenButtons.add(b);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMarginEnd(dp(i==2?0:6));topNav.addView(b,p);b.setOnClickListener(v->showScreen(index));}
+        root.addView(topNav,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout body=wide?row():col();body.setGravity(Gravity.TOP);
         root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         if(wide){
@@ -98,18 +110,21 @@ public final class MainActivity extends Activity {
             TextView label=text("INSTRUMENTS",11,muted,true);label.setLetterSpacing(.12f);label.setPadding(dp(8),0,0,0);add(rail,label,0);
             for(int i=0;i<7;i++){final int index=i;Button n=button(MARKS[i]+"   "+ScienceEngine.TOOLS[i],false);n.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);n.setOnClickListener(v->choose(index));navigation.add(n);add(rail,n,7);}
             add(rail,text("7 instruments locaux\nAucun serveur requis",12,muted,false),24);
-            body.addView(navScroll,new LinearLayout.LayoutParams(dp(218),-1));
+            instrumentNavigation=navScroll;body.addView(navScroll,new LinearLayout.LayoutParams(dp(218),-1));
         }else{
             HorizontalScrollView nav=new HorizontalScrollView(this);nav.setHorizontalScrollBarEnabled(false);LinearLayout chips=row();chips.setPadding(dp(14),dp(10),dp(14),dp(10));
             for(int i=0;i<7;i++){final int index=i;Button n=button(MARKS[i]+"  "+ScienceEngine.TOOLS[i],false);n.setOnClickListener(v->choose(index));navigation.add(n);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-2,-2);np.setMarginEnd(dp(8));chips.addView(n,np);}
-            nav.addView(chips);body.addView(nav,new LinearLayout.LayoutParams(-1,-2));
+            nav.addView(chips);instrumentNavigation=nav;body.addView(nav,new LinearLayout.LayoutParams(-1,-2));
         }
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);content=col();int pad=wide?24:16;content.setPadding(dp(pad),dp(pad),dp(pad),dp(pad));scroll.addView(content);
         body.addView(scroll,wide?new LinearLayout.LayoutParams(0,-1,1):new LinearLayout.LayoutParams(-1,0,1));
-        category=text("",12,gold,true);category.setLetterSpacing(.10f);add(content,category,0);
-        title=text("",wide?30:25,ink,true);add(content,title,8);
-        description=text("",15,muted,false);add(content,description,8);
-        LinearLayout workspace=dual?row():col();workspace.setGravity(Gravity.TOP);add(content,workspace,20);
+        homePage=col();add(content,homePage,0);buildHome();
+        professorPage=col();add(content,professorPage,0);buildProfessor(state);
+        instrumentPage=col();add(content,instrumentPage,0);
+        category=text("",12,gold,true);category.setLetterSpacing(.10f);add(instrumentPage,category,0);
+        title=text("",wide?30:25,ink,true);add(instrumentPage,title,8);
+        description=text("",15,muted,false);add(instrumentPage,description,8);
+        LinearLayout workspace=dual?row():col();workspace.setGravity(Gravity.TOP);add(instrumentPage,workspace,20);
         LinearLayout controls=col();card(controls);LinearLayout output=col();card(output);
         if(dual){
             workspace.addView(controls,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMarginStart(dp(16));workspace.addView(output,p);
@@ -127,9 +142,48 @@ public final class MainActivity extends Activity {
         add(output,text("Méthode de résolution",16,ink,true),0);method=text("",15,muted,false);method.setTextIsSelectable(true);add(output,method,8);
         add(output,text("Contrôle du calcul",16,ink,true),18);verification=text("",15,muted,false);verification.setTextIsSelectable(true);add(output,verification,8);
         scope=text("",12,muted,false);add(output,scope,18);
-        add(content,text("Calculs déterministes · 7 instruments · Version locale expérimentale. Aucun modèle neuronal intégré.",12,muted,false),22);
-        setContentView(root);root.requestApplyInsets();rebuild();if(recalc)calculate();
+        add(instrumentPage,text("Calculs déterministes · 7 instruments · Version locale expérimentale. Aucun modèle neuronal intégré.",12,muted,false),22);
+        setContentView(root);root.requestApplyInsets();rebuild();if(recalc)calculate();showScreen(screen);
     }
+    void showScreen(int next){
+        screen=next;
+        homePage.setVisibility(next==0?View.VISIBLE:View.GONE);
+        professorPage.setVisibility(next==1?View.VISIBLE:View.GONE);
+        instrumentPage.setVisibility(next==2?View.VISIBLE:View.GONE);
+        instrumentNavigation.setVisibility(next==2?View.VISIBLE:View.GONE);
+        for(int i=0;i<screenButtons.size();i++)highlight(screenButtons.get(i),i==next);
+    }
+    void buildHome(){
+        add(homePage,text("ESPACE INTELLECTUEL",12,gold,true),0);
+        add(homePage,text("Que souhaites-tu comprendre aujourd’hui ?",wide?34:27,ink,true),10);
+        add(homePage,text("Explore les méthodes, résous un problème et développe tes connaissances.",16,muted,false),12);
+        LinearLayout spaces=col();card(spaces);add(homePage,spaces,24);
+        add(spaces,text("Le professeur",22,ink,true),0);add(spaces,text("Questions de calcul simples et explications locales.",14,muted,false),8);
+        Button ask=button("Poser une question",false);add(spaces,ask,14);ask.setOnClickListener(v->showScreen(1));
+        LinearLayout lab=col();card(lab);add(homePage,lab,16);
+        add(lab,text("Atelier scientifique",22,ink,true),0);add(lab,text("Sept instruments exacts : mathématiques, physique, statistiques et géométrie.",14,muted,false),8);
+        Button tools=button("Ouvrir les instruments",false);add(lab,tools,14);tools.setOnClickListener(v->showScreen(2));
+        add(homePage,text("Mode autonome hors ligne. Les autres espaces et le modèle neuronal restent à intégrer.",13,muted,false),20);
+    }
+    void buildProfessor(Bundle state){
+        add(professorPage,text("LOGOS · ASSISTANT LOCAL",12,gold,true),0);
+        add(professorPage,text("Le professeur",30,ink,true),8);
+        add(professorPage,text("Question de calcul simple, sans modèle neuronal. Chaque question est indépendante.",15,muted,false),8);
+        LinearLayout box=col();card(box);add(professorPage,box,18);
+        question=new EditText(this);question.setTextColor(ink);question.setHintTextColor(muted);question.setTextSize(17);question.setHint("Ex. Calcule 12 × 3");question.setFilters(new InputFilter[]{new InputFilter.LengthFilter(300)});question.setBackground(shape(field,border,10));question.setPadding(dp(12),dp(12),dp(12),dp(12));question.setMinHeight(dp(58));if(state!=null)question.setText(state.getString("question",""));add(box,question,0);
+        Button send=button("Envoyer",false);add(box,send,12);
+        dialogue=col();add(professorPage,dialogue,16);
+        for(String exchange:exchanges)appendDialogue(exchange);
+        send.setOnClickListener(v->{
+            String q=question.getText().toString().trim();if(q.isEmpty())return;
+            String message;
+            try{ScienceEngine.Result r=LocalProfessor.answer(q);message="Toi : "+q+"\n\nProfesseur : "+r.value+"\n"+r.method+"\n"+r.verification;}
+            catch(IllegalArgumentException e){message="Toi : "+q+"\n\nLimite du moteur : "+e.getMessage();}
+            exchanges.add(message);while(exchanges.size()>10){exchanges.remove(0);dialogue.removeViewAt(0);}appendDialogue(message);question.setText("");
+        });
+        Button clear=button("Effacer les échanges",false);add(professorPage,clear,12);clear.setOnClickListener(v->{exchanges.clear();dialogue.removeAllViews();question.setText("");});
+    }
+    void appendDialogue(String message){LinearLayout c=col();card(c);TextView t=text(message,16,ink,false);t.setTextIsSelectable(true);add(c,t,0);add(dialogue,c,10);}
     void choose(int index){if(index==selected)return;drafts[selected]=inputs();selected=index;rebuild();}
     void highlight(Button b,boolean active){
         b.setTextColor(active?gold:ink);b.setBackground(new RippleDrawable(ColorStateList.valueOf(light?0x22000000:0x22ffffff),shape(active?accent:field,active?gold:border,10),null));b.setSelected(active);
@@ -167,6 +221,6 @@ public final class MainActivity extends Activity {
         catch(IllegalStateException e){invalidateResult();status.setText("Calcul non vérifié");status.setTextColor(warning);method.setText("Le contrôle interne a échoué.");}
     }
     @Override protected void onSaveInstanceState(Bundle out){
-        drafts[selected]=inputs();out.putInt("tool",selected);out.putBoolean("valid",validResult);for(int i=0;i<7;i++)out.putStringArray("draft"+i,drafts[i]);super.onSaveInstanceState(out);
+        drafts[selected]=inputs();out.putInt("tool",selected);out.putBoolean("valid",validResult);out.putInt("screen",screen);out.putStringArrayList("exchanges",exchanges);out.putString("question",question.getText().toString());for(int i=0;i<7;i++)out.putStringArray("draft"+i,drafts[i]);super.onSaveInstanceState(out);
     }
 }
