@@ -27,6 +27,8 @@ from .veritas_review import Review
 from .veritas_api import build_review_router
 from .genesis_api import build_genesis_router
 from .cosmos_api import build_cosmos_router
+from .titan_resources import startup
+from .titan_runtime_api import build_runtime_router
 from .athena_adaptive import Athena
 from .athena_api import build_athena_router
 from .athena_tutor_api import build_tutor_router
@@ -77,6 +79,7 @@ def create_app(settings=None):
     @asynccontextmanager
     async def lifespan(app):
         validate_registry()
+        app.state.titan_startup = startup()
         store.initialize()
         knowledge.initialize()
         practice.initialize()
@@ -230,6 +233,7 @@ def create_app(settings=None):
     app.include_router(build_human_router(athena,socratic,current_user,limit))
     app.include_router(build_tutor_router(athena,documents,provider,current_user,limit))
     app.include_router(build_athena_router(athena,current_user,limit))
+    app.include_router(build_runtime_router(current_user,limit))
     app.include_router(build_cosmos_router(current_user,limit))
     app.include_router(build_genesis_router(current_user,limit))
     app.include_router(build_review_router(review,current_user,limit))

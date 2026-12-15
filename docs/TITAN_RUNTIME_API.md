@@ -1,0 +1,3 @@
+# Runtime API
+
+CPU/RAM detection is run at API startup, without importing Torch or probing accelerators by default. GET /v3/titan/runtime returns the startup recommendation for authenticated users of this local-only deployment. POST /v3/titan/offline/calculate checks a fresh hardware snapshot and applies bounded serial task policy. POST /v3/titan/offline/explain uses only deterministic teaching. No global enforcement of resource budgets or offline mode for other endpoints; no mobile GPU or NPU qualification. Dispatch is an operator-only Python interface, no remote transport or public execution endpoint.
