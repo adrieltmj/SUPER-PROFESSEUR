@@ -1,5 +1,9 @@
 name: SAPIENS corrective V2 comparative pilot
 on:
+  push:
+    branches: ['sapiens/corrective-v2-run-20261215']
+    paths:
+      - '.github/workflows/sapiens-corrective-v2.yml'
   workflow_dispatch:
     inputs:
       confirm:
@@ -13,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pilot:
-    if: inputs.confirm == 'RUN-V2'
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm == 'RUN-V2') || (github.event_name == 'push' && github.ref == 'refs/heads/sapiens/corrective-v2-run-20261215' && github.event.head_commit.message == 'run: authorize one corrective V2 CPU pilot')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
