@@ -1,8 +1,9 @@
 """Offline regrading of the corrective V2 experiment; never authorizes release."""
 import argparse
 import json
+import math
 from pathlib import Path
-from .sapiens_independent import read, digest
+from .sapiens_independent import read, digest, validate_hash
 from .sapiens_curriculum_v2 import generate, validate
 from .sapiens_generalization import generate as robustness
 from .sapiens_retention import anchors, generate as retention, compare as compare_retention
@@ -23,7 +24,13 @@ def regrade(report):
     if report["selection"]!=selection:raise ValueError("Selection mismatch")
     initial=report["initial"]
     def stage(t,n):
-        return (type(t["examples"]) is int and t["examples"]==n
+        for k in ("adapter_before_sha256","adapter_after_sha256","base_before_sha256","base_after_sha256"):
+            validate_hash(t[k])
+        losses=t.get("losses")
+        return (isinstance(losses,list) and len(losses)==n//BATCH
+                and all(type(v) in (int,float) and math.isfinite(v) and v>=0 for v in losses)
+                and t.get("epochs")==1
+                and type(t["examples"]) is int and t["examples"]==n
                 and type(t["optimizer_steps"]) is int and t["optimizer_steps"]==n//BATCH
                 and t["weights_changed"] is True and t["base_unchanged"] is True
                 and t["adapter_before_sha256"]!=t["adapter_after_sha256"]

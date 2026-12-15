@@ -134,6 +134,9 @@ def main():
     cpu=CPUModel(MODEL,REVISION,True)
     adapters,initial=train(cpu,splits["train"])
     snapshot={n:p.detach().clone() for n,p in adapters.items()}
+    save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
+              str(a.output/"shared.safetensors"),metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
+    (a.output/"initial.json").write_text(json.dumps(initial,indent=2),encoding="utf-8")
     observations=asyncio.run(evaluate(cpu,splits["train"]))
     target,control,selection=prepare(observations)
     from .sapiens_retention import anchors, generate as retention_suite, compare as compare_retention
