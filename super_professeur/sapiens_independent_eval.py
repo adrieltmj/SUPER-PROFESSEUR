@@ -6,6 +6,7 @@ An independently curated dataset and external review are still necessary.
 """
 import hashlib
 import json
+import re
 from collections import Counter
 from fractions import Fraction
 from pathlib import Path
@@ -39,8 +40,11 @@ def read_json(path):
 def numeric(text):
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 64:
         return None
+    text = text.strip().replace(",", ".")
+    if not re.fullmatch(r"[+-]?[0-9]{1,30}(?:[./][0-9]{1,30})?", text):
+        return None
     try:
-        return Fraction(text.strip().replace(",", "."))
+        return Fraction(text)
     except (ValueError, ZeroDivisionError, OverflowError):
         return None
 
@@ -73,7 +77,8 @@ def freeze(cases, references):
         q = normalize(question)
         if q in known or q in questions:
             raise ValueError("Exact dataset overlap or duplicate")
-        if case["language"] not in LANGUAGES or case["domain"] not in DOMAINS:
+        if (not isinstance(case["language"], str) or not isinstance(case["domain"], str)
+                or case["language"] not in LANGUAGES or case["domain"] not in DOMAINS):
             raise ValueError("Unsupported evaluation stratum")
         ids.add(key)
         questions.add(q)
@@ -91,10 +96,16 @@ def freeze(cases, references):
             "exact_overlap_checked": True, "semantic_overlap_checked": False}
 
 
-async def infer(model, cases):
+async def infer(model, cases, manifest):
     """Question-only inference: no reference answers or training operations."""
     if not isinstance(cases, list) or not MIN_CASES <= len(cases) <= MAX_CASES:
         raise ValueError("Invalid case count")
+    # Validate public metadata before any inference; dummy references never reach the model.
+    if any(not isinstance(c, dict) or not isinstance(c.get("id"), str) for c in cases):
+        raise ValueError("Invalid case ID")
+    public = freeze(cases, {c["id"]: "0" for c in cases})
+    if any(public[k] != manifest.get(k) for k in public if k != "references_sha256"):
+        raise ValueError("Frozen cases mismatch")
     records = []
     for case in cases:
         if set(case) != {"id", "question", "language", "domain"}:
