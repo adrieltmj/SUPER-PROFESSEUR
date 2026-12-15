@@ -11,7 +11,7 @@ permissions:
   contents: read
 concurrency:
   group: staged-pilot-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   pilot:
     runs-on: ubuntu-latest
