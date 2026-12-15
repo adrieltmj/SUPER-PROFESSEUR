@@ -67,6 +67,41 @@ class Documents:
                 results.append({"doi":record["doi"],"title":record["title"],"source":record["source"],"license":record["license"],"attribution":record["attribution"],"start":start,"end":end,"excerpt":excerpt,"score":len(match),"document_sha256":row["checksum"],"rights_status":record["rights_status"],"scientific_claim_verified":False})
         return sorted(results,key=lambda r:(-r["score"],r["doi"],r["start"]))[:limit]
 
+    def _verified_records(self,owner,identifiers=None):
+        with self.store.connect() as db:
+            if identifiers is None:
+                rows=db.execute("SELECT doi,payload,checksum FROM research_docs_v3 WHERE owner=?",(owner,)).fetchall()
+            else:
+                rows=db.execute("SELECT doi,payload,checksum FROM research_docs_v3 WHERE owner=? AND doi IN (?,?)",(owner,*identifiers)).fetchall()
+        result={}
+        for row in rows:
+            data=json.loads(row["payload"])
+            if digest(data)!=row["checksum"] or data["doi"]!=row["doi"]:
+                raise RuntimeError("Document integrity mismatch")
+            result[row["doi"]]=(data,row["checksum"])
+        return result
+
+    def vector_search(self,owner,query,limit=10):
+        from .prometheus_vectors import rank
+        if not isinstance(query,str) or not 1<=len(query)<=300 or type(limit) is not int or not 1<=limit<=20:
+            raise ValueError("Invalid vector search")
+        items=[]
+        for record,checksum in self._verified_records(owner).values():
+            for start,end,excerpt in passages(record["text"]):
+                items.append({"doi":record["doi"],"title":record["title"],"source":record["source"],"license":record["license"],"attribution":record["attribution"],"start":start,"end":end,"excerpt":excerpt,"document_sha256":checksum,"rights_status":record["rights_status"],"scientific_claim_verified":False})
+        return rank(query,items,limit)
+
+    def compare(self,owner,left,right):
+        from .prometheus_vectors import compare
+        if left==right:
+            raise ValueError("Two distinct documents required")
+        records=self._verified_records(owner,(left,right))
+        if left not in records or right not in records:
+            raise LookupError("Document unavailable")
+        a,ash=records[left]
+        b,bsh=records[right]
+        return {**compare(a["text"],b["text"]),"left":{"doi":left,"sha256":ash},"right":{"doi":right,"sha256":bsh}}
+
     def analyze(self,owner,doi):
         from .prometheus_extract import extract
         with self.store.connect() as db:

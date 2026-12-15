@@ -23,6 +23,19 @@ def build_documents_router(documents,current_user,limit):
     def search(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),user=Depends(current_user)):
         limit(request,"research-documents-search")
         return {"results":documents.search(user["id"],q,count),"scope":"private_user_supplied_text","scientific_claim_verified":False}
+    @router.get("/vector-search")
+    def vector_search(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),user=Depends(current_user)):
+        limit(request,"research-documents-vector-search")
+        return {"results":documents.vector_search(user["id"],q,count),"scope":"private_sparse_lexical_vectors","scientific_claim_verified":False}
+    @router.get("/compare")
+    def compare(request:Request,left:str=Query(min_length=7,max_length=320),right:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
+        limit(request,"research-documents-compare")
+        try:
+            return documents.compare(user["id"],left,right)
+        except LookupError:
+            raise HTTPException(404,"Document unavailable")
+        except ValueError as exc:
+            raise HTTPException(422,str(exc))
     @router.get("/analyze")
     def analyze(request:Request,doi:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
         limit(request,"research-documents-analyze")
