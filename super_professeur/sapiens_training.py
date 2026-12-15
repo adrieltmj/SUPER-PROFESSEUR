@@ -98,7 +98,7 @@ def tensor_digest(parameters):
         h.update(p.detach().cpu().contiguous().numpy().tobytes())
     return h.hexdigest()
 
-def train(cpu,rows,existing_adapters=None,*,method_weight=0.0,curriculum_schedule=False):
+def train(cpu,rows,existing_adapters=None,*,method_weight=0.0,curriculum_schedule=False,early_stop=False):
     from .sapiens_method_learning import validate_weight
     method_weight=validate_weight(method_weight)
     if type(curriculum_schedule) is not bool:raise ValueError("Invalid schedule flag")
@@ -106,6 +106,17 @@ def train(cpu,rows,existing_adapters=None,*,method_weight=0.0,curriculum_schedul
     if curriculum_schedule:
         from .sapiens_difficulty import schedule
         planned_order,schedule_manifest=schedule(rows)
+    if type(early_stop) is not bool:raise ValueError("Invalid early stop flag")
+    selection=None
+    selection_manifest=None
+    best_snapshot=None
+    stopped=False
+    if early_stop:
+        from .sapiens_curriculum_v3 import generate as generate_v3
+        from .sapiens_checkpoint_selection import partition,grade,Selection,CHECK_INTERVAL
+        if rows!=generate_v3()["train"]:raise ValueError("Early stopping requires canonical V3 training")
+        development=partition()["development"]
+        selection=Selection()
     rejected_rows=None
     if method_weight:
         from .sapiens_method_learning import prepare_pairs,objective
@@ -156,18 +167,44 @@ def train(cpu,rows,existing_adapters=None,*,method_weight=0.0,curriculum_schedul
             torch.nn.utils.clip_grad_norm_(list(adapters.values()),1.0,error_if_nonfinite=True)
             optimizer.step()
             losses.append(float(loss.detach()))
+            if selection is not None and len(losses)%CHECK_INTERVAL==0:
+                # Inference is diagnostic only, never an optimizer input.
+                del loss
+                if rejected_encoded is not None:
+                    del chosen,rejected,rank
+                optimizer.zero_grad(set_to_none=True)
+                model.eval()
+                try:
+                    with torch.no_grad():
+                        report=asyncio.run(evaluate(cpu,development))
+                    improved,halt=selection.observe(len(losses),grade(development,report))
+                    selection.history[-1]["adapter_sha256"]=tensor_digest(adapters)
+                    selection.history[-1]["observations"]=report
+                    if improved:best_snapshot={n:p.detach().clone() for n,p in adapters.items()}
+                finally:model.train()
+                if halt and len(losses)<len(order)//BATCH:
+                    stopped=True
+                    break
     finally:model.eval()
+    if selection is not None:
+        if best_snapshot is None:raise RuntimeError("No development checkpoint")
+        with torch.no_grad():
+            for n,p in adapters.items():p.copy_(best_snapshot[n])
+        selection_manifest=selection.manifest(development,len(losses),stopped)
+        expected=next(x["adapter_sha256"] for x in selection.history if x["step"]==selection.best_step)
+        if tensor_digest(adapters)!=expected:raise RuntimeError("Checkpoint restoration mismatch")
     after=tensor_digest(adapters)
     base_after=tensor_digest(frozen)
     if before==after or base_before!=base_after:raise RuntimeError("Parameter integrity check failed")
-    return adapters,{"optimizer_steps":len(losses),"examples":len(rows),"epochs":1,
+    return adapters,{"optimizer_steps":len(losses),"examples":min(len(rows),len(losses)*BATCH),"epochs":1 if not stopped else 0,
                      "trainable_parameters":sum(p.numel() for p in adapters.values()),
                      "frozen_parameters":sum(p.numel() for p in frozen.values()),
                      "adapter_before_sha256":before,"adapter_after_sha256":after,
                      "base_before_sha256":base_before,"base_after_sha256":base_after,
                      "weights_changed":True,"base_unchanged":True,"losses":losses,
                      "method_weight":method_weight,"ranking_losses":ranking_losses,
-                     "curriculum_schedule":schedule_manifest}
+                     "curriculum_schedule":schedule_manifest,"checkpoint_selection":selection_manifest,
+                     "planned_examples":len(rows),"partial_epoch":stopped}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
