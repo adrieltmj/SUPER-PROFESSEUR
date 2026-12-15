@@ -174,7 +174,7 @@ def main():
         direct=compare_direct(direct_reports["shared"],direct_reports["control"],direct_reports["targeted"])
         result["checks"]["multidisciplinary"]=direct["multidisciplinary_pilot_passed"]
     result["targeted_pilot_passed"]=all(result["checks"].values())
-    data={"multidisciplinary":direct,"direct_reports":direct_reports,"retention":retention,"retention_reference":retention_reference,"retention_reports":retention_reports,"model":MODEL,"revision":REVISION,"corpus":manifest,"initial":initial,"selection":selection,
+    data={"training_observations":observations,"multidisciplinary":direct,"direct_reports":direct_reports,"retention":retention,"retention_reference":retention_reference,"retention_reports":retention_reports,"model":MODEL,"revision":REVISION,"corpus":manifest,"initial":initial,"selection":selection,
           "training":training,"shared":shared,"reports":reports,"result":result}
     (a.output/"report.json").write_text(json.dumps(data,indent=2),encoding="utf-8")
     print(json.dumps(result,indent=2))
