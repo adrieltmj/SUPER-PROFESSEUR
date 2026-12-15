@@ -3,7 +3,8 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 import time
 from fastapi import FastAPI, HTTPException, Depends, Request, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from .omega_workbench import page,STYLE,SCRIPT
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from . import __version__
@@ -135,6 +136,18 @@ def create_app(settings=None):
         # Deliberately do not trust client-provided forwarded headers.
         peer = request.client.host if request.client else "unknown"
         auth.limit(action + ":" + peer)
+
+    @app.get("/atelier",include_in_schema=False)
+    def atelier():
+        return page()
+
+    @app.get("/atelier/style.css",include_in_schema=False)
+    def atelier_style():
+        return Response(STYLE,media_type="text/css")
+
+    @app.get("/atelier/app.js",include_in_schema=False)
+    def atelier_script():
+        return Response(SCRIPT,media_type="application/javascript")
 
     @app.get("/health")
     def health():

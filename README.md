@@ -28,3 +28,6 @@ See docs/SCIENTIFIC_CORE.md for opt-in Crossref metadata acquisition, four fixed
 
 ## SAPIENS 0.5
 Typed reasoning plans, exact systems/statistics, bounded propositional logic and private topic context. See docs/SAPIENS.md for acceptance gates and benchmark. No general intelligence or live model validation is claimed.
+
+## OMEGA — atelier local (candidat de développement)
+Sur la branche de développement, ouvrir http://127.0.0.1:8000/atelier après démarrage du serveur. Ne pas exposer le serveur sur Internet. Neuf outils pédagogiques et scientifiques à paramètres JSON, authentification locale et résultats textuels. La qualification du paquet Python est distincte des applications natives et de la validation du modèle. Voir docs/OMEGA_BATCH_96_100.md. Publication V1.0 bloquée tant que les contrôles restants ne sont pas satisfaits.

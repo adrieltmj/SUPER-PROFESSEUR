@@ -7,10 +7,23 @@ from .genesis_discovery import explore
 from .genesis_simulation import simulate
 from .cosmos_compute import system,minimize_quadratic,uncertainty
 from .titan_compute import hardware,choose_workers
+from .cosmos_calculus import calculus,interpolate
+from .cosmos_chemistry import composition
+from .cosmos_design import solid
+from .cosmos_laboratory import resistor_network
+from .genesis_hypotheses import relation
+from .genesis_engineering import insulation
 
 VERSION="omega-plan-v1"
 TOOLS={
     "arithmetic":("SAPIENS",arithmetic),
+    "calculus":("COSMOS",calculus),
+    "interpolation":("COSMOS",interpolate),
+    "composition":("COSMOS",composition),
+    "solid":("COSMOS",solid),
+    "resistor-network":("COSMOS",resistor_network),
+    "relation":("GENESIS",relation),
+    "insulation":("GENESIS",insulation),
     "logic":("SAPIENS",checked_entailment),
     "explore":("GENESIS",explore),
     "simulate":("GENESIS",simulate),
