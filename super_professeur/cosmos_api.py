@@ -2,6 +2,7 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field,StrictInt
 from .cosmos_compute import system,minimize_quadratic,uncertainty
+from .cosmos_extreme import polynomial_product,kinetics,stepped_prism
 from .cosmos_cad import tube
 from .cosmos_thermoelastic import compare as thermoelastic_compare
 from .cosmos_reference import qualify
@@ -128,6 +129,27 @@ class ThermoelasticInput(BaseModel):
     max_cost:str
     candidates:list[dict[str,str]]=Field(min_length=1,max_length=24)
 
+class ProductIntegral(BaseModel):
+    left:list[str]=Field(min_length=1,max_length=9)
+    right:list[str]=Field(min_length=1,max_length=9)
+    lower:str
+    upper:str
+class KineticsInput(BaseModel):
+    forward:str
+    reverse:str
+    initial_a:str
+    initial_b:str
+    duration:str
+    steps:StrictInt=Field(default=128,ge=8,le=512)
+class SteppedPrism(BaseModel):
+    length:str
+    height:str
+    step_length:str
+    step_height:str
+    depth:str
+    density:str
+    frames:StrictInt=Field(default=24,ge=2,le=120)
+
 def build_cosmos_router(current_user,limit):
     router=APIRouter(prefix="/v3/cosmos",tags=["cosmos"])
     @router.post("/linear-system")
@@ -239,4 +261,19 @@ def build_cosmos_router(current_user,limit):
     def reference_route(request:Request,user=Depends(current_user)):
         limit(request,"cosmos-reference")
         return qualify()
+    @router.post("/extreme/product-integral")
+    def product_integral(data:ProductIntegral,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-extreme-product")
+        try:return polynomial_product(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/extreme/kinetics")
+    def kinetics_route(data:KineticsInput,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-extreme-kinetics")
+        try:return kinetics(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/extreme/stepped-prism")
+    def stepped_prism_route(data:SteppedPrism,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-extreme-prism")
+        try:return stepped_prism(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
     return router
