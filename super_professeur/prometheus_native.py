@@ -1,4 +1,5 @@
 """Bounded native identifiers for arXiv and PubMed; no DOI required."""
+from contextlib import nullcontext
 import argparse
 import json
 import re
@@ -100,11 +101,12 @@ class NativeIndex:
     def initialize(self):
         with self.store.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS research_native (provider TEXT NOT NULL, ident TEXT NOT NULL, payload TEXT NOT NULL, sha256 TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(provider,ident))")
-    def ingest(self,records):
+    def ingest(self,records, *, transaction=None):
         if len(records)>20:
             raise ValueError("Batch too large")
-        with self.store.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
+        with (self.store.connect() if transaction is None else nullcontext(transaction)) as db:
+            if transaction is None:
+                db.execute("BEGIN IMMEDIATE")
             for value in records:
                 r=record(value["provider"],value["identifier"],value["title"],value.get("year"))
                 key=(r["provider"],r["identifier"])

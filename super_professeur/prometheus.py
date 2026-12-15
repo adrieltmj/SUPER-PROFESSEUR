@@ -1,4 +1,5 @@
 """PROMETHEUS V2: operator-controlled DOI metadata and portable lexical index."""
+from contextlib import nullcontext
 import argparse
 import json
 import re
@@ -84,11 +85,12 @@ class LiteratureIndex:
             db.execute("CREATE TABLE IF NOT EXISTS literature_tokens_v2 (term TEXT NOT NULL, doi TEXT NOT NULL, provider TEXT NOT NULL, PRIMARY KEY(term,doi,provider), FOREIGN KEY(doi,provider) REFERENCES literature_v2(doi,provider) ON DELETE CASCADE)")
             db.execute("CREATE INDEX IF NOT EXISTS literature_tokens_document_v2 ON literature_tokens_v2(doi,provider)")
 
-    def ingest(self,provider,publications):
+    def ingest(self,provider,publications, *, transaction=None):
         if provider not in PROVIDERS or len(publications)>20:
             raise ValueError("Invalid provider or batch")
-        with self.store.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
+        with (self.store.connect() if transaction is None else nullcontext(transaction)) as db:
+            if transaction is None:
+                db.execute("BEGIN IMMEDIATE")
             for pub in publications:
                 if not isinstance(pub,Publication):
                     raise ValueError("Invalid publication")
