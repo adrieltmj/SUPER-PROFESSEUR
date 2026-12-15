@@ -5,7 +5,9 @@ from .genesis_simulation import simulate
 from .genesis_hypotheses import hypotheses,experiments,relation
 from .genesis_diffusion import solve as diffusion
 from .genesis_theory import challenge
-from typing import Literal
+from .genesis_replication import register,compare,optimize,reproduce,independent_check
+from .genesis_engineering import insulation
+from typing import Literal,Any
 from pydantic import StrictInt
 
 class Observation(BaseModel):
@@ -43,6 +45,28 @@ class DiffusionInput(BaseModel):
     mode:StrictInt=Field(default=1,ge=1,le=4)
 class TheoryInput(Exploration):
     independent_test:list[Observation]=Field(min_length=2,max_length=32)
+
+class Registration(Exploration):
+    test_x:list[str]=Field(min_length=2,max_length=16)
+class Registered(BaseModel):
+    registration:dict[str,Any]
+class CompareRegistered(Registered):
+    observations:list[Observation]=Field(min_length=2,max_length=16)
+class OptimizeRegistered(Registered):
+    costs:list[str]=Field(min_length=2,max_length=16)
+    budget:str
+    max_measurements:StrictInt=Field(default=4,ge=1,le=4)
+class ReproduceRegistered(Registered):
+    report:dict[str,Any]
+class IndependentRegistered(CompareRegistered):
+    external_predictions:dict[str,list[str]]
+    declared_reviewer:str=Field(min_length=1,max_length=120)
+class InsulationInput(BaseModel):
+    area:str
+    temperature_difference:str
+    max_heat_loss:str
+    max_cost:str
+    candidates:list[dict[str,str]]=Field(min_length=1,max_length=24)
 
 def build_genesis_router(current_user,limit):
     router=APIRouter(prefix="/v3/genesis",tags=["genesis"])
@@ -84,5 +108,35 @@ def build_genesis_router(current_user,limit):
     def test(data:TheoryInput,request:Request,user=Depends(current_user)):
         limit(request,"genesis-theory")
         try:return challenge(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/preregister")
+    def preregister(data:Registration,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-preregister")
+        try:return register(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/preregister/compare")
+    def compare_registered(data:CompareRegistered,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-compare")
+        try:return compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/preregister/optimize")
+    def optimize_registered(data:OptimizeRegistered,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-optimize")
+        try:return optimize(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/engineering/insulation")
+    def design_insulation(data:InsulationInput,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-insulation")
+        try:return insulation(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/preregister/reproduce")
+    def reproduce_registered(data:ReproduceRegistered,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-reproduce")
+        try:return reproduce(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/preregister/independent-check")
+    def check_independent(data:IndependentRegistered,request:Request,user=Depends(current_user)):
+        limit(request,"genesis-independent-check")
+        try:return independent_check(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
