@@ -140,11 +140,14 @@ def train(cpu,rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-download",action="store_true")
+    parser.add_argument("--generalization-check",action="store_true",help="Run paired synthetic robustness evaluation")
     parser.add_argument("--curriculum-v2",action="store_true",help="Use expanded synthetic composition curriculum")
     parser.add_argument("--error-replay",action="store_true",help="Optional training-only targeted replay")
     parser.add_argument("--output",type=Path,required=True)
     args=parser.parse_args()
     if not args.allow_download:parser.error("Explicit model download permission required")
+    if args.generalization_check and not args.curriculum_v2:
+        parser.error("Generalization check requires curriculum V2")
     if args.curriculum_v2 and args.error_replay:
         parser.error("V2 replay requires a separate validated protocol")
     if args.curriculum_v2:
@@ -157,6 +160,12 @@ def main():
     from safetensors.torch import save_file
     cpu=CPUModel(MODEL,REVISION,True)
     before={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
+    robustness_rows=None
+    robustness_before=None
+    if args.generalization_check:
+        from .sapiens_generalization import generate as generalization_suite
+        robustness_rows=generalization_suite()
+        robustness_before=asyncio.run(evaluate(cpu,robustness_rows))
     train_rows=splits["train"]
     replay=None
     if args.error_replay:
@@ -166,18 +175,22 @@ def main():
     adapters,training=train(cpu,train_rows)
     after={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     quality=compare(before,after)
+    robustness=None
+    if robustness_rows is not None:
+        from .sapiens_generalization import compare as compare_robustness
+        robustness=compare_robustness(robustness_before,asyncio.run(evaluate(cpu,robustness_rows)))
     args.output.mkdir(parents=True,exist_ok=True)
     save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
               str(args.output/"experimental_adapter.safetensors"),
               metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     report={"model":MODEL,"revision":REVISION,"corpus_sha256":manifest["corpus_sha256"],"curriculum_version":manifest["version"],"training":training,"error_replay":replay,
-            "before":before,"after":after,"quality":quality,"training_performed":True,
+            "before":before,"after":after,"quality":quality,"robustness":robustness,"training_performed":True,
             "scope":"small synthetic pilot; no external benchmark or independent semantic review"}
     (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps({"training":{k:v for k,v in training.items() if k!="losses"},
                       "before":{k:{n:v for n,v in r.items() if n!="records"} for k,r in before.items()},
                       "after":{k:{n:v for n,v in r.items() if n!="records"} for k,r in after.items()},
                       "quality":quality},indent=2))
-    return 0 if quality["pilot_quality_passed"] else 1
+    return 0 if quality["pilot_quality_passed"] and (robustness is None or robustness["synthetic_robustness_passed"]) else 1
 
 if __name__=="__main__":raise SystemExit(main())
