@@ -110,8 +110,8 @@ def attach(model,torch):
              if name.rsplit(".",1)[-1] in ("q_proj","v_proj") and isinstance(module,nn.Linear)]
     if not 1<=len(targets)<=100:raise ValueError("Unexpected attention layout")
     for name,module in targets:
-        parent,leaf=name.rsplit(".",1)
-        setattr(model.get_submodule(parent),leaf,Adapter(module))
+        parent,_,leaf=name.rpartition(".")
+        setattr(model.get_submodule(parent) if parent else model,leaf,Adapter(module))
     adapters={name:p for name,p in model.named_parameters() if p.requires_grad}
     if not adapters or any(not name.endswith((".a",".b")) for name in adapters):
         raise ValueError("Unexpected trainable parameter")
