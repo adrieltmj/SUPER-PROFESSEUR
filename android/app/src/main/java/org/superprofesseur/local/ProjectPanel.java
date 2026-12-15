@@ -32,8 +32,9 @@ final class ProjectPanel{
         body=edit(c,"Contenu · texte ou tableau TSV",8000,true);body.setMinLines(5);
         Button indent=a.button("Insérer une indentation",false);a.add(c,indent,8);indent.setOnClickListener(v->{int start=Math.max(0,body.getSelectionStart()),end=Math.max(start,body.getSelectionEnd());body.getText().replace(start,end,"    ");});
         Button save=a.button("Enregistrer le document",true);a.add(c,save,12);save.setOnClickListener(v->save());
+        status=a.text("Nouveau document.",14,a.muted,false);
         Button del=a.button("Supprimer le document",false);a.add(c,del,8);del.setOnClickListener(v->{if(id!=null)confirm("Supprimer définitivement le document enregistré ?",()->{try{store.delete(id,revision);load(null);status.setText("Document supprimé.");}catch(RuntimeException e){error(e);}});});
-        status=a.text("Nouveau document.",14,a.muted,false);a.add(c,status,10);
+        a.add(c,status,10);
         LinearLayout table=a.col();a.card(table);a.add(page,table,16);a.add(table,a.text("Tableur scientifique",20,a.ink,true),0);
         a.add(table,a.text("Références A1:H20, + − × ÷, SUM, MEAN, MIN, MAX. Applique la grille avant d’enregistrer.",14,a.muted,false),8);
         rows=edit(table,"Lignes (1–20)",2,false);rows.setText("3");cols=edit(table,"Colonnes (1–8)",1,false);cols.setText("4");
