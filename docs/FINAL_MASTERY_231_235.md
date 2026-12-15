@@ -1,0 +1,5 @@
+# GENESIS CREATOR — 231–235
+231–232: exact additive and bilinear response surfaces for complete two-level, two-factor experimental corner data; disjoint interior validation; exact interpolation/normal-equation checks and interaction coefficient. This is a restricted model family, not discovery of causal laws.
+233–234: discrete closed rectangular enclosure sizing with volume, largest dimension, surface and cost constraints; up to 12 declared dimension options (364 unordered triples). Enumerate feasible candidates, Pareto surface/cost/volume and deterministic selection. Ideal zero-thickness geometry, no strength or manufacturing certification.
+235: prospective grid of 2–12 unmeasured in-domain coordinates, model predictions and distinguishing points committed by hash, complete supplied measurements, residuals and reproducibility by exact reexecution. No externally timestamped registration, real experiment, independent replication or novelty proof.
+Five authenticated endpoints, deterministic and API tests. No paid GPU, training, branch merge or distribution compilation.

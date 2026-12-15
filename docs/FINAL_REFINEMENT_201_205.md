@@ -1,0 +1,9 @@
+# Final refinement 201–205 (before distribution builds)
+
+201: package and desktop executable workflows are now manual-only; normal unit, browser, portability and container smoke tests remain enabled. Upgrade checkout/setup-python/upload-artifact to v6 (Node 24 generation); current CI must confirm compatibility. Existing Starlette/httpx test warning remains for a dedicated dependency migration.
+202: operator-only AES-256-GCM encrypted backup with random 96-bit nonce, authenticated fixed format, 32 MiB plaintext budget, optional cryptography dependency (included in test extra), no overwrite, restoration revokes sessions. Keep random 32-byte key offline; CLI prompts for hex key rather than command-line argument. Private temporary plaintext and restored database remain unencrypted; no secure erasure, OS key manager or independent security review. Use python -m super_professeur.aegis_encrypted_backup encrypt DATABASE NEW_FILE or restore ENCRYPTED NEW_DATABASE after installing .[backup].
+203: workspace save status remains accurate if the subsequent list refresh fails; new editor resets document type.
+204: compact GENESIS registration/compare/reproduce endpoints recompute the complete design from inputs and original hashes, avoiding the large 90-candidate report round trip under the default body limit. Existing endpoints retained.
+205: staged training now reports a five-case seen-training fit probe separately from held-out validation/transfer, and archives training_fit.json. This distinguishes basic fit failure from generalization failure, without altering the held-out grader or automatically promoting a model. No training run or new accuracy result in this change.
+
+Native Android, richer interface, training optimization, independent validation and signed distribution remain open. No distribution compilation triggered or merge requested.

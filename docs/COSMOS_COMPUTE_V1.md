@@ -1,0 +1,6 @@
+# Phase 15 — bounded scientific computing
+
+Authenticated /v3/cosmos/linear-system, /quadratic-box, /uncertainty.
+Exact rational Gauss-Jordan for square systems dimension 1–12, rank, determinant, particular solution and nullspace basis for consistent systems; substitution checks. No numerical conditioning estimate. Optimization solves strictly convex separable quadratic 1/2 sum(q_i*x_i²)+sum(b_i*x_i) under coordinate box bounds, using exact rational stationarity and bound sign checks. Not general nonlinear or coupled optimization.
+
+Seeded Monte Carlo (128–20,000 samples) for sum, product or classical kinetic energy under independent uniform inputs. Reports analytic expectation, sampled mean, standard deviation, estimated standard error of mean and output quantiles. Quantiles are not a confidence interval for the mean; inputs are assumed distributions, not inferred measurement errors. No physical certification or general uncertainty model. All computations run locally on CPU, without new dependencies or arbitrary code. No parallel execution, adaptive solver or 3D rendering in this phase. Unit and API tests cover numerical examples, singular cases, bounds, seed repeatability and auth. No GPU rental or training.

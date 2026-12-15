@@ -1,0 +1,12 @@
+# Phase 8 — Experimental GPU training (RunPod-compatible design)
+
+No machine is provisioned by this code. Use a trusted Linux CUDA/PyTorch image, persistent private volume, a single visible NVIDIA GPU and a local checked-out commit. Install the project and requirements-gpu.txt after verifying dependency compatibility with the image. The dependency ranges are not a fully reproducible lockfile; record the actual environment. Start with the pinned SmolLM2 135M pilot, then consider the pinned Qwen Math 1.5B profile. The corpus is only 192 original arithmetic training tasks, plus up to 192 error repeats, with 96 internal evaluation tasks.
+
+    python -m pip install . -r requirements-gpu.txt
+    python -m super_professeur.sapiens_gpu_training --profile smol135 --mode lora --epochs 2 --batch 1 --output /workspace/sp-pilot --allow-download --allow-training
+
+QLoRA uses NF4 with PEFT and bitsandbytes (requires a compatible GPU/build). No remote model code, safetensors-only base, explicit download/training flags. One GPU, free VRAM floor 6 GiB, 1–3 epochs, batches 1/2/4. This floor is not an OOM guarantee. Outputs, checkpoints and environment are recorded. Frozen base with LoRA-only trainable parameters; SGD without momentum, loss finiteness and gradient clipping. No claim of optimum learning rate or quality.
+
+To resume an interrupted two-epoch run after epoch 1, repeat the identical command with --resume-epoch 1. Completed checkpoints use directory staging and checksums. Recovery is epoch-level, not exact mid-batch recovery; nondeterministic GPU kernels or changed baseline outputs may prevent resume. Only use checkpoints created by your own trusted run; checksums are not signatures. Existing checkpoint/report paths are not overwritten. A previous adapter remains separately available for manual rollback in a future serving integration; no serving registry or automatic model promotion exists yet.
+
+The runner re-evaluates the actual base and candidate on the same 96 internal held-out tasks, computes replay using only training-task errors, and applies the phase 7 retention gate. No external benchmark or independent scientific/educational certification. No RunPod billing, GPU run, dependency installation or training is triggered by ordinary CI. CI tests only configuration and mock artifact integrity. Real CUDA LoRA/QLoRA smoke tests, interrupted resume tests, dependency locking and independent evaluation remain mandatory.

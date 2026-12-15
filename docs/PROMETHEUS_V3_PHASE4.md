@@ -1,0 +1,7 @@
+# Phase 4 — evidence graph and conflict candidates
+
+Authenticated GET /v3/research/documents/graph?q=energy&limit=30 returns an on-demand graph built solely from the caller's private verified document records. Up to 8 frequent normalized terms per passage, 60 selected edges maximum, 3 exact evidence excerpts per edge. Edges are co-occurrence only, not causal, mathematical, logical, or theoretical relations. Each excerpt has its DOI, offsets and document checksum. Updates/deletion are reflected by recomputation. No external graph service or GPU.
+
+GET /v3/research/documents/conflicts returns a bounded list of narrow candidate discrepancies between standalone numeric assignments with the same textual label and exactly the same unit in different documents. Equal rational values are not flagged. Different units are not compared. No conversion, uncertainty, measurement conditions, entailment or logical proof is inferred. At most 40 assignments per document and 40 returned candidates. Not exhaustive; a candidate is not a verified contradiction. Review independently in VERITAS or by a qualified reviewer; no automatic write into its hypothesis registry, no automatic teaching or model training. This is the preparation interface, not an integration of scientific validation. Tests exercise traceability, isolation, deletion and numeric comparisons.
+
+Future: curated typed relations, explicit premises and proof verification, contextual comparisons, review queue linking to VERITAS, graph visualization and live provider qualification.

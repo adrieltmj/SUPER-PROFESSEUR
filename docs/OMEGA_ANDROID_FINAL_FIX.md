@@ -1,0 +1,2 @@
+# Android final candidate correction
+Commit 48f30f8: browser and Foundation passed; all three desktop packages and Python wheel built successfully. Native Android javac rejected ProjectPanel.java:35 (blank final status field referenced in deletion listener before initialization). Initialize the final field before registering the listener while retaining its original visual position. No relaxation of tests, no permission changes. Re-run final gate and distribution builds using authorized final candidate commit subject. Android install and emulator smoke remain required.

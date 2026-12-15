@@ -17,6 +17,13 @@ from .sapiens_proofs import proof as logical_proof,consistency
 from .sapiens_causal import CausalModel,compare as compare_causal,compare_hypotheses
 from starlette.concurrency import run_in_threadpool
 
+from .sapiens_absolute_reasoning import solve as absolute_reason
+
+class AbsoluteReasonInput(BaseModel):
+    model:Literal["electric_lift","water_pump","battery_resistor"]
+    facts:dict[str,str]=Field(min_length=1,max_length=8)
+    candidate:dict[str,Any]|None=Field(default=None,max_length=8)
+
 class ContextInput(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
     domain: str | None=Field(default=None,max_length=80)
@@ -83,6 +90,12 @@ class PlanInput(BaseModel):
 
 def build_sapiens_router(knowledge,context,current_user,limit,provider=None,context_results=None):
     router=APIRouter(prefix="/v1/sapiens",tags=["sapiens"])
+
+    @router.post("/absolute/reason")
+    def absolute_reasoning(data:AbsoluteReasonInput,request:Request,user=Depends(current_user)):
+        limit(request,"sapiens-absolute-reason")
+        try:return absolute_reason(**data.model_dump())
+        except (ValueError,TypeError,RecursionError):raise HTTPException(422,"Invalid multidisciplinary problem or candidate")
 
     @router.post("/ask")
     def ask(data: AskInput,request: Request,user=Depends(current_user)):

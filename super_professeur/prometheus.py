@@ -1,4 +1,5 @@
 """PROMETHEUS V2: operator-controlled DOI metadata and portable lexical index."""
+from contextlib import nullcontext
 import argparse
 import json
 import re
@@ -8,10 +9,12 @@ from urllib.parse import urlencode
 from .crossref import acquire as crossref_acquire, fetch, AcquisitionError
 from .science import Publication, canonical, digest
 
-PROVIDERS = ("crossref", "europepmc", "datacite")
+PROVIDERS = ("crossref", "europepmc", "datacite", "openalex", "zenodo")
 ENDPOINTS = {
     "europepmc": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
     "datacite": "https://api.datacite.org/dois",
+    "openalex": "https://api.openalex.org/works",
+    "zenodo": "https://zenodo.org/api/records",
 }
 CAPACITY = 10000
 
@@ -27,16 +30,25 @@ def acquire(provider, query, rows=10, *, transport=fetch):
         return crossref_acquire(query, rows, transport=transport)
     if provider == "europepmc":
         params = {"query":query,"format":"json","resultType":"lite","pageSize":rows}
-    else:
+    elif provider=="datacite":
         params = {"query":query,"page[size]":rows,"fields[dois]":"doi,titles,publicationYear,types"}
+    elif provider=="openalex":
+        params={"search":query,"per_page":rows,"select":"doi,display_name,publication_year,type"}
+    else:
+        params={"q":query,"size":rows}
     data = transport(ENDPOINTS[provider]+"?"+urlencode(params))
     if not isinstance(data,dict):
         raise AcquisitionError("Invalid metadata envelope")
     if provider=="europepmc":
         group=data.get("resultList")
         items=group.get("result") if isinstance(group,dict) else None
-    else:
+    elif provider=="datacite":
         items=data.get("data")
+    elif provider=="openalex":
+        items=data.get("results")
+    else:
+        group=data.get("hits")
+        items=group.get("hits") if isinstance(group,dict) else None
     if not isinstance(items,list) or len(items)>rows:
         raise AcquisitionError("Invalid metadata item count")
     records={}
@@ -46,6 +58,15 @@ def acquire(provider, query, rows=10, *, transport=fetch):
                 raw=item.get("pubYear")
                 year=int(raw) if isinstance(raw,str) and re.fullmatch(r"[0-9]{4}",raw) else raw
                 pub=Publication(item["doi"].strip().lower(),item["title"].strip(),year,"article")
+            elif provider=="openalex":
+                doi=item["doi"].strip().lower().removeprefix("https://doi.org/")
+                pub=Publication(doi,item["display_name"].strip(),item.get("publication_year"),item.get("type","unknown"))
+            elif provider=="zenodo":
+                attr=item["metadata"]
+                date=attr.get("publication_date","")
+                year=int(date[:4]) if isinstance(date,str) and re.fullmatch(r"[0-9]{4}",date[:4]) else None
+                kind=attr.get("resource_type",{}).get("type","unknown")
+                pub=Publication((item.get("doi") or attr["doi"]).strip().lower(),attr["title"].strip(),year,kind)
             else:
                 attr=item["attributes"]
                 pub=Publication(attr["doi"].strip().lower(),attr["titles"][0]["title"].strip(),attr.get("publicationYear"),attr.get("types",{}).get("resourceTypeGeneral","unknown"))
@@ -64,11 +85,12 @@ class LiteratureIndex:
             db.execute("CREATE TABLE IF NOT EXISTS literature_tokens_v2 (term TEXT NOT NULL, doi TEXT NOT NULL, provider TEXT NOT NULL, PRIMARY KEY(term,doi,provider), FOREIGN KEY(doi,provider) REFERENCES literature_v2(doi,provider) ON DELETE CASCADE)")
             db.execute("CREATE INDEX IF NOT EXISTS literature_tokens_document_v2 ON literature_tokens_v2(doi,provider)")
 
-    def ingest(self,provider,publications):
+    def ingest(self,provider,publications, *, transaction=None):
         if provider not in PROVIDERS or len(publications)>20:
             raise ValueError("Invalid provider or batch")
-        with self.store.connect() as db:
-            db.execute("BEGIN IMMEDIATE")
+        with (self.store.connect() if transaction is None else nullcontext(transaction)) as db:
+            if transaction is None:
+                db.execute("BEGIN IMMEDIATE")
             for pub in publications:
                 if not isinstance(pub,Publication):
                     raise ValueError("Invalid publication")

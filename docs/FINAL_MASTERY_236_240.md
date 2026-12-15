@@ -1,0 +1,5 @@
+# COSMOS EXTREME — 236–240
+236: exact product and integral of two rational polynomials, each up to degree 8, primitive differentiated and product sampled at three points.
+237–238: ideal closed reversible first-order reaction A <-> B; scalar RK4 at two step sizes, analytic reference, nonnegative state guard and mass-amount conservation by reduction. No reaction identification, experimental data or chemical safety qualification. 512 coarse / 1024 fine steps maximum.
+239–240: parametric L-profile stepped prism, 12 vertices, 20 triangles, verified oriented closed surface, exact volume, area, centroid and mass, three SVG views with dimensions, approximate floating OBJ and quaternion rotation keyframes. Units mm and kg/m³. No full renderer, general CAD or industrial safety certification.
+Three authenticated endpoints and four test functions. No paid compute, training, distribution compilation or branch merge.

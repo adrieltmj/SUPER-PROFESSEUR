@@ -1,0 +1,8 @@
+# Phase 20 — coordination and canonical corpus
+
+POST /v3/omega/execute takes {"steps":[{"id":"solve","tool":"linear-system","inputs":{"matrix":[["2"]],"vector":["8"]}},{"id":"multiply","tool":"arithmetic","inputs":{"operation":"multiply","a":{"$ref":"solve.particular_solution.0"},"b":"3"}}]}. Authenticated, maximum four read-only steps, fixed allowlist, sequential stop on failure. Numeric scalar results from earlier computational steps may be referenced; private document, review and learner data cannot be used as references. Owner-scoped literature (private vector search), review and learning-profile; resources returns TITAN local estimates only. No writes, model-driven planning, autonomous retry, remote execution, scientific certification or independent result validation. Checksums document the trace, not a signature. Explicit operator plan required.
+
+    python -m super_professeur.sapiens_unified export /workspace/unified-v1
+    python -m super_professeur.sapiens_unified grade transfer outputs.json
+
+Regenerates and validates all four original synthetic corpora, normalizes prompt/completion formats, checks exact normalized prompt duplicates and cross-split exact question overlap, preserves source IDs and hashes. 2,016 training / 504 validation / 504 transfer examples; evaluation keys exported separately. Grade supplied raw outputs with source-specific exact checks. No semantic deduplication guarantee, external benchmark, signed model outputs, private student records, literature ingestion or real training. Existing GPU trainer still uses indexed arithmetic only; a dedicated multi-task runner and token-length audit are required. No compilation or paid resources.

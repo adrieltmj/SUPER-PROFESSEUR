@@ -1,22 +1,61 @@
 """Foundation API; local deployment only until external security review."""
 from contextlib import asynccontextmanager
+from importlib.resources import files as package_files
 from dataclasses import asdict
 import time
 from fastapi import FastAPI, HTTPException, Depends, Request, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from fastapi.exceptions import RequestValidationError
+from .aegis_validation import invalid_request
+from .omega_workbench import page,STYLE,SCRIPT
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from . import __version__
 from .auth import Auth, AuthError, RateLimited
+from .aegis_body import BodyGuard
+from .aegis_vault import Vault,key_from_hex
+from .aegis_maximum_api import build_maximum_router
 from .config import Settings
 from .contracts import ENGINES, validate_registry
 from .storage import Store
 from .knowledge import Knowledge
+from .alexandria_api import build_alexandria_router
 from .practice import Practice
 from .core_api import build_core_router
 from .providers import configured_provider
 from .science import Science
 from .prometheus import LiteratureIndex, PROVIDERS
+from .prometheus_documents import Documents
+from .prometheus_federation import search as federated_search
+from .prometheus_native import NativeIndex, PROVIDERS as NATIVE_PROVIDERS
+from .prometheus_api import build_documents_router
+from .prometheus_memory import Memory
+from .prometheus_freshness import Freshness
+from .prometheus_evolution_api import build_evolution_router
+from .veritas_review import Review
+from .veritas_api import build_review_router
+from .genesis_api import build_genesis_router
+from .cosmos_api import build_cosmos_router
+from .titan_resources import startup
+from .titan_runtime_api import build_runtime_router
+from .athena_adaptive import Athena
+from .athena_master import Master
+from .athena_inquiry import Inquiry
+from .athena_supreme import Supreme
+from .athena_supreme_api import build_supreme_router
+from .athena_inquiry_api import build_inquiry_router
+from .athena_master_api import build_master_router
+from .athena_api import build_athena_router
+from .athena_tutor_api import build_tutor_router
+from .athena_human_api import build_human_router
+from .athena_socratic import Socratic
+from .athena_socratic_api import build_socratic_router
+from .omega_api import build_omega_router
+from .omega_workspace import Workspace
+from .omega_workspace_api import build_workspace_router
+from .logos_api import build_logos_router
+from .sapiens_verified_memory import VerifiedMemory
+from .sapiens_refinement_api import build_refinement_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -42,10 +81,23 @@ def create_app(settings=None):
     settings = settings or Settings.from_env()
     store = Store(settings.database)
     auth = Auth(store, settings.session_seconds)
+    vault = Vault(store,key_from_hex(settings.vault_key_hex))
     knowledge = Knowledge(store)
     practice = Practice(store)
+    workspace = Workspace(store)
+    athena = Athena(store)
+    master = Master(store,athena)
+    inquiry = Inquiry(store)
+    supreme = Supreme(store)
+    socratic = Socratic(store)
     science = Science(store)
     literature = LiteratureIndex(store)
+    documents = Documents(store)
+    research_memory = Memory(store,documents)
+    freshness = Freshness(store)
+    review = Review(store)
+    native_index = NativeIndex(store)
+    verified_memory = VerifiedMemory(store)
     context = Context(store)
     context_results = ContextResults(store)
     provider = configured_provider(settings.local_model,settings.local_model_fallback)
@@ -53,31 +105,43 @@ def create_app(settings=None):
     @asynccontextmanager
     async def lifespan(app):
         validate_registry()
+        app.state.titan_startup = startup()
         store.initialize()
+        vault.initialize()
+        workspace.initialize()
         knowledge.initialize()
         practice.initialize()
+        athena.initialize()
+        master.initialize()
+        inquiry.initialize()
+        supreme.initialize()
+        socratic.initialize()
         science.initialize()
         literature.initialize()
+        documents.initialize()
+        research_memory.initialize()
+        freshness.initialize()
+        review.initialize()
+        native_index.initialize()
         context.initialize()
+        verified_memory.initialize()
         context_results.initialize()
         yield
 
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
     app.state.store, app.state.auth = store, auth
 
+    app.add_middleware(BodyGuard,maximum=settings.max_request_bytes)
+    app.add_exception_handler(RequestValidationError,invalid_request)
+
     @app.middleware("http")
     async def security(request, call_next):
-        if request.method in ("POST", "PUT", "PATCH"):
-            length = request.headers.get("content-length")
-            # Bounded bodies even when clients omit Content-Length.
-            if length is not None and (not length.isdecimal() or len(length)>10 or int(length)>settings.max_request_bytes):
-                return JSONResponse({"detail":"Request too large"}, status_code=413)
-            if length is None:
-                return JSONResponse({"detail":"Content-Length required"}, status_code=411)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
         return response
 
     @app.exception_handler(RateLimited)
@@ -99,6 +163,30 @@ def create_app(settings=None):
         # Deliberately do not trust client-provided forwarded headers.
         peer = request.client.host if request.client else "unknown"
         auth.limit(action + ":" + peer)
+
+    @app.get("/v3/omega/system/status")
+    def omega_system_status(user=Depends(current_user)):
+        return {"version":__version__,"local_provider_configured":provider is not None,
+                "provider_health_verified":False,"general_model_qualified":False,
+                "automatic_download":False,"remote_compute_started":False}
+
+    @app.get("/atelier",include_in_schema=False)
+    def atelier():
+        return page()
+
+    @app.get("/atelier/brand/{variant}.webp",include_in_schema=False)
+    def atelier_brand(variant:str):
+        if variant not in ("light","dark"):
+            raise HTTPException(404,"Logo unavailable")
+        return Response(package_files("super_professeur").joinpath("branding",variant+".webp").read_bytes(),media_type="image/webp")
+
+    @app.get("/atelier/style.css",include_in_schema=False)
+    def atelier_style():
+        return Response(STYLE,media_type="text/css")
+
+    @app.get("/atelier/app.js",include_in_schema=False)
+    def atelier_script():
+        return Response(SCRIPT,media_type="application/javascript")
 
     @app.get("/health")
     def health():
@@ -182,8 +270,39 @@ def create_app(settings=None):
             raise HTTPException(422,"Unknown literature provider")
         return {"results":literature.search(q,count,provider),"scope":"local_bibliographic_metadata","full_text_analyzed":False,"scientific_claim_verified":False}
 
+    @app.get("/v3/literature/native/search")
+    def native_search(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),provider:str | None=Query(None,max_length=20),user=Depends(current_user)):
+        limit(request,"literature-native-search")
+        if provider is not None and provider not in NATIVE_PROVIDERS:
+            raise HTTPException(422,"Unknown native provider")
+        return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
+
+    @app.get("/v3/literature/federated/search")
+    def federation(request:Request,q:str=Query(min_length=1,max_length=300),count:int=Query(10,alias="limit",ge=1,le=20),user=Depends(current_user)):
+        limit(request,"literature-federated")
+        return federated_search(literature,native_index,q,count)
+
+    app.include_router(build_maximum_router(vault,auth,current_user,token,limit))
+    app.include_router(build_alexandria_router(current_user,limit))
+    app.include_router(build_logos_router(provider,current_user,limit))
+    app.include_router(build_workspace_router(workspace,current_user,limit))
+    app.include_router(build_omega_router(documents,review,athena,current_user,limit))
+    app.include_router(build_socratic_router(socratic,current_user,limit))
+    app.include_router(build_inquiry_router(inquiry,current_user,limit))
+    app.include_router(build_supreme_router(supreme,current_user,limit))
+    app.include_router(build_master_router(master,current_user,limit))
+    app.include_router(build_human_router(athena,socratic,current_user,limit))
+    app.include_router(build_tutor_router(athena,documents,provider,current_user,limit))
+    app.include_router(build_athena_router(athena,current_user,limit))
+    app.include_router(build_runtime_router(current_user,limit))
+    app.include_router(build_cosmos_router(current_user,limit))
+    app.include_router(build_genesis_router(current_user,limit))
+    app.include_router(build_review_router(review,current_user,limit))
+    app.include_router(build_evolution_router(documents,research_memory,review,current_user,limit,freshness=freshness))
+    app.include_router(build_documents_router(documents,current_user,limit))
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
+    app.include_router(build_refinement_router(verified_memory,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
     return app
 

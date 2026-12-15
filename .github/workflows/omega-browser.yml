@@ -1,0 +1,18 @@
+name: OMEGA browser integration
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install '.[test]' playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/omega_browser_smoke.py

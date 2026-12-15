@@ -1,0 +1,89 @@
+name: OMEGA Android offline candidate
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: omega-android-offline-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'prometheus/v3')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test offline engine on JVM
+        run: |
+          mkdir -p /tmp/omega-jvm
+          javac -encoding UTF-8 -d /tmp/omega-jvm android/app/src/main/java/org/superprofesseur/local/ScienceEngine.java android/tests/ScienceEngineTest.java android/app/src/main/java/org/superprofesseur/local/LocalProfessor.java android/tests/LocalProfessorTest.java android/app/src/main/java/org/superprofesseur/local/LocalLearning.java android/tests/LocalLearningTest.java android/app/src/main/java/org/superprofesseur/local/LocalLab.java android/tests/LocalLabTest.java android/app/src/main/java/org/superprofesseur/local/LocalSheet.java android/tests/LocalSheetTest.java android/app/src/main/java/org/superprofesseur/local/BackupCipher.java android/tests/BackupCipherTest.java
+          java -cp /tmp/omega-jvm org.superprofesseur.local.ScienceEngineTest
+          java -cp /tmp/omega-jvm org.superprofesseur.local.LocalProfessorTest
+          java -cp /tmp/omega-jvm org.superprofesseur.local.LocalLearningTest
+          java -cp /tmp/omega-jvm org.superprofesseur.local.LocalLabTest
+          java -cp /tmp/omega-jvm org.superprofesseur.local.LocalSheetTest
+          java -cp /tmp/omega-jvm org.superprofesseur.local.BackupCipherTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-read-only: true
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+      - name: Assemble debug APK (retry transient repository throttling)
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if gradle -p android --no-daemon :app:assembleDebug 2>&1 | tee /tmp/omega-gradle.log; then
+              exit 0
+            fi
+            if ! grep -Eqi '429|Too Many Requests|503 Service Unavailable' /tmp/omega-gradle.log || [ "$attempt" = 3 ]; then
+              exit 1
+            fi
+            sleep $((20 * attempt))
+          done
+          exit 1
+      - name: Check APK signature and absence of Internet permission
+        run: |
+          mkdir candidate
+          cp android/app/build/outputs/apk/debug/app-debug.apk candidate/super-professeur-offline-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose candidate/super-professeur-offline-debug.apk
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump permissions candidate/super-professeur-offline-debug.apk > candidate/permissions.txt
+          if grep -Fq android.permission.INTERNET candidate/permissions.txt; then exit 1; fi
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging candidate/super-professeur-offline-debug.apk > candidate/badging.txt
+          grep -Fq "application-icon-" candidate/badging.txt
+          cd candidate
+          sha256sum super-professeur-offline-debug.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: omega-android-offline-debug-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 14
+  emulator-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v6
+        with:
+          name: omega-android-offline-debug-candidate
+          path: candidate
+      - name: Enable emulator KVM
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: python3 scripts/omega_android_smoke.py candidate/super-professeur-offline-debug.apk

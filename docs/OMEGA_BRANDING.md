@@ -1,0 +1,3 @@
+# SUPER PROFESSEUR branding
+
+Two approved graduation-cap artwork crops in square 1:1 WebP (144×144 pixels), navy/white with gold cord and tassel. Android launcher uses the light-background navy mark and the existing dark native workspace displays the white mark. Browser workspace displays dark mark and uses light mark as favicon. Both variants shipped locally; no external image requests. Existing theme remains dark, no new full light-theme system. Android 0.24.0 offline brand candidate; no model added. Artwork resized for icons, not a vector redesign. Debug signing and physical device testing remain outstanding until verified.
