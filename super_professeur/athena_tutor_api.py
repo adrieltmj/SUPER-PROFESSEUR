@@ -1,0 +1,53 @@
+from typing import Literal
+from fastapi import APIRouter,Depends,HTTPException,Request,Query
+from pydantic import BaseModel,Field,StrictBool
+from .athena_tutor import learning_plan,tutor
+from .athena_multimodal import speech_text,transcript,table_lesson,document_lesson
+
+class TutorInput(BaseModel):
+    goal:Literal["kinetic_energy","series_power","weighted_mean","linear_equation"]
+    inputs:dict[str,str]
+    mode:Literal["hint","worked_example"]="hint"
+    allow_model:StrictBool=False
+class TableInput(BaseModel):
+    csv_text:str=Field(min_length=1,max_length=12000)
+class SpeechInput(BaseModel):
+    text:str=Field(min_length=1,max_length=4000)
+    language:Literal["fr","en"]="fr"
+class TranscriptInput(BaseModel):
+    text:str=Field(min_length=1,max_length=2000)
+    language:Literal["fr","en"]="fr"
+    confirmed:StrictBool=False
+
+def build_tutor_router(athena,documents,provider,current_user,limit):
+    router=APIRouter(prefix="/v3/athena/tutor",tags=["athena-tutor"])
+    @router.get("/plan")
+    def plan(request:Request,minutes:int=Query(20,ge=5,le=60),user=Depends(current_user)):
+        limit(request,"athena-tutor-plan")
+        return learning_plan(athena,user["id"],minutes)
+    @router.post("/explain")
+    async def explain(data:TutorInput,request:Request,user=Depends(current_user)):
+        limit(request,"athena-tutor-explain")
+        try:return await tutor(**data.model_dump(),provider=provider)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/table")
+    def table(data:TableInput,request:Request,user=Depends(current_user)):
+        limit(request,"athena-tutor-table")
+        try:return table_lesson(data.csv_text)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.get("/document")
+    def document(request:Request,doi:str=Query(min_length=7,max_length=320),user=Depends(current_user)):
+        limit(request,"athena-tutor-document")
+        try:return document_lesson(documents,user["id"],doi)
+        except LookupError:raise HTTPException(404,"Document unavailable")
+    @router.post("/speech")
+    def speech(data:SpeechInput,request:Request,user=Depends(current_user)):
+        limit(request,"athena-tutor-speech")
+        try:return speech_text(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/transcript")
+    def transcription(data:TranscriptInput,request:Request,user=Depends(current_user)):
+        limit(request,"athena-tutor-transcript")
+        try:return transcript(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    return router

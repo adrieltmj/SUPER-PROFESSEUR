@@ -29,6 +29,7 @@ from .genesis_api import build_genesis_router
 from .cosmos_api import build_cosmos_router
 from .athena_adaptive import Athena
 from .athena_api import build_athena_router
+from .athena_tutor_api import build_tutor_router
 from .athena_socratic import Socratic
 from .athena_socratic_api import build_socratic_router
 from .omega_api import build_omega_router
@@ -225,6 +226,7 @@ def create_app(settings=None):
     app.include_router(build_logos_router(provider,current_user,limit))
     app.include_router(build_omega_router(documents,review,athena,current_user,limit))
     app.include_router(build_socratic_router(socratic,current_user,limit))
+    app.include_router(build_tutor_router(athena,documents,provider,current_user,limit))
     app.include_router(build_athena_router(athena,current_user,limit))
     app.include_router(build_cosmos_router(current_user,limit))
     app.include_router(build_genesis_router(current_user,limit))
