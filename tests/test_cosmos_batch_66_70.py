@@ -30,3 +30,18 @@ def test_circuit():
     assert r["node_voltages_V"]==["12","8","0"]
     assert r["total_dissipated_power_W"]=="24" and r["power_balance_verified"]
     with pytest.raises(ValueError):resistor_network(4,branches,fixed)
+
+
+def test_api(tmp_path):
+    from fastapi.testclient import TestClient
+    from super_professeur.main import create_app
+    from super_professeur.config import Settings
+    with TestClient(create_app(Settings(database=str(tmp_path/"api.db")))) as c:
+        path="/v3/cosmos/calculus"
+        data={"coefficients":["0","0","1"],"lower":"0","upper":"3","at":"2"}
+        assert c.post(path,json=data).status_code==401
+        u={"username":"student","password":"long-test-password"}
+        assert c.post("/auth/register",json=u).status_code==201
+        h={"Authorization":"Bearer "+c.post("/auth/login",json=u).json()["access_token"]}
+        r=c.post(path,json=data,headers=h)
+        assert r.status_code==200 and r.json()["definite_integral"]=="9"

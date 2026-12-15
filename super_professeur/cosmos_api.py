@@ -2,6 +2,9 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field,StrictInt
 from .cosmos_compute import system,minimize_quadratic,uncertainty
+from .cosmos_sparse import solve as sparse_solve
+from .cosmos_calculus import interpolate,calculus
+from .cosmos_laboratory import damped_oscillator,thermal,resistor_network
 
 class LinearSystem(BaseModel):
     matrix:list[list[str]]=Field(min_length=1,max_length=12)
@@ -22,6 +25,45 @@ class Uncertainty(BaseModel):
     samples:StrictInt=Field(default=4096,ge=128,le=20000)
     seed:StrictInt=Field(default=42,ge=0,lt=2**32)
 
+class Tridiagonal(BaseModel):
+    lower:list[str]=Field(max_length=4095)
+    diagonal:list[str]=Field(min_length=2,max_length=4096)
+    upper:list[str]=Field(max_length=4095)
+    vector:list[str]=Field(min_length=2,max_length=4096)
+class Interpolation(BaseModel):
+    samples:list[dict[str,str]]=Field(min_length=2,max_length=9)
+class Calculus(BaseModel):
+    coefficients:list[str]=Field(min_length=1,max_length=13)
+    lower:str
+    upper:str
+    at:str
+class Mechanical(BaseModel):
+    mass:str
+    spring:str
+    damping:str
+    position:str
+    velocity:str
+    duration:str
+    steps:StrictInt=Field(default=256,ge=16,le=4096)
+class Thermal(BaseModel):
+    capacity:str
+    conductance:str
+    initial:str
+    ambient:str
+    duration:str
+    steps:StrictInt=Field(default=128,ge=8,le=512)
+class Branch(BaseModel):
+    a:StrictInt
+    b:StrictInt
+    resistance:str
+class FixedVoltage(BaseModel):
+    node:StrictInt
+    voltage:str
+class Circuit(BaseModel):
+    nodes:StrictInt=Field(ge=2,le=12)
+    branches:list[Branch]=Field(min_length=1,max_length=32)
+    fixed:list[FixedVoltage]=Field(min_length=1,max_length=12)
+
 def build_cosmos_router(current_user,limit):
     router=APIRouter(prefix="/v3/cosmos",tags=["cosmos"])
     @router.post("/linear-system")
@@ -38,5 +80,35 @@ def build_cosmos_router(current_user,limit):
     def monte_carlo(data:Uncertainty,request:Request,user=Depends(current_user)):
         limit(request,"cosmos-uncertainty")
         try:return uncertainty(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/tridiagonal")
+    def tridiagonal(data:Tridiagonal,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-tridiagonal")
+        try:return sparse_solve(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/interpolation")
+    def interpolation(data:Interpolation,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-interpolation")
+        try:return interpolate(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/calculus")
+    def calculus_route(data:Calculus,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-calculus")
+        try:return calculus(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/mechanics/damped-oscillator")
+    def mechanics(data:Mechanical,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-mechanics")
+        try:return damped_oscillator(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/thermal/relaxation")
+    def heat(data:Thermal,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-thermal")
+        try:return thermal(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/circuits/resistive")
+    def circuit(data:Circuit,request:Request,user=Depends(current_user)):
+        limit(request,"cosmos-circuit")
+        try:return resistor_network(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
