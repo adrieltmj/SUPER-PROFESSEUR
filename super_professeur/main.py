@@ -14,6 +14,7 @@ from .config import Settings
 from .contracts import ENGINES, validate_registry
 from .storage import Store
 from .knowledge import Knowledge
+from .alexandria_api import build_alexandria_router
 from .practice import Practice
 from .core_api import build_core_router
 from .providers import configured_provider
@@ -236,6 +237,7 @@ def create_app(settings=None):
         limit(request,"literature-federated")
         return federated_search(literature,native_index,q,count)
 
+    app.include_router(build_alexandria_router(current_user,limit))
     app.include_router(build_logos_router(provider,current_user,limit))
     app.include_router(build_omega_router(documents,review,athena,current_user,limit))
     app.include_router(build_socratic_router(socratic,current_user,limit))
