@@ -17,6 +17,10 @@ from .sapiens_proofs import proof as logical_proof,consistency
 from .sapiens_causal import CausalModel,compare as compare_causal,compare_hypotheses
 from starlette.concurrency import run_in_threadpool
 
+class GuidedInput(BaseModel):
+    lesson_id: str=Field(min_length=1,max_length=64)
+    events: list[dict[str,Any]]=Field(default_factory=list,max_length=12)
+
 class ContextInput(BaseModel):
     topic: str=Field(min_length=2,max_length=300)
     domain: str | None=Field(default=None,max_length=80)
@@ -83,6 +87,13 @@ class PlanInput(BaseModel):
 
 def build_sapiens_router(knowledge,context,current_user,limit,provider=None,context_results=None):
     router=APIRouter(prefix="/v1/sapiens",tags=["sapiens"])
+
+    @router.post("/pedagogy/guided")
+    def guided_pedagogy(data: GuidedInput,request: Request,user=Depends(current_user)):
+        from .sapiens_pedagogy import guided
+        limit(request,"sapiens-pedagogy")
+        try:return guided(data.lesson_id,data.events)
+        except ValueError as exc:raise HTTPException(422,str(exc))
 
     @router.post("/ask")
     def ask(data: AskInput,request: Request,user=Depends(current_user)):
