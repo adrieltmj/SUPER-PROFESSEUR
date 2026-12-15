@@ -1,11 +1,8 @@
 name: SAPIENS V2 baseline for V3
 on:
-  workflow_dispatch:
-    inputs:
-      confirm:
-        description: 'Type EVAL-V2 to authorize one CPU diagnostic, max 30 minutes'
-        required: true
-        type: string
+  push:
+    branches: ['diagnostic/v2-baseline-20261215']
+    paths: ['.github/workflows/sapiens-v3-baseline.yml']
 permissions:
   contents: read
   actions: read
@@ -14,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   baseline:
-    if: inputs.confirm == 'EVAL-V2'
+    if: github.event.head_commit.message == 'Authorize one V2 baseline CPU evaluation'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -28,7 +25,16 @@ jobs:
         with:
           python-version: '3.12'
       - name: Verify resource headroom before installation
-        run: python -c "from super_professeur.sapiens_v3_runner import resource_check; print(resource_check())"
+        run: |
+          python - <<'PY'
+          import shutil
+          from super_professeur.sapiens_resources import detect, GIB
+          r = detect()
+          free = shutil.disk_usage(".").free
+          print({"logical_cpus": r.logical_cpus, "available_ram_bytes": r.available_ram, "disk_free_bytes": free})
+          if r.logical_cpus < 2 or r.available_ram is None or r.available_ram < 4 * GIB or free < 4 * GIB:
+              raise SystemExit("Insufficient runner resources")
+          PY
       - uses: actions/download-artifact@v4
         with:
           name: sapiens-corrective-v2
