@@ -20,6 +20,8 @@ from .prometheus import LiteratureIndex, PROVIDERS
 from .prometheus_documents import Documents
 from .prometheus_native import NativeIndex, PROVIDERS as NATIVE_PROVIDERS
 from .prometheus_api import build_documents_router
+from .veritas_review import Review
+from .veritas_api import build_review_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -50,6 +52,7 @@ def create_app(settings=None):
     science = Science(store)
     literature = LiteratureIndex(store)
     documents = Documents(store)
+    review = Review(store)
     native_index = NativeIndex(store)
     context = Context(store)
     context_results = ContextResults(store)
@@ -64,6 +67,7 @@ def create_app(settings=None):
         science.initialize()
         literature.initialize()
         documents.initialize()
+        review.initialize()
         native_index.initialize()
         context.initialize()
         context_results.initialize()
@@ -196,6 +200,7 @@ def create_app(settings=None):
             raise HTTPException(422,"Unknown native provider")
         return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
 
+    app.include_router(build_review_router(review,current_user,limit))
     app.include_router(build_documents_router(documents,current_user,limit))
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
