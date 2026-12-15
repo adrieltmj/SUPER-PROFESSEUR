@@ -80,15 +80,22 @@ def assess(heldout,before,after):
             "independent_execution_verified":False,"expert_quality_certified":False,"promotion_allowed":False}
 
 def experiment_config(preset,device):
-    if preset not in ("baseline","adamw_repeat") or device not in ("cpu","cuda"):raise ValueError("Invalid staged experiment")
+    if preset not in ("baseline","adamw_repeat","grand") or device not in ("cpu","cuda"):raise ValueError("Invalid staged experiment")
     cfg=configuration("lora",1,4)|{"version":VERSION,"epochs":4,"precision":"float32" if device=="cpu" else "bf16","device":device,"generation_tokens":96,
         "preset":preset,"stage_repeats":1 if preset=="baseline" else 3}
-    if preset=="adamw_repeat":cfg.update(optimizer="adamw_stage_reset",learning_rate=0.0003,weight_decay=0.01)
+    if preset in ("adamw_repeat","grand"):cfg.update(optimizer="adamw_stage_reset",learning_rate=0.0003,weight_decay=0.01)
+    if preset=="grand":
+        if device!="cuda":raise ValueError("Grand corpus requires explicitly authorized CUDA")
+        cfg.update(epochs=2,stage_repeats=1,generation_tokens=256,version="grand-synthetic-v1")
     return cfg
 
-def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="baseline"):
+def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="baseline",max_minutes=None):
     if allow_compute is not True:raise ValueError("Explicit compute authorization required")
     cfg=experiment_config(preset,device)
+    if preset=="grand" and (type(max_minutes) is not int or not 1<=max_minutes<=1440):raise ValueError("Grand runtime cap required")
+    deadline=None if max_minutes is None else time.monotonic()+60*max_minutes
+    def check_deadline():
+        if deadline is not None and time.monotonic()>=deadline:raise TimeoutError("Operator runtime budget reached; no new operation admitted")
     import torch
     import transformers
     import peft
@@ -100,7 +107,10 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
         raise RuntimeError("Single BF16 CUDA device with 6 GiB free required")
     torch.set_num_threads(2);torch.manual_seed(20261215)
     if device=="cuda":torch.cuda.manual_seed_all(20261215)
-    rows,stages,heldout,plan=curriculum()
+    if preset=="grand":
+        from .sapiens_grand_training import curriculum as grand_curriculum
+        rows,stages,heldout,plan=grand_curriculum()
+    else:rows,stages,heldout,plan=curriculum()
     tokenizer,options=load_tokenizer(cfg,allow_download)
     _,token_report=audit(tokenizer,rows,cfg)
     encoded=[(name,[encode(tokenizer,r,cfg) for r in items]) for name,items in stages]
@@ -116,6 +126,7 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
             for split,items in splits.items():
                 out[split]={}
                 for r in items:
+                    check_deadline()
                     ids=tokenizer.apply_chat_template([{"role":"user","content":r["prompt"]}],tokenize=True,add_generation_prompt=True)
                     x=torch.tensor([ids],device=device)
                     y=m.generate(input_ids=x,attention_mask=torch.ones_like(x),max_new_tokens=cfg["generation_tokens"],do_sample=False,pad_token_id=tokenizer.pad_token_id)
@@ -142,6 +153,7 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
                    else torch.optim.AdamW(list(params.values()),lr=cfg["learning_rate"],weight_decay=cfg["weight_decay"]))
         model.train();start=time.monotonic();previous=adapter_hash(model);stage_losses=[]
         for i in range(0,len(order),cfg["batch"]):
+            check_deadline()
             group=[items[j] for j in order[i:i+cfg["batch"]]]
             length=max(len(x) for x,y in group);pad=tokenizer.pad_token_id
             x=torch.tensor([a+[pad]*(length-len(a)) for a,b in group],device=device)
@@ -161,12 +173,16 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
     if final==initial or frozen_hash!=tensor_digest({n:p.detach().float() for n,p in frozen.items()}):raise RuntimeError("Parameter integrity failed")
     after=responses(model)
     write_json(root/"outputs.json",{"before":before,"after":after})
-    quality=assess(heldout,before,after)
+    if preset=="grand":
+        from .sapiens_replay_guard import retention
+        quality=retention(before,after)
+    else:quality=assess(heldout,before,after)
     fit_after=responses(model,probe)
     fit_quality=assess(probe,fit_before,fit_after)
     write_json(root/"training_fit.json",{"before":fit_before,"after":fit_after,"quality":fit_quality,"ids":[r["id"] for r in probe_items]})
     count=sum(p.numel() for p in params.values())
     del loss,optimizer,params,frozen,model
+    check_deadline()
     if device=="cuda":torch.cuda.empty_cache()
     restored_base=AutoModelForCausalLM.from_pretrained(cfg["model"],**options,use_safetensors=True,torch_dtype=dtype).to(device)
     restored=PeftModel.from_pretrained(restored_base,checkpoint,is_trainable=True)
@@ -176,7 +192,7 @@ def run(root,device="cpu",*,allow_compute=False,allow_download=False,preset="bas
           "adapter_before_sha256":initial,"adapter_after_sha256":final,"base_unchanged":True,"checkpoint_reload_verified":True,
           "outputs_sha256":digest({"before":before,"after":after}),"quality":quality,
           "training_fit_probe":fit_quality,"training_fit_is_not_generalization":True,"training_performed":True,
-          "full_corpus_training_performed":False,"expert_quality_certified":False,"automatic_promotion":False}
+          "full_corpus_training_performed":preset=="grand","runtime_cap_minutes":max_minutes,"provider_shutdown_guaranteed":False,"expert_quality_certified":False,"automatic_promotion":False}
     result=data|{"report_sha256":digest(data)}
     write_json(root/"report.json",result)
     return result
