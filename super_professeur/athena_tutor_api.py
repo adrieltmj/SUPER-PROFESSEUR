@@ -2,6 +2,7 @@ from typing import Literal
 from fastapi import APIRouter,Depends,HTTPException,Request,Query
 from pydantic import BaseModel,Field,StrictBool
 from .athena_tutor import learning_plan,tutor
+from .argus_dialogue import turn
 from .athena_multimodal import speech_text,transcript,table_lesson,document_lesson
 
 class TutorInput(BaseModel):
@@ -17,6 +18,12 @@ class SpeechInput(BaseModel):
 class TranscriptInput(BaseModel):
     text:str=Field(min_length=1,max_length=2000)
     language:Literal["fr","en"]="fr"
+    confirmed:StrictBool=False
+
+class VoiceTurn(BaseModel):
+    text:str=Field(min_length=1,max_length=200)
+    goal:Literal["kinetic_energy","series_power","weighted_mean","linear_equation"]
+    inputs:dict[str,str]
     confirmed:StrictBool=False
 
 def build_tutor_router(athena,documents,provider,current_user,limit):
@@ -49,5 +56,10 @@ def build_tutor_router(athena,documents,provider,current_user,limit):
     def transcription(data:TranscriptInput,request:Request,user=Depends(current_user)):
         limit(request,"athena-tutor-transcript")
         try:return transcript(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/voice-turn")
+    async def voice_turn(data:VoiceTurn,request:Request,user=Depends(current_user)):
+        limit(request,"athena-voice-turn")
+        try:return await turn(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
