@@ -140,6 +140,7 @@ def train(cpu,rows):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--allow-download",action="store_true")
+    parser.add_argument("--error-replay",action="store_true",help="Optional training-only targeted replay")
     parser.add_argument("--output",type=Path,required=True)
     args=parser.parse_args()
     if not args.allow_download:parser.error("Explicit model download permission required")
@@ -149,14 +150,20 @@ def main():
     from safetensors.torch import save_file
     cpu=CPUModel(MODEL,REVISION,True)
     before={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
-    adapters,training=train(cpu,splits["train"])
+    train_rows=splits["train"]
+    replay=None
+    if args.error_replay:
+        from .sapiens_error_replay import prepare_replay
+        observations=asyncio.run(evaluate(cpu,train_rows))
+        train_rows,replay=prepare_replay(observations)
+    adapters,training=train(cpu,train_rows)
     after={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
     quality=compare(before,after)
     args.output.mkdir(parents=True,exist_ok=True)
     save_file({n:p.detach().cpu().contiguous() for n,p in adapters.items()},
               str(args.output/"experimental_adapter.safetensors"),
               metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
-    report={"model":MODEL,"revision":REVISION,"corpus_sha256":CORPUS,"training":training,
+    report={"model":MODEL,"revision":REVISION,"corpus_sha256":CORPUS,"training":training,"error_replay":replay,
             "before":before,"after":after,"quality":quality,"training_performed":True,
             "scope":"small synthetic pilot; no external benchmark or independent semantic review"}
     (args.output/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
