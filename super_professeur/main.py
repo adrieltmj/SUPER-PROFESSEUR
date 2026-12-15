@@ -24,6 +24,8 @@ from .veritas_review import Review
 from .veritas_api import build_review_router
 from .genesis_api import build_genesis_router
 from .cosmos_api import build_cosmos_router
+from .athena_adaptive import Athena
+from .athena_api import build_athena_router
 from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
@@ -51,6 +53,7 @@ def create_app(settings=None):
     auth = Auth(store, settings.session_seconds)
     knowledge = Knowledge(store)
     practice = Practice(store)
+    athena = Athena(store)
     science = Science(store)
     literature = LiteratureIndex(store)
     documents = Documents(store)
@@ -66,6 +69,7 @@ def create_app(settings=None):
         store.initialize()
         knowledge.initialize()
         practice.initialize()
+        athena.initialize()
         science.initialize()
         literature.initialize()
         documents.initialize()
@@ -202,6 +206,7 @@ def create_app(settings=None):
             raise HTTPException(422,"Unknown native provider")
         return {"results":native_index.search(q,count,provider),"scope":"native_metadata_only","scientific_claim_verified":False}
 
+    app.include_router(build_athena_router(athena,current_user,limit))
     app.include_router(build_cosmos_router(current_user,limit))
     app.include_router(build_genesis_router(current_user,limit))
     app.include_router(build_review_router(review,current_user,limit))
