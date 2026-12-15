@@ -2,6 +2,10 @@ from typing import Literal,Any
 from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,Field
 from .logos_reasoning import plan
+from .logos_dimension_plan import execute as dimension_execute
+from .logos_analogy import compare as analogy_compare
+from .logos_counterfactual import analyze as counterfactual_analyze
+from .logos_bezout import gcd_certificate
 from .logos_hybrid import answer
 from .logos_proofs import division,verify
 from .logos_advanced import causal_sensitivity,inverse,correct,interval
@@ -30,6 +34,25 @@ class CausalInput(BaseModel):
     outcome:str=Field(min_length=1,max_length=16)
     treatment:str=Field(min_length=1,max_length=16)
     observe:dict[str,bool]|None=None
+
+class DimensionPlan(BaseModel):
+    inputs:dict[str,Any]=Field(min_length=1,max_length=16)
+    steps:list[dict[str,Any]]=Field(min_length=1,max_length=16)
+    output:str=Field(min_length=1,max_length=24)
+class Analogy(BaseModel):
+    source:dict[str,str]
+    target:dict[str,str]
+    checks:list[dict[str,str]]=Field(min_length=1,max_length=12)
+    predict:str=Field(max_length=64)
+class Counterfactual(BaseModel):
+    noise:dict[str,str]=Field(min_length=1,max_length=8)
+    equations:dict[str,Any]=Field(min_length=1,max_length=12)
+    outcome:str=Field(min_length=1,max_length=16)
+    treatment:str=Field(min_length=1,max_length=16)
+    observe:dict[str,Any]|None=None
+class Bezout(BaseModel):
+    left:list[str]=Field(min_length=1,max_length=13)
+    right:list[str]=Field(min_length=1,max_length=13)
 
 def build_logos_router(provider,current_user,limit):
     router=APIRouter(prefix="/v3/logos",tags=["logos"])
@@ -72,5 +95,25 @@ def build_logos_router(provider,current_user,limit):
     def uncertainty(data:IntervalInput,request:Request,user=Depends(current_user)):
         limit(request,"logos-interval")
         try:return interval(data.goal,data.inputs)
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/dimension-plan")
+    def dimension_plan(data:DimensionPlan,request:Request,user=Depends(current_user)):
+        limit(request,"logos-dimension-plan")
+        try:return dimension_execute(**data.model_dump())
+        except (ValueError,TypeError,RecursionError) as exc:raise HTTPException(422,"Invalid dimensional calculation") from exc
+    @router.post("/analogy")
+    def analogy(data:Analogy,request:Request,user=Depends(current_user)):
+        limit(request,"logos-analogy")
+        try:return analogy_compare(**data.model_dump())
+        except ValueError as exc:raise HTTPException(422,str(exc))
+    @router.post("/causal/counterfactual")
+    def counterfactual(data:Counterfactual,request:Request,user=Depends(current_user)):
+        limit(request,"logos-counterfactual")
+        try:return counterfactual_analyze(**data.model_dump())
+        except (ValueError,TypeError,RecursionError) as exc:raise HTTPException(422,"Invalid causal model") from exc
+    @router.post("/polynomial/bezout")
+    def bezout(data:Bezout,request:Request,user=Depends(current_user)):
+        limit(request,"logos-bezout")
+        try:return gcd_certificate(**data.model_dump())
         except ValueError as exc:raise HTTPException(422,str(exc))
     return router
