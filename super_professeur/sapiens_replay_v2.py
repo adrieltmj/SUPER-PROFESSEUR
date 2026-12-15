@@ -138,6 +138,26 @@ def main():
               str(a.output/"shared.safetensors"),metadata={"model":MODEL,"revision":REVISION,"rank":str(RANK),"alpha":str(ALPHA)})
     (a.output/"initial.json").write_text(json.dumps(initial,indent=2),encoding="utf-8")
     observations=asyncio.run(evaluate(cpu,splits["train"]))
+    (a.output/"training_observations.json").write_text(json.dumps(observations,indent=2),encoding="utf-8")
+    from .sapiens_shared_diagnostic import training_diagnostic,summary as shared_summary
+    diagnostic=training_diagnostic(splits["train"],observations)
+    if not diagnostic["targeted_replay_possible"]:
+        # No valid matched batch: measure held-out performance without inventing errors.
+        from .sapiens_retention import generate as retention_suite
+        from .sapiens_multidisciplinary import observe
+        reports={k:asyncio.run(evaluate(cpu,splits[k])) for k in ("validation","transfer")}
+        reports["robustness"]=asyncio.run(evaluate(cpu,robustness_suite()))
+        reports["retention"]=asyncio.run(evaluate(cpu,retention_suite()))
+        reports["direct"]=asyncio.run(observe(cpu,adapters))
+        identity=MODEL+"@"+REVISION+"#adapter:"+initial["adapter_after_sha256"]
+        if tensor_digest(adapters)!=initial["adapter_after_sha256"]:raise ValueError("Adapter changed during evaluation")
+        result=shared_summary(splits,reports,identity)
+        result["training_diagnostic"]=diagnostic
+        result["reason"]="insufficient_training_errors_for_matched_replay"
+        result["additional_training_performed"]=False
+        (a.output/"shared-diagnostic.json").write_text(json.dumps({"result":result,"reports":reports,"initial":initial,"corpus":manifest},indent=2),encoding="utf-8")
+        print(json.dumps({"checks":result["checks"],"training_diagnostic":diagnostic,"targeted_comparison_performed":False}),flush=True)
+        return 0 if result["shared_diagnostic_passed"] else 1
     target,control,selection=prepare(observations)
     from .sapiens_retention import anchors, generate as retention_suite, compare as compare_retention
     rehearsal=anchors()
