@@ -38,6 +38,8 @@ from .titan_runtime_api import build_runtime_router
 from .athena_adaptive import Athena
 from .athena_master import Master
 from .athena_inquiry import Inquiry
+from .athena_supreme import Supreme
+from .athena_supreme_api import build_supreme_router
 from .athena_inquiry_api import build_inquiry_router
 from .athena_master_api import build_master_router
 from .athena_api import build_athena_router
@@ -82,6 +84,7 @@ def create_app(settings=None):
     athena = Athena(store)
     master = Master(store,athena)
     inquiry = Inquiry(store)
+    supreme = Supreme(store)
     socratic = Socratic(store)
     science = Science(store)
     literature = LiteratureIndex(store)
@@ -106,6 +109,7 @@ def create_app(settings=None):
         athena.initialize()
         master.initialize()
         inquiry.initialize()
+        supreme.initialize()
         socratic.initialize()
         science.initialize()
         literature.initialize()
@@ -267,6 +271,7 @@ def create_app(settings=None):
     app.include_router(build_omega_router(documents,review,athena,current_user,limit))
     app.include_router(build_socratic_router(socratic,current_user,limit))
     app.include_router(build_inquiry_router(inquiry,current_user,limit))
+    app.include_router(build_supreme_router(supreme,current_user,limit))
     app.include_router(build_master_router(master,current_user,limit))
     app.include_router(build_human_router(athena,socratic,current_user,limit))
     app.include_router(build_tutor_router(athena,documents,provider,current_user,limit))
