@@ -52,18 +52,45 @@ async def evaluate(model,rows):
             "exact_expressions":sum(r["exact_expression"] for r in records),
             "completed":sum(r["completed"] for r in records),"records":records}
 
+def audit_report(report,rows):
+    """Recompute pilot metrics from pinned cases and raw outputs."""
+    if not isinstance(report,dict) or not isinstance(report.get("records"),list):
+        return False
+    records=report["records"]
+    if len(records)!=len(rows):
+        return False
+    for record,row in zip(records,rows):
+        if not isinstance(record,dict) or record.get("id")!=row["id"]:
+            return False
+        if record.get("family")!=row["family"] or record.get("language")!=row["language"]:
+            return False
+        completed=record.get("completed")
+        output=record.get("output")
+        if type(completed) is not bool or not isinstance(output,str) or len(output)>20000:
+            return False
+        if not completed and output:
+            return False
+        checked=score(output,row)
+        if any(record.get(k) is not v for k,v in checked.items()):
+            return False
+    counts={"total":len(rows),"completed":sum(r["completed"] for r in records),
+            "correct":sum(r["correct"] for r in records),
+            "candidates":sum(r["candidate"] for r in records),
+            "exact_expressions":sum(r["exact_expression"] for r in records)}
+    return all(type(report.get(k)) is int and report[k]==v for k,v in counts.items())
+
 def compare(before,after):
+    splits=generate()
     checks={}
     for name in ("validation","transfer"):
         b,a=before[name],after[name]
-        expected=48
-        checks[name+"_complete"]=b["total"]==a["total"]==b["completed"]==a["completed"]==expected
-        checks[name+"_same_cases"]=[r["id"] for r in b["records"]]==[r["id"] for r in a["records"]]
-        checks[name+"_no_regression"]=all(not x["correct"] or y["correct"] for x,y in zip(b["records"],a["records"]))
-    checks["validation_gain"]=after["validation"]["correct"]>before["validation"]["correct"]
-    checks["transfer_gain"]=after["transfer"]["correct"]>before["transfer"]["correct"]
-    checks["validation_at_least_36"]=after["validation"]["correct"]>=36
-    checks["transfer_at_least_36"]=after["transfer"]["correct"]>=36
+        valid=audit_report(b,splits[name]) and audit_report(a,splits[name])
+        checks[name+"_integrity"]=valid
+        checks[name+"_complete"]=valid and b["completed"]==a["completed"]==48
+        checks[name+"_same_cases"]=valid
+        checks[name+"_no_regression"]=valid and all(not x["correct"] or y["correct"] for x,y in zip(b["records"],a["records"]))
+        checks[name+"_gain"]=valid and a["correct"]>b["correct"]
+        checks[name+"_at_least_36"]=valid and a["correct"]>=36
     return {"checks":checks,"pilot_quality_passed":all(checks.values()),
             "external_quality_gate_passed":False,"automatic_promotion":False}
 
