@@ -83,12 +83,16 @@ class Step:
 TOOLS={"arithmetic","linear","linear_system","statistics","logic","science","retrieve"}
 
 def ordered_steps(steps):
-    if not 1<=len(steps)<=12: raise ReasoningError("1 to 12 steps required")
+    if not isinstance(steps,(list,tuple)) or not 1<=len(steps)<=12: raise ReasoningError("1 to 12 steps required")
     mapping={}
     for s in steps:
-        if not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}",s.id) or s.id in mapping or s.tool not in TOOLS:
+        if (not isinstance(s,Step) or not isinstance(s.id,str) or not isinstance(s.tool,str)
+                or not isinstance(s.inputs,dict) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}",s.id)
+                or s.id in mapping or s.tool not in TOOLS):
             raise ReasoningError("Invalid or duplicate step")
-        if len(s.dependencies)>12 or len(set(s.dependencies))!=len(s.dependencies):
+        if (not isinstance(s.dependencies,(tuple,list)) or len(s.dependencies)>12
+                or any(not isinstance(dep,str) for dep in s.dependencies)
+                or len(set(s.dependencies))!=len(s.dependencies)):
             raise ReasoningError("Invalid dependencies")
         mapping[s.id]=s
     visiting=set(); done=set(); ordered=[]
@@ -101,7 +105,10 @@ def ordered_steps(steps):
     for key in mapping:visit(key)
     return ordered
 
-def resolve_inputs(value,dependencies,results,depth=0):
+def resolve_inputs(value,dependencies,results,depth=0,_budget=None):
+    if _budget is None: _budget=[1024]
+    _budget[0]-=1
+    if _budget[0]<0: raise ReasoningError("Input node budget exceeded")
     if depth>12: raise ReasoningError("Input nesting exceeds bounds")
     if isinstance(value,dict):
         if "$ref" in value:
@@ -114,9 +121,9 @@ def resolve_inputs(value,dependencies,results,depth=0):
             if parts[1] not in result or type(result[parts[1]]) not in (str,int,bool):
                 raise ReasoningError("Reference output unavailable")
             return str(result[parts[1]])
-        return {k:resolve_inputs(v,dependencies,results,depth+1) for k,v in value.items()}
+        return {k:resolve_inputs(v,dependencies,results,depth+1,_budget) for k,v in value.items()}
     if isinstance(value,list):
-        return [resolve_inputs(v,dependencies,results,depth+1) for v in value]
+        return [resolve_inputs(v,dependencies,results,depth+1,_budget) for v in value]
     return value
 
 def execute_tool(tool,inputs,knowledge):
@@ -127,7 +134,9 @@ def execute_tool(tool,inputs,knowledge):
         if tool=="statistics": return statistics(**inputs)
         if tool=="logic": return logic_entailment(**inputs)
         if tool=="science": return calculate(**inputs)
-        if tool=="retrieve": return teach(knowledge,**inputs)
+        if tool=="retrieve":
+            if knowledge is None: raise ReasoningError("Knowledge backend unavailable")
+            return teach(knowledge,**inputs)
     except (TypeError,ValueError,KeyError,ZeroDivisionError) as exc:
         raise ReasoningError("Invalid inputs for "+tool) from exc
     raise ReasoningError("Unknown tool")
@@ -143,8 +152,10 @@ def execute_plan(steps,knowledge):
             try:
                 inputs=resolve_inputs(s.inputs,s.dependencies,results)
                 result=execute_tool(s.tool,inputs,knowledge)
+                if not isinstance(result,dict): raise ReasoningError("Invalid tool result")
                 verification=cross_check(s.tool,inputs,result)
-                if verification["status"]=="mismatch":
+                if (verification["status"]=="mismatch"
+                        or (s.tool!="retrieve" and verification["status"]!="verified")):
                     result={"status":"failed","reason":"Independent computational cross-check failed"}
             except ReasoningError as exc:
                 result={"status":"failed","reason":str(exc)}

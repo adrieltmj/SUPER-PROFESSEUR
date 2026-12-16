@@ -60,6 +60,9 @@ def logic_check(inputs,output):
     allowed=mask
     for p in premises:allowed &= evaluate(p)
     counter=allowed & (mask^evaluate(conclusion))
+    if (any(type(output[k]) is not bool for k in ("entailed","premises_satisfiable"))
+            or any(type(output[k]) is not int for k in ("satisfying_assignments","assignments_checked"))):
+        return False
     if output["entailed"] != (counter==0) or output["premises_satisfiable"] != bool(allowed) or output["satisfying_assignments"]!=allowed.bit_count() or output["assignments_checked"]!=n:
         return False
     witness=output["counterexample"]
