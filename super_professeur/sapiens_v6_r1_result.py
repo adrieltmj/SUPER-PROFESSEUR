@@ -29,6 +29,16 @@ def raw_digest(path,reference):
 def verify(root,diagnostic,v3):
     prior=verified_preflight(diagnostic,v3,PLAN_SHA,REPORT_SHA)
     if (root/"aborted.json").exists():raise ValueError("Aborted experiment")
+    from .sapiens_v6_r2_approval import execution_identity
+    if read(root/"execution-identity.json")!=execution_identity():raise ValueError("R2 execution identity mismatch")
+    from .sapiens_v6_error_audit import audit_differences
+    actual=read(root/"historical-audit.json")
+    expected=prior["source_audit"]
+    if audit_differences(expected,actual) or digest(actual)!=digest(expected):raise ValueError("Historical audit changed")
+    if read(root/"historical-audit-check.json")!={"expected_sha256":digest(expected),"actual_sha256":digest(actual),"matched":True,"differences":[],"training_performed":False}:
+        raise ValueError("Historical audit receipt mismatch")
+    if read(root/"runtime-identity-check.json")!={"matched":True,"mismatched_fields":[],"environment_sha256":prior["environment_sha256"],"tokenizer_sha256":prior["tokenizer_sha256"],"base_sha256":prior["base_sha256"],"training_performed":False}:
+        raise ValueError("Runtime receipt mismatch")
     budget=read(root/"runtime-budget.json")
     runtime=budget["runtime_seconds"];arm_budget=budget["arm_seconds"]
     if budget["experiment_sha256"]!=PLAN_SHA or type(runtime) is not int or not 60<=runtime<=TOTAL_SECONDS or type(arm_budget) is not int or not 1<=arm_budget<=ARM_SECONDS or 2*arm_budget+30>runtime:

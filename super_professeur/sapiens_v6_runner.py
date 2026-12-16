@@ -53,11 +53,9 @@ def protocol_plan(protocol):
 
 def authorize(mode,confirmation,commitment,protocol="legacy"):
     if protocol=="reinforced":
-        from .sapiens_v6_r1_approval import TRAINING_ENABLED,PLAN_SHA
         if mode=="train":
-            if not TRAINING_ENABLED or confirmation!="TRAIN-V6-R1-ONCE":
-                raise ValueError("R1 training locked; separate activation required")
-            if commitment!=PLAN_SHA:raise ValueError("Unapproved R1 plan")
+            from .sapiens_v6_r2_approval import authorize_r2
+            authorize_r2(confirmation,commitment)
         elif mode!="preflight" or confirmation!="PREFLIGHT-V6-R1":
             raise ValueError("Explicit R1 diagnostic confirmation required")
         if commitment!=digest(protocol_plan(protocol)):raise ValueError("Experiment commitment mismatch")
@@ -270,6 +268,9 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
             prior=validate_preflight(read(preflight_report),commitment,preflight_sha256)
     p=protocol_plan(protocol);deadline=start+runtime_seconds-15
     out.mkdir(parents=True,exist_ok=False)
+    if mode=="train" and protocol=="reinforced":
+        from .sapiens_v6_r2_approval import execution_identity
+        write(out/"execution-identity.json",execution_identity())
     with watchdog(max(1,deadline-time.monotonic())),tempfile.TemporaryDirectory() as tmp:
         resources=resource_check()
         audit=audit_experiment(v3_archive,v5_archive)
@@ -316,8 +317,11 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
             write(out/"preflight.json",report)
             validate_preflight(report,commitment,digest(report),protocol)
             return
-        if any(prior[k]!=v for k,v in (("environment_sha256",env),("tokenizer_sha256",tok),("base_sha256",base),("tokenizer",info),("source_hashes",hashes))):
-            raise RuntimeError("Runtime differs from approved preflight")
+        mismatches=[k for k,v in (("environment_sha256",env),("tokenizer_sha256",tok),("base_sha256",base),("tokenizer",info),("source_hashes",hashes)) if prior[k]!=v]
+        if protocol=="reinforced":
+            write(out/"runtime-identity-check.json",{"matched":not mismatches,"mismatched_fields":mismatches,
+                 "environment_sha256":env,"tokenizer_sha256":tok,"base_sha256":base,"training_performed":False})
+        if mismatches:raise RuntimeError("Runtime differs from approved preflight")
         restore_snapshot(cpu.torch,adapters,baseline,initial)
         write(out/"preflight-reference.json",{"preflight_sha256":preflight_sha256,"experiment_sha256":commitment,"training_performed":False})
         # R1 may reduce both arm time ceilings equally to reserve export time.

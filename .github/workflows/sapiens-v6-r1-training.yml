@@ -1,4 +1,4 @@
-# INACTIVE DRAFT: separate explicit authorization and commit required.
+# Retired R1 entry point. Historical execution 49752356708; do not retry.
 name: SAPIENS V6-R1 experimental CPU training
 on:
   push:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   experiment:
-    if: github.run_attempt == 1 && github.event.head_commit.message == 'Authorize one V6-R1 CPU training only'
+    if: false && github.run_attempt == 1 && github.event.head_commit.message == 'Authorize one V6-R1 CPU training only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
