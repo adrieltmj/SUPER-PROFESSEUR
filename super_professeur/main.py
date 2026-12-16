@@ -20,6 +20,7 @@ from .sapiens_context import Context
 from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
 from .science_api import build_science_router
+from .sapiens_v7_api import build_v7_router
 from .pedagogy import LESSONS, evaluate
 
 class Attempt(BaseModel):
@@ -179,6 +180,7 @@ def create_app(settings=None):
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
+    app.include_router(build_v7_router(current_user,limit))
     return app
 
 app = create_app()
