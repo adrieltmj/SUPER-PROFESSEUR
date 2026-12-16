@@ -1,0 +1,5 @@
+# TITAN ADAPTIVE — local browser rendering policy
+
+Uses browser hardwareConcurrency and optional coarse deviceMemory hints locally; these are not measured available CPU or RAM. No GPU probing, fingerprint transmission, inference, new model startup or remote execution. Existing server-side inference preflight in sapiens_resources.py is unchanged. Conservative rendering cap of 10 fps if either hint is unknown, 20 fps for at least four reported threads and 4 GiB, 30 fps for at least eight and 8 GiB. Economy mode and reduced-motion preference select 10 fps. Applies to existing orbit and oscillator drawing, not general computing performance. The existing capped time increments can slow playback on a loaded device; 60-second stop remains. No measured energy savings or full hardware qualification.
+
+Focused reconstructed local dependency subset: 265 tests, 101 subtests passed, two added tests and one expanded lifecycle assertion. Node profile and syntax checks passed. Browser rendering, real device resource and GPU measurements, full repository CI and native platform qualification remain pending. No compilation, training, RunPod activation or workflow dispatch.

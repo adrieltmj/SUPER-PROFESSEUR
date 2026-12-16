@@ -42,7 +42,7 @@ function requestAnimationFrame(fn){pending.set(++next,fn);return next}
 function cancelAnimationFrame(id){pending.delete(id)}
 function drawSolid(){draws++}function drawDynamics(){draws++}
 function fire(t){const [id,fn]=pending.entries().next().value;pending.delete(id);fn(t)}
-startDynamics('orbit');assert.equal(pending.size,1);fire(0);fire(100);assert.equal(Number(elements.solidyaw.value),38);
+startDynamics('orbit');assert.equal(pending.size,1);fire(0);fire(20);assert.equal(draws,1);fire(100);assert.equal(Number(elements.solidyaw.value),38);
 startDynamics('oscillator');assert.equal(pending.size,1);fire(200);fire(300);assert.ok(Math.abs(dynTime-0.1)<1e-12);
 document.hidden=true;fire(400);assert.equal(pending.size,0);assert.equal(dynKind,null);
 document.hidden=false;startDynamics('orbit');fire(500);fire(60500);assert.equal(pending.size,0);
