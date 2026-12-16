@@ -11,7 +11,7 @@ def test_structured_panels():
         assert HTML.count(f'id="{ident}"') == 1
     for ident in ('calculation','protocol','observations','commitment'):
         assert f'id="{ident}"' not in HTML
-    assert 'resetForms();resetScratch();resetDesign();resetIndustrial();resetSolid();show(\'Déconnecté.\');' in SCRIPT
+    assert 'resetForms();resetScratch();resetDesign();resetIndustrial();resetSolid();resetDynamics();show(\'Déconnecté.\');' in SCRIPT
     assert 'innerHTML' not in SCRIPT
 
 

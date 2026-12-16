@@ -8,7 +8,7 @@ def test_daedalus_panel():
     for ident in ('daedalus','solidcanvas','solidtype','solidyaw','solidpitch','solidview','solidmeasure'):
         assert HTML.count(f'id="{ident}"') == 1
     assert 'data-panel="daedalus"' in HTML
-    assert 'resetIndustrial();resetSolid();show' in SCRIPT
+    assert 'resetIndustrial();resetSolid();resetDynamics();show' in SCRIPT
     assert 'innerHTML' not in SCRIPT
 
 
