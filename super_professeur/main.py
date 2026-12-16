@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from dataclasses import asdict
 import time
+import asyncio
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -54,7 +55,7 @@ def create_app(settings=None):
     context_results = ContextResults(store)
     if settings.qualified_manifest:
         from .sapiens_qualification import configured_qualified_provider
-        provider = configured_qualified_provider(settings.qualified_manifest, settings.qualified_manifest_sha256)
+        provider = configured_qualified_provider(settings.qualified_manifest, settings.qualified_manifest_sha256, warm_cache=settings.warm_cpu_cache)
     else:
         provider = configured_provider(settings.local_model,settings.local_model_fallback)
 
@@ -67,7 +68,11 @@ def create_app(settings=None):
         science.initialize()
         context.initialize()
         context_results.initialize()
-        yield
+        try:
+            yield
+        finally:
+            if settings.warm_cpu_cache:
+                await asyncio.to_thread(provider.providers[0].runner.close)
 
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
     app.state.store, app.state.auth = store, auth
