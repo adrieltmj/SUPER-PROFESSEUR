@@ -104,10 +104,15 @@ def parse_question(question,previous=None):
         if m:
             a,b=m.groups()
             return arithmetic_step(op,b,a) if op=="subtract" else arithmetic_step(op,a,b)
-    m=re.fullmatch(r"(?:puis |then )?(additionne|ajoute|add|multiplie par|multiply by|divise par|divide by|soustrais|subtract) ("+NUM+r") (?:au résultat précédent|du résultat précédent|the previous result|from the previous result|to the previous result)",q)
+    m=re.fullmatch(r"(?:puis |then )?(additionne|ajoute|add|multiplie par|multiply by|divise par|divide by|soustrais|subtract) ("+NUM+r") (au résultat précédent|du résultat précédent|the previous result|from the previous result|to the previous result)",q)
     if m:
         if previous is None:raise ReasoningError("Previous numeric result required")
         op={"additionne":"add","ajoute":"add","add":"add","multiplie par":"multiply","multiply by":"multiply","divise par":"divide","divide by":"divide","soustrais":"subtract","subtract":"subtract"}[m[1]]
+        allowed_suffixes={"add":{"au résultat précédent","to the previous result"},
+                          "subtract":{"du résultat précédent","from the previous result"},
+                          "multiply":{"the previous result"},"divide":{"the previous result"}}
+        if m[3] not in allowed_suffixes[op]:
+            raise ReasoningError("Ambiguous follow-up operation")
         return arithmetic_step(op,previous,m[2])
     m=re.fullmatch(r"(?:puis|then) (?:multiplie|multiply|divise|divide) (?:le résultat|the result) (?:par|by) ("+NUM+r")",q)
     if m:
@@ -126,6 +131,8 @@ def parse_question(question,previous=None):
     # Explicit units and conventional SI quantities only.
     m=re.fullmatch(r"(?:distance à|distance a|distance at|travel at) ("+NUM+r") m/s (?:pendant|for) ("+NUM+r") (?:s|secondes|seconds)",q)
     if m:
+        if Fraction(m[1])<0 or Fraction(m[2])<0:
+            raise ReasoningError("Distance requires nonnegative speed and duration")
         return Parsed((Step("s1","science",{"protocol":"constant-acceleration-v1","inputs":{"velocity":m[1],"acceleration":"0","seconds":m[2]}}),),"results.displacement_m","physics_distance")
     m=re.fullmatch(r"(?:énergie cinétique|energie cinetique|kinetic energy) (?:de|of) ("+NUM+r") kg (?:à|a|at) ("+NUM+r") m/s",q)
     if m:
