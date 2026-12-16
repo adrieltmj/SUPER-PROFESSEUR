@@ -1,0 +1,29 @@
+{
+  "scope": "v5_development_final_and_v6_method_probes",
+  "source_commit": "6ed5c3eb9b8c7997cbac9c30f947b37abb974d2c",
+  "archive_commitments": {
+    "development": "f7ec7a9b302c795047c8bcd1bddde50c512f7118a3ed927eece46983dd7b8239",
+    "final": "3c5c4565417f5c02c146b7568eb4cb5189dd1f835a8bd3d485ca42e0f20188cf",
+    "method_probes": "ef1500cda9cc9dc37c6649de96d1c772bcc19837802de947c22b15575f39040e"
+  },
+  "all_three_commitments_match": true,
+  "report": {
+    "corrective_sha256": "412706794cd51bf6b3e2fc3fc1d3eb49d8b578420cd1514d8366dbf600984755",
+    "historical_sha256": "fd409a09cc26d40e3689c83fdb2e048d6f6c5f27596de800e98dbd774362630a",
+    "source_counts": {
+      "v5_development": 56,
+      "v5_final": 84,
+      "v6_method_probes": 20
+    },
+    "exact_collisions": [],
+    "template_review": [],
+    "exact_overlap_free": true,
+    "manual_review_required": false,
+    "semantic_independence_verified": false,
+    "historical_coverage_verified": false,
+    "training_authorized": false
+  },
+  "full_inventory_verified": false,
+  "training_performed": false,
+  "qualification_performed": false
+}
