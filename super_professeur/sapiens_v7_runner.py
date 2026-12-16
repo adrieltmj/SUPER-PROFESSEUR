@@ -4,6 +4,7 @@ The separate progressive curriculum is not executed by this pilot.
 import argparse
 import json
 import math
+import multiprocessing
 import time
 import tempfile
 from pathlib import Path
@@ -26,11 +27,7 @@ from .sapiens_v7_gradients import measure_delta,validate_update_evidence
 from .sapiens_v7_consolidation import verify_snapshot
 from .sapiens_v7_audit import analyze_archive
 
-TRAINING_ENABLED=False
-
-def authorize(confirmation,commitment):
-    # No activation procedure is implemented yet. Stage 09 must add an independent gate.
-    raise PermissionError("V7 experimental execution is locked pending separate authorization")
+from .sapiens_v7_approval import authorize,TRAINING_ENABLED
 
 def check_update(entry,record,expected_before,generation,optimizer_step):
     audit_step("supervised",entry,record["optimization"])
@@ -142,8 +139,7 @@ def replay(folder,report,prior,reference):
             "release_ready":False,"automatic_promotion":False}
 
 def execute(confirmation,commitment,v3,v5,diagnostic,r2,out,runtime_seconds=1380,allow_download=False):
-    authorize(confirmation,commitment)
-    # Unreachable in stage 08. Stage 09 must implement the authorization and outer supervisor.
+    identity=authorize(confirmation,commitment)
     if commitment!=digest(plan()) or type(runtime_seconds) is not int or not 360<=runtime_seconds<=1380:
         raise ValueError("Invalid plan or budget")
     start=time.monotonic();deadline=start+runtime_seconds-15
@@ -151,6 +147,7 @@ def execute(confirmation,commitment,v3,v5,diagnostic,r2,out,runtime_seconds=1380
         prior=verified_preflight(diagnostic,v3,PLAN_SHA,REPORT_SHA)
         audit=analyze_archive(r2,v3,diagnostic)
         out.mkdir(parents=True,exist_ok=False);write(out/"historical-r2.json",audit)
+        write(out/"execution-identity.json",identity)
         verify_historical_audit(prior["source_audit"],audit_experiment(v3,v5),out)
         resource_check()
         directory=Path(tmp);previous,hashes=unpack_source(v3,directory)
@@ -169,12 +166,16 @@ def execute(confirmation,commitment,v3,v5,diagnostic,r2,out,runtime_seconds=1380
         reference=tensor_fingerprints(verified_members(v3,V3_SHA,("adapter.safetensors",))["adapter.safetensors"])
         baseline=out/"baseline.safetensors";snapshot(baseline,adapters);verify_snapshot(baseline,reference,initial)
         budget=allocate_arm_seconds(deadline-time.monotonic(),prior["evaluation_seconds"])
+        write(out/"runtime-budget.json",{"runtime_seconds":runtime_seconds,"arm_seconds":budget,"plan_sha256":commitment})
         results={}
         try:
             for policy in POLICIES:
                 folder=out/policy
-                report=trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,reference,min(deadline-10,time.monotonic()+budget))
-                results[policy]=replay(folder,report,prior,reference)
+                begin=time.monotonic()
+                report=trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,reference,min(deadline-10,begin+budget))
+                elapsed=time.monotonic()-begin
+                if elapsed>budget:raise RuntimeError("Arm budget exceeded")
+                results[policy]={**replay(folder,report,prior,reference),"elapsed_seconds":elapsed}
             check_deadline(deadline)
             write(out/"comparison.json",{"arms":results,"matched_exposure":True,"total_updates":48,
                   "elapsed_seconds":time.monotonic()-start,"causal_superiority_verified":False,
@@ -184,7 +185,33 @@ def execute(confirmation,commitment,v3,v5,diagnostic,r2,out,runtime_seconds=1380
             write(out/"aborted.json",{"restored_sha256":tensor_digest(adapters),"release_ready":False})
             raise
 
-if __name__=="__main__":
+def supervise(args,seconds):
+    # Authorization checked in parent and worker; no retry.
+    authorize(args[0],args[1])
+    if type(seconds) is not int or not 360<=seconds<=1380 or args[7]!=seconds:raise ValueError("Invalid supervisor budget")
+    process=multiprocessing.get_context("spawn").Process(target=execute,args=args)
+    process.start()
+    try:
+        process.join(seconds-5)
+        if process.is_alive():
+            process.kill();process.join(5)
+            raise RuntimeError("V7 supervisor timeout")
+        if process.exitcode!=0:raise RuntimeError("V7 worker failed")
+    finally:
+        if process.is_alive():process.kill();process.join(1)
+
+def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--plan",action="store_true",required=True)
-    parser.parse_args();print(json.dumps({"plan":plan(),"sha256":digest(plan()),"training_enabled":False},indent=2))
+    parser.add_argument("--mode",choices=("plan","train"),default="plan")
+    parser.add_argument("--confirm");parser.add_argument("--commitment")
+    for k in ("v3","v5","diagnostic","r2","output"):parser.add_argument("--"+k,type=Path)
+    parser.add_argument("--runtime-seconds",type=int,default=1380)
+    parser.add_argument("--allow-download",action="store_true")
+    a=parser.parse_args()
+    if a.mode=="plan":
+        print(json.dumps({"plan":plan(),"sha256":digest(plan()),"training_enabled":TRAINING_ENABLED},indent=2));return
+    authorize(a.confirm,a.commitment)
+    if not all((a.v3,a.v5,a.diagnostic,a.r2,a.output)):parser.error("Pinned archives and fresh output required")
+    supervise((a.confirm,a.commitment,a.v3,a.v5,a.diagnostic,a.r2,a.output,a.runtime_seconds,a.allow_download),a.runtime_seconds)
+
+if __name__=="__main__":main()
