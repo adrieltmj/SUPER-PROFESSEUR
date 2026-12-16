@@ -1,0 +1,38 @@
+name: V7 read-only R2 evidence
+on:
+  push:
+    branches: ['sapiens/v7-audit-exploration']
+    paths: ['.github/workflows/sapiens-v7-readonly.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve pinned historical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16979479017/zip > r2.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16922420234/zip > v3.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16975004915/zip > r1.zip
+      - run: python -m pip install '.[test]'
+      - name: Audit only
+        env:
+          V7_REAL_ARCHIVES: ${{ github.workspace }}
+        run: |
+          python -m pytest -q -s tests/test_sapiens_v7_exploration.py
+          python -m super_professeur.sapiens_v7_audit --archive r2.zip --v3 v3.zip --diagnostic r1.zip > v7-audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v7-readonly-audit
+          path: v7-audit.json
+          retention-days: 14
