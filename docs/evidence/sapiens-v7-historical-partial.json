@@ -1,0 +1,46 @@
+{
+  "scope": "partial_offline_historical_screening",
+  "source_commit": "f12790f686f7fd09f8e642ecc572e3cd1a65d5db",
+  "diagnostic_run": 49770448514,
+  "original_corpus_sha256": "cfd670c8500cc884eb1f2e9ce6ef105119ed9de0d1c3bf5feb65f0a5e0320026",
+  "original_digest_matches_archived": true,
+  "corrective_rows": 960,
+  "offline_tests_passed": 159,
+  "offline_tests_failed": 0,
+  "report": {
+    "corrective_sha256": "412706794cd51bf6b3e2fc3fc1d3eb49d8b578420cd1514d8366dbf600984755",
+    "historical_sha256": "bb29c18fc60117470ade58e20a009503ed3f5cc9b85b1cf96e76152b6ad01a71",
+    "source_counts": {
+      "v7_original": 224
+    },
+    "exact_collisions": [],
+    "template_review": [],
+    "exact_overlap_free": true,
+    "manual_review_required": false,
+    "semantic_independence_verified": false,
+    "historical_coverage_verified": false,
+    "training_authorized": false
+  },
+  "archives_inspected": [
+    {
+      "id": 16922420234,
+      "sha256": "0c37967a0d5af8f4fb22a8a716bad44d180a57727aa29fb9e83f73cc59e941ca"
+    },
+    {
+      "id": 16969446339,
+      "sha256": "d8a4b1f98f8b8c3bbca3ecf8db6b5cf4799702762fbb243af6e2b53f145db46d"
+    },
+    {
+      "id": 16975004915,
+      "sha256": "08265a6db3decf3588ff9a1a955ea761ca8433963a2aa18d2f739af44741780f"
+    },
+    {
+      "id": 16979479017,
+      "sha256": "e6d8b7c31635cab9b0aa3b692c43e9f6cdc49d2c19cc7e1294a940df11886b43"
+    }
+  ],
+  "full_legacy_inventory_executed": false,
+  "training_performed": false,
+  "qualification_performed": false,
+  "release_ready": false
+}
