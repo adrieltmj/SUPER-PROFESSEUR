@@ -1,0 +1,5 @@
+# HEPHAESTUS INDUSTRIAL — nominal object editing
+
+Adds object selection by list, replacement, deletion, signed translation, 90-degree rotation (segment about first point, rectangle anchored at upper-left, circle unchanged), and a nominal dimension annotation for the selected primitive. Invalid transformations are rejected before modifying the object. The original remove-last command is labeled accurately; no full undo history, normalized dimension arrows, tolerance stack, manufacturing approval, persistence or direct manipulation. Coordinates are decimal inputs and geometry uses floating-point arithmetic; displayed dimensions are rounded. Selection validation guards empty plans even if the shared UI runner re-enables controls.
+
+Focused local dependency subset: 242 tests and 101 subtests passed (2 new tests), Node geometry assertions and script syntax passed. Browser interactions and rendering, full repository CI, and device qualification remain pending. No inference, training, compilation or RunPod activation.
