@@ -1,0 +1,5 @@
+# AEGIS FINAL — request guard
+
+Replaces header-only body limiting with bounded ASGI receive/replay, checks actual length and ambiguous framing, caps body chunks at 1024 and read time at 15 seconds, preserves existing required Content-Length for POST/PUT/PATCH. Applies no-store, nosniff, frame denial and no-referrer on guard responses and downstream responses passing the guard, preserving the studio CSP. Generic 422 schema errors avoid echoing sensitive input but provide less field-level feedback. Application factory registers both protections.
+
+Focused local reconstructed subset: 263 tests and 101 subtests passed, 12 new tests including synthetic ASGI framing, timeout, replay and isolated FastAPI schema errors. This is not full application CI, real reverse-proxy/parser testing, external penetration testing, complete authentication audit or platform qualification. Outer server errors and upstream memory/concurrency limits need separate validation. Main unchanged. No inference, training, compilation, CI dispatch or RunPod activation.

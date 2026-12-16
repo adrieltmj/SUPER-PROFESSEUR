@@ -4,6 +4,8 @@ from dataclasses import asdict
 import time
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from .sapiens_v7_security import RequestGuard, redacted_validation_error
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from . import __version__
@@ -68,20 +70,8 @@ def create_app(settings=None):
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
     app.state.store, app.state.auth = store, auth
 
-    @app.middleware("http")
-    async def security(request, call_next):
-        if request.method in ("POST", "PUT", "PATCH"):
-            length = request.headers.get("content-length")
-            # Bounded bodies even when clients omit Content-Length.
-            if length is not None and (not length.isdecimal() or len(length)>10 or int(length)>settings.max_request_bytes):
-                return JSONResponse({"detail":"Request too large"}, status_code=413)
-            if length is None:
-                return JSONResponse({"detail":"Content-Length required"}, status_code=411)
-        response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["X-Frame-Options"] = "DENY"
-        return response
+    app.add_middleware(RequestGuard,max_bytes=settings.max_request_bytes)
+    app.add_exception_handler(RequestValidationError,redacted_validation_error)
 
     @app.exception_handler(RateLimited)
     async def limited(request, exc):
