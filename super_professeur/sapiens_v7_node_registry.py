@@ -60,17 +60,21 @@ class NodeRegistry:
         with self.lock:
             self.nodes[node] = Node(frozenset(backends), slots, ram, self.clock())
 
-    def reserve(self, backend, ram, *, authorized=False, seconds=30):
+    def reserve(self, backend, ram, *, authorized=False, seconds=30, target_node=None):
         if authorized is not True:
             raise NodeUnavailable('Explicit planning authorization required')
         if not isinstance(backend, str) or backend not in BACKENDS or not _int(ram, MIB, 2**50) or not _int(seconds, 1, 120):
             raise ValueError('Invalid reservation')
+        if target_node is not None and (not _id(target_node) or target_node not in self.allowed):
+            raise NodeUnavailable('Target node not permitted')
         with self.lock:
             now = self.clock()
             if len(self.leases) >= 128:
                 raise NodeUnavailable('Reservation limit reached')
             candidates = []
             for name, node in self.nodes.items():
+                if target_node is not None and name != target_node:
+                    continue
                 active = [x for x in self.leases.values() if x.node == name]
                 if not 0 <= now-node.seen <= 15 or any(now >= x.deadline for x in active):
                     continue

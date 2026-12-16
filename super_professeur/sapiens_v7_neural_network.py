@@ -171,17 +171,17 @@ class NeuralCoordinator(DurableRegistry):
         if not hex_id(token) or self.pins.get(node)!=pin or not hex_id(request,64) or state not in ('prepared','dispatched','completed','cancelled') or (state=='completed')!=(result is not None):raise TaskRefused('Invalid stored job')
         return dict(token=token,node=node,pin=pin,request=request,state=state,result=None if result is None else parse(result.encode('ascii')))
 
-    def prepare(self,jid,p,ram,*,authorized=False):
+    def prepare(self,jid,p,ram,*,authorized=False,target_node=None):
         if authorized is not True or not hex_id(jid):raise TaskRefused('Unapproved job')
         request=validate(p)
         # The caller supplies a conservative host RAM allowance, not GPU capacity.
         with self.lock,self._transaction() as db:
             self._load(db);job=self._job(db,jid)
             if job is not None:
-                if job['request']!=request:raise TaskRefused('Job conflict')
+                if job['request']!=request or (target_node is not None and job['node']!=target_node):raise TaskRefused('Job conflict')
                 return job
             if db.execute('SELECT COUNT(*) FROM neural_jobs').fetchone()[0]>=4096:raise TaskRefused('History full')
-            lease=self.planner.reserve(p['backend'],ram,authorized=True,seconds=120)
+            lease=self.planner.reserve(p['backend'],ram,authorized=True,seconds=120,target_node=target_node)
             db.execute('INSERT INTO reservations VALUES (?,?,?,?,?,?)',(lease.token,lease.node,lease.backend,lease.ram,lease.deadline,self.epoch))
             db.execute('INSERT INTO neural_jobs VALUES (?,?,?,?,?,?,NULL)',(jid,lease.token,lease.node,self.pins[lease.node],request,'prepared'))
             return self._job(db,jid)
