@@ -1,0 +1,58 @@
+name: SAPIENS V4 read-only full-model preflight
+on:
+  push:
+    branches: ['diagnostic/v4-model-preflight-20261216']
+    paths: ['.github/workflows/sapiens-v4-model-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-training
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.event.head_commit.message == 'Authorize one V4 full-model CPU preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify resources before installation
+        run: |
+          python - <<'PY'
+          import shutil
+          from super_professeur.sapiens_resources import detect, GIB
+          r=detect()
+          free=shutil.disk_usage('.').free
+          if r.logical_cpus < 2 or r.available_ram is None or r.available_ram < 4*GIB or free < 4*GIB:
+              raise SystemExit('Insufficient resources')
+          print({'cpu':r.logical_cpus,'available_ram':r.available_ram,'free_disk':free})
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: v3-mixed
+          run-id: 49626897144
+          github-token: ${{ github.token }}
+          path: v3-mixed
+      - run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install '.[test]' 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'safetensors==0.8.0'
+      - name: Verify optional tensor tests
+        run: python -m pytest -q tests/test_sapiens_method_learning.py tests/test_sapiens_v4_model_preflight.py tests/test_sapiens_v4_evidence_runner.py -k 'ranking_prefers_correct or masked_completion or real_tensor_rollback or encoding_preflight or missing_target'
+      - name: Restore V3 and validate full base without optimizer
+        run: |
+          mkdir -p v4-model-preflight
+          python -m super_professeur.sapiens_v4_model_preflight --source v3-mixed --output v4-model-preflight/report.json --confirm PREFLIGHT-V4 --allow-download
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v4-model-preflight
+          path: v4-model-preflight
+          retention-days: 14
+          if-no-files-found: warn
