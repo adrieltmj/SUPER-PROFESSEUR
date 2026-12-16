@@ -24,6 +24,12 @@ CREATE TABLE IF NOT EXISTS auth_limits (
 );
 """
 
+REQUIRED_TABLES = {"users", "sessions", "attempts", "auth_limits"}
+
+def schema_ready(db):
+    names = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return db.execute("PRAGMA user_version").fetchone()[0] == 1 and REQUIRED_TABLES <= names
+
 class Store:
     def __init__(self, path: str):
         self.path = path
@@ -50,9 +56,12 @@ class Store:
             if version == 0:
                 db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA + "\nPRAGMA user_version=1;\nCOMMIT;")
 
+            if not schema_ready(db):
+                raise RuntimeError("Incomplete database schema")
+
     def ready(self):
         with self.connect() as db:
-            return db.execute("PRAGMA user_version").fetchone()[0] == 1
+            return schema_ready(db)
 
     def add_attempt(self, user_id, lesson_id, correct, now):
         with self.connect() as db:
