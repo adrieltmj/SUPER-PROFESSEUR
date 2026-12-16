@@ -24,6 +24,8 @@ class Publication:
     kind: str = "unknown"
 
     def __post_init__(self):
+        if not all(isinstance(v,str) for v in (self.doi,self.title,self.kind)):
+            raise ValueError("Invalid publication field types")
         if not re.fullmatch(r"10\.[0-9]{4,9}/[^\s\x00-\x1f\x7f]{1,300}",self.doi) or self.doi!=self.doi.lower():
             raise ValueError("Invalid normalized DOI")
         if not self.title.strip() or len(self.title)>500 or len(self.kind)>80:

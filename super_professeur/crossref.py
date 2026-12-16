@@ -42,8 +42,16 @@ def acquire(query,rows=10,transport=fetch):
         if not isinstance(item,dict): continue
         try:
             doi=item["DOI"].strip().lower()
-            title=item["title"][0].strip()
-            date=item.get("published",{}).get("date-parts",[])
+            titles=item["title"]
+            if not isinstance(titles,list) or not titles or not isinstance(titles[0],str):
+                continue
+            title=titles[0].strip()
+            published=item.get("published",{})
+            if not isinstance(published,dict):
+                continue
+            date=published.get("date-parts",[])
+            if not isinstance(date,list) or (date and not isinstance(date[0],list)):
+                continue
             year=date[0][0] if date and date[0] else None
             pub=Publication(doi,title,year,item.get("type","unknown"))
         except (KeyError,IndexError,AttributeError,TypeError,ValueError):
