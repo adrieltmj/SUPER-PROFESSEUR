@@ -63,3 +63,41 @@ def postprocess(report, *, suite_sha256, adapter_sha256, expected_ids, reviewed)
                 source_authenticated=False, semantic_verified=False,
                 neural_score_changed=False, model_calls=0, training_performed=False,
                 qualification_performed=False, eligible_for_teaching_as_fact=False)
+
+
+def postprocess_bound(report, *, suite_rows, suite_sha256, adapter_sha256,
+                      observations_sha256, reviewed):
+    """Bind offline assistance to a separately committed suite and report.
+
+    The caller must acquire commitments through a trusted channel. This checks
+    integrity, not provenance or scientific truth. Reference answers in the
+    suite are hashed but are never passed to the arithmetic assistant.
+    """
+    if not _hash(suite_sha256) or not _hash(observations_sha256):
+        raise ValueError('invalid commitment')
+    if type(suite_rows) is not list or not 1 <= len(suite_rows) <= 512:
+        raise ValueError('invalid suite')
+    by_id = {}
+    for row in suite_rows:
+        if (type(row) is not dict or not _hash(row.get('id'))
+                or row['id'] in by_id or type(row.get('question')) is not str
+                or not row['question'].strip() or len(row['question']) > 2000
+                or type(row.get('kind')) is not str
+                or row['kind'] not in ('method', 'exact', 'rational')):
+            raise ValueError('invalid suite row')
+        by_id[row['id']] = row
+    if digest(suite_rows) != suite_sha256 or digest(report) != observations_sha256:
+        raise ValueError('commitment mismatch')
+    if type(reviewed) is not dict:
+        raise ValueError('invalid review scope')
+    for ident, review in reviewed.items():
+        if ident not in by_id or type(review) is not dict or by_id[ident]['kind'] != 'method':
+            raise ValueError('unsupported review scope')
+        if review.get('question') != by_id[ident]['question']:
+            raise ValueError('review question mismatch')
+    result = postprocess(report, suite_sha256=suite_sha256, adapter_sha256=adapter_sha256,
+                         expected_ids=list(by_id), reviewed=reviewed)
+    if result['observations_sha256'] != observations_sha256:
+        raise ValueError('observation commitment mismatch')
+    return dict(result, suite_commitment_matched=True, observation_commitment_matched=True,
+                review_questions_matched=True)
