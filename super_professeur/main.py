@@ -27,6 +27,7 @@ from .sapiens_api import build_sapiens_router
 from .science_api import build_science_router
 from .sapiens_v7_api import build_v7_router
 from .sapiens_v7_studio import build_studio_router
+from .professeur_ui import build_professeur_router
 from .pedagogy import LESSONS, evaluate
 
 class Attempt(BaseModel):
@@ -181,6 +182,7 @@ def create_app(settings=None):
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
     app.include_router(build_v7_router(current_user,limit))
     app.include_router(build_studio_router())
+    app.include_router(build_professeur_router(knowledge,current_user,limit,provider))
     app.include_router(build_titan_router(current_user,limit,resources))
     return app
 
