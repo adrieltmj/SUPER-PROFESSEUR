@@ -179,7 +179,7 @@ def optimize(cpu,adapters,sources,suites,out):
         raise
     finally:model.eval()
 
-def execute(archive,out,mode,allow_download=False):
+def execute(archive,out,mode,allow_download=False,*,approved_preflight=None):
     if mode not in ("preflight","train"):raise ValueError("Unexpected mode")
     resources=resource_check();software=audit()
     sources={**anchors(),"corrective":corrective_corpus()};suites=evidence()
@@ -205,6 +205,9 @@ def execute(archive,out,mode,allow_download=False):
           "source_archive_sha256":SOURCE_SHA,"tokenizer":token_info,"adapter_sha256":initial,
           "forward_loss":float(loss),"restore_verified":True,"perturbation_restore":restoration,"training_performed":False})
         if mode=="preflight":return
+        if approved_preflight is not None:
+            from .sapiens_v5_authorized_training import verify_runtime
+            verify_runtime(approved_preflight,read(out/"preflight.json"))
         result=optimize(cpu,adapters,sources,suites,out)
         result["source_hashes"]=hashes;result["source_archive_sha256"]=SOURCE_SHA
         result["suite_commitments"]={k:digest(v) for k,v in suites.items()}

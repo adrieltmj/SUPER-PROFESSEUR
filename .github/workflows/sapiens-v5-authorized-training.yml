@@ -1,0 +1,64 @@
+name: SAPIENS V5 authorized CPU training
+on:
+  push:
+    branches: ['training/v5-cpu-20261216']
+    paths: ['.github/workflows/sapiens-v5-authorized-training.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-training
+  cancel-in-progress: false
+jobs:
+  train:
+    if: github.event.head_commit.message == 'Authorize one V5 CPU training'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check CPU resources
+        run: python -c 'from super_professeur.sapiens_v3_runner import resource_check; print(resource_check())'
+      - name: Download and verify authorized immutable artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16922420234/zip > v3-source.zip
+          gh api repos/${{ github.repository }}/actions/artifacts/16967352895/zip > v5-diagnostic.zip
+          echo '0c37967a0d5af8f4fb22a8a716bad44d180a57727aa29fb9e83f73cc59e941ca  v3-source.zip' | sha256sum --check
+          echo 'c15f61510ceebff6b313908bd03a32613be236dacf4ba07fa4aae75effd12975  v5-diagnostic.zip' | sha256sum --check
+          python -c 'from pathlib import Path; from super_professeur.sapiens_v5_authorized_training import load_approved; load_approved(Path("v5-diagnostic.zip"))'
+      - run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install '.[test]' 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'safetensors==0.8.0'
+      - name: Verify authorization and restoration contracts
+        run: python -m pytest -q tests/test_sapiens_v5_authorized_training.py tests/test_sapiens_v5_integration_audit.py tests/test_sapiens_v5_runner.py
+      - name: Execute one bounded V5 experiment
+        timeout-minutes: 25
+        run: |
+          python -m super_professeur.sapiens_v5_authorized_training --source-archive v3-source.zip --diagnostic-archive v5-diagnostic.zip --output v5-training --confirm TRAIN-V5-ONCE --allow-download
+      - name: Replay training evidence without further inference
+        run: |
+          python - <<'PY'
+          import tempfile
+          from pathlib import Path
+          from super_professeur.sapiens_v5_runner import unpack_source
+          from super_professeur.sapiens_v5_qualification import replay
+          with tempfile.TemporaryDirectory() as t:
+              previous,hashes=unpack_source(Path('v3-source.zip'),Path(t))
+              r,_,_=replay(previous,hashes,Path('v5-training'))
+              print({'optimizer_steps':r['optimizer_steps'],'examples':r['examples'],'selected_step':r['selection']['selected_step'],'weights_changed':r['weights_changed']})
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v5-training
+          path: v5-training
+          retention-days: 14
+          if-no-files-found: warn
