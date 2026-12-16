@@ -1,4 +1,4 @@
-# Draft only. This branch is deliberately not a trigger branch.
+# One explicitly authorized CPU diagnostic. No training or retry.
 name: SAPIENS V6 diagnostic CPU only
 on:
   push:
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
-    if: github.event.head_commit.message == 'Authorize one V6 CPU diagnostic only'
+    if: github.run_attempt == 1 && github.event.head_commit.message == 'Authorize one V6 CPU diagnostic only'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
