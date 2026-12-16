@@ -11,23 +11,23 @@ def checked_entailment(premises,conclusion):
 def consistency(premises):
     if not isinstance(premises,list) or len(premises)>12:
         raise ReasoningError("At most twelve premises")
-    # A tautology is true under all assignments. Use a variable already in
-    # the input when possible, to avoid increasing the eight-variable bound.
+    # Only satisfiability matters here, not entailment of the conclusion.
+    # Use a single existing variable to stay within the shared node bound.
     def first(expr):
         for _ in range(13):
             if isinstance(expr,str):return expr
             if not isinstance(expr,list) or len(expr)<2:break
             expr=expr[1]
         raise ReasoningError("Invalid or deeply nested premise")
-    name=first(premises[0]) if premises else "P"
-    tautology=["implies",name,name]
-    result=checked_entailment(premises,tautology)
-    if result["premises_satisfiable"]:
+    def satisfiable(items):
+        name=first(items[0]) if items else "P"
+        return checked_entailment(items,name)["premises_satisfiable"]
+    if satisfiable(premises):
         return {"status":"consistent","contradiction_indices":[],"verified":True,"method":"dual_truth_table"}
     core=list(range(len(premises)))
     for index in tuple(core):
         remaining=[i for i in core if i!=index]
-        if not checked_entailment([premises[i] for i in remaining],tautology)["premises_satisfiable"]:
+        if not satisfiable([premises[i] for i in remaining]):
             core=remaining
     return {"status":"inconsistent","contradiction_indices":core,
             "verified":True,"method":"deletion_minimal_unsatisfiable_subset",
@@ -68,7 +68,7 @@ def proof(premises,conclusion,steps):
             ok=len(args)==2 and (hs(a,b) or hs(b,a))
         else:raise ReasoningError("Unsupported proof rule")
         accepted=ok and semantic["entailed"] and semantic["premises_satisfiable"]
-        trace.append({"index":len(known),"rule":rule,"expression":expr,"accepted":accepted})
+        trace.append({"index":len(known),"rule":rule,"refs":list(refs),"expression":expr,"accepted":accepted})
         if not accepted:
             return {"status":"invalid_proof","verified":False,"failed_step":index+1,"trace":trace,
                     "counterexample":semantic["counterexample"]}
