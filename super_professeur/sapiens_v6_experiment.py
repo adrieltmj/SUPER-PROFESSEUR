@@ -115,9 +115,16 @@ def audit_step(arm,entry,record):
         raise ValueError("Invalid gradient clipping evidence")
     return value
 
-def replay_trial(arm,trial,base_sha256):
+def selected_plan(protocol):
+    if protocol=="legacy":return experiment()
+    if protocol=="reinforced":
+        from .sapiens_v6_reinforced import reinforced_plan
+        return reinforced_plan()
+    raise ValueError("Unknown protocol")
+
+def replay_trial(arm,trial,base_sha256,protocol="legacy"):
     """Validate completed evidence and reconstruct retention decisions."""
-    p=experiment();validate_hash(base_sha256)
+    p=selected_plan(protocol);validate_hash(base_sha256)
     if arm not in ARMS or not isinstance(trial,dict) or trial.get("arm")!=arm or trial.get("experiment_sha256")!=digest(p):
         raise ValueError("Wrong trial")
     if trial.get("initial_adapter_sha256")!=SOURCE_ADAPTER:raise ValueError("Wrong initial adapter")
@@ -153,14 +160,14 @@ def replay_trial(arm,trial,base_sha256):
             "baseline_observations_sha256":digest([checks[0]["development"],checks[0]["methods"]]),
             "trial_sha256":digest(trial)}
 
-def compare_trials(trials,base_sha256,total_elapsed_seconds):
+def compare_trials(trials,base_sha256,total_elapsed_seconds,protocol="legacy"):
     if not isinstance(trials,dict) or set(trials)!=set(ARMS):raise ValueError("Both arms required")
-    result={k:replay_trial(k,trials[k],base_sha256) for k in ARMS}
+    result={k:replay_trial(k,trials[k],base_sha256,protocol) for k in ARMS}
     if any(len({r[k] for r in result.values()})!=1 for k in ("environment_sha256","tokenizer_sha256","baseline_observations_sha256")):
         raise ValueError("Unmatched baseline or environment")
     if not finite_nonnegative(total_elapsed_seconds) or not sum(r["elapsed_seconds"] for r in result.values())<=total_elapsed_seconds<=TOTAL_SECONDS:
         raise ValueError("Total budget exceeded")
     matched=len({r["steps"] for r in result.values()})==1
-    return {"experiment_sha256":digest(experiment()),"arms":result,"matched_exposure":matched,
+    return {"experiment_sha256":digest(selected_plan(protocol)),"arms":result,"matched_exposure":matched,
             "total_elapsed_seconds":total_elapsed_seconds,"causal_superiority_verified":False,
             "automatic_promotion":False,"release_ready":False}

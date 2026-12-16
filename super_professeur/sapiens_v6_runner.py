@@ -53,8 +53,13 @@ def protocol_plan(protocol):
 
 def authorize(mode,confirmation,commitment,protocol="legacy"):
     if protocol=="reinforced":
-        if mode!="preflight" or confirmation!="PREFLIGHT-V6-R1":
-            raise ValueError("Reinforced protocol permits diagnostic only")
+        from .sapiens_v6_r1_approval import TRAINING_ENABLED,PLAN_SHA
+        if mode=="train":
+            if not TRAINING_ENABLED or confirmation!="TRAIN-V6-R1-ONCE":
+                raise ValueError("R1 training locked; separate activation required")
+            if commitment!=PLAN_SHA:raise ValueError("Unapproved R1 plan")
+        elif mode!="preflight" or confirmation!="PREFLIGHT-V6-R1":
+            raise ValueError("Explicit R1 diagnostic confirmation required")
         if commitment!=digest(protocol_plan(protocol)):raise ValueError("Experiment commitment mismatch")
         return
     if protocol!="legacy":raise ValueError("Unknown protocol")
@@ -146,15 +151,15 @@ def optimize_step(cpu,params,optimizer,arm,entry,encoded):
     optimizer.zero_grad(set_to_none=True)
     return record
 
-def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline,expected_baseline):
-    p=experiment();torch=cpu.torch;initial=p["initial_adapter_sha256"];start=time.monotonic()
+def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline,expected_baseline,protocol="legacy"):
+    p=protocol_plan(protocol);torch=cpu.torch;initial=p["initial_adapter_sha256"];start=time.monotonic()
     deadline=min(deadline,start+ARM_SECONDS)
     out.mkdir()
     restore_snapshot(torch,adapters,baseline,initial)
     torch.manual_seed(SEED)
     params=list(adapters.values())
     def new_optimizer():return torch.optim.AdamW(params,lr=p["entries"][0]["rate"],weight_decay=0.0)
-    optimizer=new_optimizer();gate=RetentionGate(initial,base);steps=[];checks=[]
+    optimizer=None;gate=RetentionGate(initial,base);steps=[];checks=[]
     def checkpoint(step):
         h=tensor_digest(adapters)
         if tensor_digest(frozen)!=base:raise RuntimeError("Frozen weights changed")
@@ -169,6 +174,8 @@ def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,d
         result,event=checkpoint(0);checks.append(event)
         verify_baseline(event,expected_baseline)
         write(out/"checkpoint-000.json",event)
+        check_deadline(deadline)
+        optimizer=new_optimizer()
         stop=None;last=None
         for block_start in range(0,STEPS,MICRO_BATCHES):
             if last is not None and time.monotonic()+1.25*last+5>=deadline:
@@ -191,7 +198,7 @@ def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,d
         if stop is None:stop="pilot_budget"
         final=tensor_digest(adapters);actual_base=tensor_digest(frozen)
         gate.finish(final,actual_base,"patience_or_budget" if stop=="retention_patience" else "authorized_budget")
-        snapshot(out/"adapter.safetensors",adapters)
+        if snapshot(out/"adapter.safetensors",adapters)!=final:raise RuntimeError("Final snapshot mismatch")
         check_deadline(deadline)
         report={"arm":arm,"experiment_sha256":digest(p),"initial_adapter_sha256":initial,
                 "environment_sha256":env,"tokenizer_sha256":tokenizer_hash,"steps":steps,"checkpoints":checks,
@@ -201,7 +208,7 @@ def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,d
         return report
     finally:
         # Independent next arm always starts from the immutable original.
-        optimizer.zero_grad(set_to_none=True)
+        if optimizer is not None:optimizer.zero_grad(set_to_none=True)
         restore_snapshot(torch,adapters,baseline,initial)
         cpu.model.eval()
 
@@ -244,7 +251,11 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
     if mode=="train":
         if preflight_report is None or preflight_sha256 is None:
             raise ValueError("Separate verified preflight required")
-        prior=validate_preflight(read(preflight_report),commitment,preflight_sha256)
+        if protocol=="reinforced":
+            from .sapiens_v6_r1_approval import verified_preflight
+            prior=verified_preflight(preflight_report,v3_archive,commitment,preflight_sha256)
+        else:
+            prior=validate_preflight(read(preflight_report),commitment,preflight_sha256)
     p=protocol_plan(protocol);start=time.monotonic();deadline=start+TOTAL_SECONDS
     out.mkdir(parents=True,exist_ok=False)
     with watchdog(TOTAL_SECONDS-5),tempfile.TemporaryDirectory() as tmp:
@@ -263,7 +274,8 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
         initial=tensor_digest(adapters);base=tensor_digest(frozen)
         if initial!=p["initial_adapter_sha256"] or base!=previous["base_after_sha256"]:raise RuntimeError("Source identity mismatch")
         info,encoded=prepare(cpu.tokenizer,protocol);env,tok=runtime_identity(cpu)
-        baseline=out/"baseline.safetensors";snapshot(baseline,adapters)
+        baseline=out/"baseline.safetensors"
+        if snapshot(baseline,adapters)!=initial:raise RuntimeError("Initial snapshot mismatch")
         # No optimizer in preflight. Exercise one real forward pass and a restore.
         first=encoded[0][0][:1];x,y,m=tensors(cpu.torch,first,cpu.tokenizer.eos_token_id)
         with cpu.torch.no_grad():
@@ -292,6 +304,8 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
             return
         if any(prior[k]!=v for k,v in (("environment_sha256",env),("tokenizer_sha256",tok),("base_sha256",base),("tokenizer",info),("source_hashes",hashes))):
             raise RuntimeError("Runtime differs from approved preflight")
+        if protocol=="reinforced" and prior["source_audit"]!=audit:
+            raise RuntimeError("Historical audit differs from approved diagnostic")
         restore_snapshot(cpu.torch,adapters,baseline,initial)
         write(out/"preflight-reference.json",{"preflight_sha256":preflight_sha256,"experiment_sha256":commitment,"training_performed":False})
         # Refuse rather than shorten the two-arm allocation at startup.
@@ -300,8 +314,8 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
         try:
             for arm in p["arms"]:
                 trials[arm]=trial(cpu,adapters,frozen,base,baseline,out/arm,arm,encoded,env,tok,deadline-10,
-                                  prior["baseline_observations_sha256"])
-            comparison=compare_trials(trials,base,time.monotonic()-start)
+                                  prior["baseline_observations_sha256"],protocol)
+            comparison=compare_trials(trials,base,time.monotonic()-start,protocol)
             check_deadline(deadline)
             write(out/"comparison.json",comparison)
         except BaseException as e:
