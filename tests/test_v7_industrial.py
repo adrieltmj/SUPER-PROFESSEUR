@@ -7,7 +7,7 @@ from super_professeur.sapiens_v7_studio import HTML, SCRIPT
 def test_industrial_controls():
     for ident in ('objectselect','shiftx','shifty','replaceobject','moveobject','rotateobject','deleteobject','showdimension'):
         assert HTML.count(f'id="{ident}"') == 1
-    assert 'resetDesign();resetIndustrial();show' in SCRIPT
+    assert 'resetDesign();resetIndustrial();resetSolid();show' in SCRIPT
     assert 'updateSelection();annotateSelection()' in SCRIPT
 
 
