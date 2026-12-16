@@ -129,7 +129,7 @@ def optimize_step(cpu,params,optimizer,arm,entry,encoded):
     optimizer.zero_grad(set_to_none=True)
     return record
 
-def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline):
+def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline,expected_baseline):
     p=experiment();torch=cpu.torch;initial=p["initial_adapter_sha256"];start=time.monotonic()
     deadline=min(deadline,start+ARM_SECONDS)
     out.mkdir()
@@ -150,6 +150,7 @@ def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,d
         return result,event
     try:
         result,event=checkpoint(0);checks.append(event)
+        verify_baseline(event,expected_baseline)
         write(out/"checkpoint-000.json",event)
         stop=None;last=None
         for block_start in range(0,STEPS,MICRO_BATCHES):
@@ -187,6 +188,11 @@ def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,d
         restore_snapshot(torch,adapters,baseline,initial)
         cpu.model.eval()
 
+def verify_baseline(checkpoint,expected):
+    validate_hash(expected)
+    if digest([checkpoint["development"],checkpoint["methods"]])!=expected:
+        raise RuntimeError("Baseline differs from preflight; optimization forbidden")
+
 def validate_preflight(report,commitment,expected_digest):
     """Fail closed on missing, mismatched or infeasible real preflight evidence."""
     validate_hash(expected_digest)
@@ -195,7 +201,7 @@ def validate_preflight(report,commitment,expected_digest):
     p=experiment()
     if report.get("initial_adapter_sha256")!=p["initial_adapter_sha256"]:
         raise ValueError("Preflight source mismatch")
-    for k in ("base_sha256","environment_sha256","tokenizer_sha256"):
+    for k in ("base_sha256","environment_sha256","tokenizer_sha256","baseline_observations_sha256"):
         validate_hash(report.get(k))
     restore=report.get("perturbation_restore")
     if not isinstance(restore,dict) or restore.get("before_sha256")!=p["initial_adapter_sha256"] or restore.get("restored_sha256")!=p["initial_adapter_sha256"] or restore.get("perturbed_sha256")==p["initial_adapter_sha256"]:
@@ -275,10 +281,8 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
         trials={}
         try:
             for arm in p["arms"]:
-                trials[arm]=trial(cpu,adapters,frozen,base,baseline,out/arm,arm,encoded,env,tok,deadline-10)
-                check=trials[arm]["checkpoints"][0]
-                if digest([check["development"],check["methods"]])!=prior["baseline_observations_sha256"]:
-                    raise RuntimeError("Baseline differs from preflight")
+                trials[arm]=trial(cpu,adapters,frozen,base,baseline,out/arm,arm,encoded,env,tok,deadline-10,
+                                  prior["baseline_observations_sha256"])
             comparison=compare_trials(trials,base,time.monotonic()-start)
             check_deadline(deadline)
             write(out/"comparison.json",comparison)

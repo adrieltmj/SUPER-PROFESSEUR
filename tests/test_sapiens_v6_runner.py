@@ -42,6 +42,7 @@ def test_preflight_timing_and_recovery():
     p=experiment();h=digest(p);a=p["initial_adapter_sha256"]
     r={"experiment_sha256":h,"training_performed":False,"initial_adapter_sha256":a,
        "base_sha256":"b"*64,"environment_sha256":"c"*64,"tokenizer_sha256":"d"*64,
+       "baseline_observations_sha256":"a"*64,
        "perturbation_restore":{"before_sha256":a,"restored_sha256":a,"perturbed_sha256":"e"*64},
        "tokenizer":{"experiment_sha256":h,"evaluation_checks":76},
        "evaluation_seconds":50,"setup_seconds":30}
@@ -51,3 +52,31 @@ def test_preflight_timing_and_recovery():
         bad={**r,**patch}
         with pytest.raises(ValueError):validate_preflight(bad,h,digest(bad))
     with pytest.raises(ValueError):validate_preflight(r,h,"f"*64)
+
+def test_baseline_must_match_before_optimization():
+    from super_professeur.sapiens_v6_runner import verify_baseline
+    checkpoint={"development":{"records":[1]},"methods":{"records":[2]}}
+    h=digest([checkpoint["development"],checkpoint["methods"]])
+    verify_baseline(checkpoint,h)
+    with pytest.raises(RuntimeError,match="optimization forbidden"):
+        verify_baseline(checkpoint,"f"*64)
+
+def test_supervisor_timeout_and_failure(monkeypatch):
+    import super_professeur.sapiens_v6_runner as runner
+    class FakeProcess:
+        def __init__(self,alive,code):
+            self.alive=alive;self.exitcode=code;self.killed=False
+        def start(self):pass
+        def join(self,timeout):pass
+        def is_alive(self):return self.alive
+        def kill(self):self.killed=True;self.alive=False
+    class Context:
+        def __init__(self,process):self.process=process
+        def Process(self,**kwargs):return self.process
+    for alive,code,error in ((True,None,runner.BudgetExceeded),(False,1,RuntimeError),(False,0,None)):
+        proc=FakeProcess(alive,code)
+        monkeypatch.setattr(runner.multiprocessing,"get_context",lambda _:Context(proc))
+        if error:
+            with pytest.raises(error):runner.run_supervised((),seconds=10)
+        else:runner.run_supervised((),seconds=10)
+        assert proc.killed==alive

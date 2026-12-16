@@ -14,3 +14,7 @@ Direct internal function calls are not a security boundary. A future
 authorized job must also set a job timeout, keep incomplete evidence
 unqualified and verify actual report provenance. No training workflow
 or preflight workflow is enabled here. Tests use synthetic reports only.
+
+Baseline observations are compared against the approved preflight before
+any optimizer update in either arm. Supervisor timeout and worker-failure
+branches are tested with simulated processes; this is not a real timeout trial.
