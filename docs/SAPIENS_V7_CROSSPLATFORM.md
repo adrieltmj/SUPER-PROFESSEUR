@@ -1,0 +1,5 @@
+# OMEGA CROSS-PLATFORM — responsive and capability preflight
+
+Adds responsive breakpoints at 850, 650 and 360 CSS pixels, wrapping navigation and input layout, touch-friendly commands, startup and no-script notice, compatibility detection for local archive/hash and animation features. Unsupported feature controls are disabled; selection controls are recalculated after actions. Replaces Object.hasOwn with hasOwnProperty.call. This is a modern browser web studio, not native platform packaging. The optional feature checks are not a complete browser compatibility guarantee.
+
+Local reconstructed subset: 251 tests and 101 subtests passed (2 new tests), including HTML ID uniqueness, matching navigation and panel IDs, mocked capabilities and complete JavaScript syntax check on Linux Python 3.13.5/Node 22.16.0. Actual browser rendering remains unvalidated due to the previous administrator navigation restriction. Android, Windows, macOS and real Linux browser/device tests, application factory, full repository CI, resource benchmarks and packaging remain pending. No compilation, training, inference, CI dispatch or RunPod activation.
