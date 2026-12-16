@@ -1,3 +1,4 @@
+# Single CPU diagnostic explicitly authorized by user; no training.
 name: SAPIENS V5 bounded full-model preflight
 on:
   push:
