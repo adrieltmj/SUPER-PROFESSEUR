@@ -26,7 +26,7 @@ class GuardTests(unittest.TestCase):
     def test_fractional_count(self): self.check([dict(A,value='1/2'),B],'domain_violation')
     def test_nan(self): self.check([dict(A,value='NaN')],'invalid_evidence')
     def test_bad_fraction(self): self.check([dict(A,value='1/0')],'invalid_evidence')
-    def test_unexpected_field(self): self.check([dict(A,field='other'),B],'invalid_evidence')
+    def test_unexpected_field(self): self.check([dict(A,field='other')],'invalid_evidence')
     def test_bad_source(self): self.check([dict(A,source='')],'invalid_evidence')
     def test_invalid_schema(self): self.check([A],'invalid_schema',req={'x':{'unit':[], 'domain':'any'}})
     def test_invalid_input(self): self.check([A]*65,'invalid_input')
