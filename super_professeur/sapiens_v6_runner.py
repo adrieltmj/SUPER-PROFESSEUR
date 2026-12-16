@@ -44,12 +44,29 @@ def watchdog(seconds):
         signal.setitimer(signal.ITIMER_REAL,0)
         signal.signal(signal.SIGALRM,old)
 
-def authorize(mode,confirmation,commitment):
+def protocol_plan(protocol):
+    if protocol=="legacy":return experiment()
+    if protocol=="reinforced":
+        from .sapiens_v6_reinforced import reinforced_plan
+        return reinforced_plan()
+    raise ValueError("Unknown protocol")
+
+def authorize(mode,confirmation,commitment,protocol="legacy"):
+    if protocol=="reinforced":
+        if mode!="preflight" or confirmation!="PREFLIGHT-V6-R1":
+            raise ValueError("Reinforced protocol permits diagnostic only")
+        if commitment!=digest(protocol_plan(protocol)):raise ValueError("Experiment commitment mismatch")
+        return
+    if protocol!="legacy":raise ValueError("Unknown protocol")
     if mode not in ("preflight","train") or confirmation!=("PREFLIGHT-V6" if mode=="preflight" else "TRAIN-V6"):
         raise ValueError("Explicit matching confirmation required")
     if commitment!=digest(experiment()):raise ValueError("Experiment commitment mismatch")
 
-def prepare(tokenizer):
+def prepare(tokenizer,protocol="legacy"):
+    if protocol=="reinforced":
+        from .sapiens_v6_reinforced import prepare_reinforced
+        return prepare_reinforced(tokenizer)
+    if protocol!="legacy":raise ValueError("Unknown protocol")
     report=preflight(tokenizer)
     lookup={(s,r["id"]):r for s,rows in sources().items() for r in rows}
     pairs={r["id"]:r for r in contrasts()}
@@ -193,12 +210,13 @@ def verify_baseline(checkpoint,expected):
     if digest([checkpoint["development"],checkpoint["methods"]])!=expected:
         raise RuntimeError("Baseline differs from preflight; optimization forbidden")
 
-def validate_preflight(report,commitment,expected_digest):
+def validate_preflight(report,commitment,expected_digest,protocol="legacy"):
     """Fail closed on missing, mismatched or infeasible real preflight evidence."""
     validate_hash(expected_digest)
     if not isinstance(report,dict) or digest(report)!=expected_digest or report.get("experiment_sha256")!=commitment or report.get("training_performed") is not False:
         raise ValueError("Preflight report identity mismatch")
-    p=experiment()
+    p=protocol_plan(protocol)
+    if digest(p)!=commitment:raise ValueError("Protocol commitment mismatch")
     if report.get("initial_adapter_sha256")!=p["initial_adapter_sha256"]:
         raise ValueError("Preflight source mismatch")
     for k in ("base_sha256","environment_sha256","tokenizer_sha256","baseline_observations_sha256"):
@@ -220,14 +238,14 @@ def validate_preflight(report,commitment,expected_digest):
         raise ValueError("Measured timing exceeds proposed budget")
     return report
 
-def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False,preflight_report=None,preflight_sha256=None):
-    authorize(mode,confirmation,commitment)
+def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False,preflight_report=None,preflight_sha256=None,protocol="legacy"):
+    authorize(mode,confirmation,commitment,protocol)
     prior=None
     if mode=="train":
         if preflight_report is None or preflight_sha256 is None:
             raise ValueError("Separate verified preflight required")
         prior=validate_preflight(read(preflight_report),commitment,preflight_sha256)
-    p=experiment();start=time.monotonic();deadline=start+TOTAL_SECONDS
+    p=protocol_plan(protocol);start=time.monotonic();deadline=start+TOTAL_SECONDS
     out.mkdir(parents=True,exist_ok=False)
     with watchdog(TOTAL_SECONDS-5),tempfile.TemporaryDirectory() as tmp:
         resources=resource_check()
@@ -244,7 +262,7 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
         if any(t.device.type!="cpu" or t.dtype!=cpu.torch.float32 for t in cpu.model.parameters()):raise RuntimeError("Wrong runtime precision")
         initial=tensor_digest(adapters);base=tensor_digest(frozen)
         if initial!=p["initial_adapter_sha256"] or base!=previous["base_after_sha256"]:raise RuntimeError("Source identity mismatch")
-        info,encoded=prepare(cpu.tokenizer);env,tok=runtime_identity(cpu)
+        info,encoded=prepare(cpu.tokenizer,protocol);env,tok=runtime_identity(cpu)
         baseline=out/"baseline.safetensors";snapshot(baseline,adapters)
         # No optimizer in preflight. Exercise one real forward pass and a restore.
         first=encoded[0][0][:1];x,y,m=tensors(cpu.torch,first,cpu.tokenizer.eos_token_id)
@@ -270,7 +288,7 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
                 "training_performed":False}
             write(out/"development.json",development);write(out/"methods.json",methods)
             write(out/"preflight.json",report)
-            validate_preflight(report,commitment,digest(report))
+            validate_preflight(report,commitment,digest(report),protocol)
             return
         if any(prior[k]!=v for k,v in (("environment_sha256",env),("tokenizer_sha256",tok),("base_sha256",base),("tokenizer",info),("source_hashes",hashes))):
             raise RuntimeError("Runtime differs from approved preflight")
@@ -315,18 +333,20 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode",choices=("plan","preflight","train"),default="plan")
     parser.add_argument("--confirm");parser.add_argument("--experiment-sha256")
+    parser.add_argument("--protocol",choices=("legacy","reinforced"),default="legacy")
     parser.add_argument("--v3-archive",type=Path);parser.add_argument("--v5-archive",type=Path)
     parser.add_argument("--output",type=Path);parser.add_argument("--allow-download",action="store_true")
     parser.add_argument("--preflight-report",type=Path);parser.add_argument("--preflight-sha256")
     a=parser.parse_args()
     if a.mode=="plan":
         import json
-        print(json.dumps({"experiment_sha256":digest(experiment()),"plan":experiment()},indent=2));return
+        p=protocol_plan(a.protocol)
+        print(json.dumps({"experiment_sha256":digest(p),"plan":p},indent=2));return
     if not all((a.v3_archive,a.v5_archive,a.output)):parser.error("Both archives and fresh output required")
-    authorize(a.mode,a.confirm,a.experiment_sha256)
+    authorize(a.mode,a.confirm,a.experiment_sha256,a.protocol)
     if a.mode=="train" and not (a.preflight_report and a.preflight_sha256):
         parser.error("Separate verified preflight required")
     run_supervised((a.mode,a.confirm,a.experiment_sha256,a.v3_archive,a.v5_archive,a.output,
-                    a.allow_download,a.preflight_report,a.preflight_sha256))
+                    a.allow_download,a.preflight_report,a.preflight_sha256,a.protocol))
 
 if __name__=="__main__":main()
