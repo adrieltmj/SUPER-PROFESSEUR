@@ -1,0 +1,249 @@
+"""V6 stage 09: opt-in CPU runner. Importing this module never starts work."""
+import argparse
+import hashlib
+import math
+import platform
+import signal
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from .sapiens_curriculum import digest
+from .sapiens_training import MODEL,REVISION,SEED,encode,tensor_digest
+from .sapiens_method_learning import mean_logprob
+from .sapiens_v3_runner import resource_check,restore,write
+from .sapiens_v4_runner import snapshot,restore_snapshot,tensors
+from .sapiens_v5_runner import unpack_source
+from .sapiens_v5_audit import evidence
+from .sapiens_v6_error_audit import audit_experiment
+from .sapiens_v6_curriculum import sources,MICRO_BATCHES
+from .sapiens_v6_repetition import generate as contrasts
+from .sapiens_v6_retention import RetentionGate,probes
+from .sapiens_v6_objective import objective
+from .sapiens_v6_experiment import (experiment,preflight,audit_step,compare_trials,
+    TOTAL_SECONDS,ARM_SECONDS,STEPS,CLIP_NORM)
+
+class BudgetExceeded(RuntimeError):pass
+
+def check_deadline(deadline):
+    if time.monotonic()>=deadline:raise BudgetExceeded("Time budget exhausted")
+
+@contextmanager
+def watchdog(seconds):
+    """POSIX main-thread guard; native operations may delay signal delivery."""
+    if not hasattr(signal,"setitimer"):raise RuntimeError("POSIX watchdog required")
+    if signal.getitimer(signal.ITIMER_REAL)!=(0.0,0.0):raise RuntimeError("Existing watchdog")
+    def expire(*args):raise BudgetExceeded("Global watchdog expired")
+    old=signal.signal(signal.SIGALRM,expire)
+    try:
+        signal.setitimer(signal.ITIMER_REAL,seconds)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL,0)
+        signal.signal(signal.SIGALRM,old)
+
+def authorize(mode,confirmation,commitment):
+    if mode not in ("preflight","train") or confirmation!=("PREFLIGHT-V6" if mode=="preflight" else "TRAIN-V6"):
+        raise ValueError("Explicit matching confirmation required")
+    if commitment!=digest(experiment()):raise ValueError("Experiment commitment mismatch")
+
+def prepare(tokenizer):
+    report=preflight(tokenizer)
+    lookup={(s,r["id"]):r for s,rows in sources().items() for r in rows}
+    pairs={r["id"]:r for r in contrasts()}
+    entries=[]
+    for e in experiment()["entries"]:
+        pos=[encode(tokenizer,lookup[x["source"],x["id"]]) for x in e["batch"]]
+        neg=[encode(tokenizer,{**pairs[x["pair_id"]],"chosen":pairs[x["pair_id"]]["rejected"]}) for x in e["pairs"]]
+        entries.append((pos,neg))
+    return report,entries
+
+def runtime_identity(cpu):
+    import transformers
+    tokenizer=cpu.tokenizer
+    if not tokenizer.is_fast:raise ValueError("Fast tokenizer required for fingerprint")
+    token_hash=digest({"backend":tokenizer.backend_tokenizer.to_str(),"chat_template":tokenizer.chat_template,
+                       "eos":tokenizer.eos_token_id,"pad":tokenizer.pad_token_id})
+    env=digest({"python":sys.version,"platform":platform.platform(),"machine":platform.machine(),
+                "torch":str(cpu.torch.__version__),"transformers":transformers.__version__,
+                "threads":cpu.torch.get_num_threads(),"device":"cpu","dtype":"float32"})
+    return env,token_hash
+
+def observed(cpu,adapters,rows,deadline):
+    torch=cpu.torch;model=cpu.model;model.eval()
+    h=tensor_digest(adapters);records=[];p=experiment()
+    with torch.inference_mode():
+        for row in rows:
+            check_deadline(deadline)
+            prefix=cpu.tokenizer.apply_chat_template([{"role":"user","content":row["prompt"]}],tokenize=True,add_generation_prompt=True)
+            if not prefix or len(prefix)+p["max_generation_tokens"]>p["max_length"]:raise ValueError("Context bound")
+            x=torch.tensor([prefix],dtype=torch.long)
+            result=model.generate(input_ids=x,attention_mask=torch.ones_like(x),
+                max_new_tokens=p["max_generation_tokens"],do_sample=False,num_beams=1,
+                pad_token_id=cpu.tokenizer.eos_token_id)
+            output=cpu.tokenizer.decode(result[0,len(prefix):],skip_special_tokens=True).strip()
+            if not output:raise RuntimeError("Empty generation; incomplete trial")
+            records.append({"id":row["id"],"completed":True,"output":output})
+    check_deadline(deadline)
+    if tensor_digest(adapters)!=h:raise RuntimeError("Evaluation changed adapter")
+    return {"suite_sha256":digest(rows),"adapter_sha256":h,"records":records}
+
+def norm(torch,params):
+    values=[p.grad.detach().norm().double() for p in params if p.grad is not None]
+    if not values:raise RuntimeError("No gradients")
+    return float(torch.stack(values).norm())
+
+def optimize_step(cpu,params,optimizer,arm,entry,encoded):
+    torch=cpu.torch;model=cpu.model;model.train()
+    for g in optimizer.param_groups:g["lr"]=entry["rate"]
+    optimizer.zero_grad(set_to_none=True)
+    pad=cpu.tokenizer.pad_token_id
+    if pad is None:pad=cpu.tokenizer.eos_token_id
+    x,y,m=tensors(torch,encoded[0],pad)
+    pos=model(input_ids=x,attention_mask=m,use_cache=False).logits
+    indices=[p["index"] for p in entry["pairs"]] if arm=="contrastive" else []
+    neg=ny=None
+    if indices:
+        nx,ny,nm=tensors(torch,encoded[1],pad)
+        neg=model(input_ids=nx,attention_mask=nm,use_cache=False).logits
+    loss,_=objective(torch,entry["batch"],arm,pos,y,indices=indices,negative_logits=neg,negative_labels=ny)
+    with torch.no_grad():
+        logp=mean_logprob(torch,pos,y)
+        penalties=[]
+        if indices:
+            other=mean_logprob(torch,neg,ny)
+            penalties=[[i,float(torch.nn.functional.softplus(0.2-(logp[i]-other[j])))] for j,i in enumerate(indices)]
+        nll=[float(v) for v in -logp]
+    loss.backward()
+    if any(p.grad is None for p in params):raise RuntimeError("Missing adapter gradient")
+    before=float(torch.nn.utils.clip_grad_norm_(params,CLIP_NORM,error_if_nonfinite=True))
+    after=norm(torch,params)
+    record={"step":entry["step"],"batch_sha256":digest(entry["batch"]),"rate":entry["rate"],
+            "positive_nll":nll,"penalties":penalties,"loss":float(loss.detach()),
+            "gradient_norm_before":before,"gradient_norm_after":after}
+    audit_step(arm,entry,record)
+    optimizer.step()
+    if any(not bool(p.isfinite().all()) for p in params):raise RuntimeError("Nonfinite adapter")
+    optimizer.zero_grad(set_to_none=True)
+    return record
+
+def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline):
+    p=experiment();torch=cpu.torch;initial=p["initial_adapter_sha256"];start=time.monotonic()
+    deadline=min(deadline,start+ARM_SECONDS)
+    out.mkdir()
+    restore_snapshot(torch,adapters,baseline,initial)
+    torch.manual_seed(SEED)
+    params=list(adapters.values())
+    def new_optimizer():return torch.optim.AdamW(params,lr=p["entries"][0]["rate"],weight_decay=0.0)
+    optimizer=new_optimizer();gate=RetentionGate(initial,base);steps=[];checks=[]
+    def checkpoint(step):
+        h=tensor_digest(adapters)
+        if tensor_digest(frozen)!=base:raise RuntimeError("Frozen weights changed")
+        d=observed(cpu,adapters,evidence()["development"],deadline)
+        m=observed(cpu,adapters,probes(),deadline)
+        result=gate.observe(step,h,base,d,m)
+        event={"step":step,"adapter_sha256":h,"base_sha256":base,"development":d,"methods":m}
+        if result["selected"]:
+            if snapshot(out/f"checkpoint-{step:03d}.safetensors",adapters)!=h:raise RuntimeError("Checkpoint changed")
+        return result,event
+    try:
+        result,event=checkpoint(0);checks.append(event)
+        write(out/"checkpoint-000.json",event)
+        stop=None;last=None
+        for block_start in range(0,STEPS,MICRO_BATCHES):
+            if last is not None and time.monotonic()+1.25*last+5>=deadline:
+                stop="time_budget";break
+            begin=time.monotonic()
+            for e,enc in zip(p["entries"][block_start:block_start+MICRO_BATCHES],encoded[block_start:block_start+MICRO_BATCHES]):
+                check_deadline(deadline)
+                rec=optimize_step(cpu,params,optimizer,arm,e,enc)
+                steps.append(rec);write(out/f"step-{e['step']:03d}.json",rec)
+            result,event=checkpoint(len(steps))
+            if result["restore_required"]:
+                restore_snapshot(torch,adapters,out/f"checkpoint-{result['selected_step']:03d}.safetensors",result["retained_adapter_sha256"])
+                optimizer=new_optimizer()
+                h=tensor_digest(adapters);f=tensor_digest(frozen)
+                gate.acknowledge_restore(h,f,not optimizer.state)
+                event["restoration"]={"adapter_sha256":h,"base_sha256":f,"optimizer_reset":True}
+            checks.append(event);write(out/f"checkpoint-{len(steps):03d}.json",event)
+            last=time.monotonic()-begin
+            if result["halt"]:stop="retention_patience";break
+        if stop is None:stop="pilot_budget"
+        final=tensor_digest(adapters);actual_base=tensor_digest(frozen)
+        gate.finish(final,actual_base,"patience_or_budget" if stop=="retention_patience" else "authorized_budget")
+        snapshot(out/"adapter.safetensors",adapters)
+        check_deadline(deadline)
+        report={"arm":arm,"experiment_sha256":digest(p),"initial_adapter_sha256":initial,
+                "environment_sha256":env,"tokenizer_sha256":tokenizer_hash,"steps":steps,"checkpoints":checks,
+                "stop_reason":stop,"final_adapter_sha256":final,"final_base_sha256":actual_base,
+                "elapsed_seconds":time.monotonic()-start}
+        write(out/"trial.json",report)
+        return report
+    finally:
+        # Independent next arm always starts from the immutable original.
+        optimizer.zero_grad(set_to_none=True)
+        restore_snapshot(torch,adapters,baseline,initial)
+        cpu.model.eval()
+
+def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False):
+    authorize(mode,confirmation,commitment)
+    p=experiment();start=time.monotonic();deadline=start+TOTAL_SECONDS
+    out.mkdir(parents=True,exist_ok=False)
+    with watchdog(TOTAL_SECONDS-5),tempfile.TemporaryDirectory() as tmp:
+        resources=resource_check()
+        audit=audit_experiment(v3_archive,v5_archive)
+        directory=Path(tmp);previous,hashes=unpack_source(v3_archive,directory)
+        from .sapiens_cpu import CPUModel
+        cpu=CPUModel(MODEL,REVISION,allow_download)
+        cpu.torch.use_deterministic_algorithms(True)
+        adapters=restore(cpu,directory/"adapter.safetensors",previous)
+        frozen={n:t for n,t in cpu.model.named_parameters() if not t.requires_grad}
+        actual={n:t for n,t in cpu.model.named_parameters() if t.requires_grad}
+        if set(actual)!=set(adapters) or any(actual[n] is not adapters[n] for n in actual):
+            raise RuntimeError("Unexpected trainable tensors")
+        if any(t.device.type!="cpu" or t.dtype!=cpu.torch.float32 for t in cpu.model.parameters()):raise RuntimeError("Wrong runtime precision")
+        initial=tensor_digest(adapters);base=tensor_digest(frozen)
+        if initial!=p["initial_adapter_sha256"] or base!=previous["base_after_sha256"]:raise RuntimeError("Source identity mismatch")
+        info,encoded=prepare(cpu.tokenizer);env,tok=runtime_identity(cpu)
+        baseline=out/"baseline.safetensors";snapshot(baseline,adapters)
+        # No optimizer in preflight. Exercise one real forward pass and a restore.
+        first=encoded[0][0][:1];x,y,m=tensors(cpu.torch,first,cpu.tokenizer.eos_token_id)
+        with cpu.torch.no_grad():
+            loss=cpu.model(input_ids=x,labels=y,attention_mask=m,use_cache=False).loss
+        if not math.isfinite(float(loss)) or tensor_digest(adapters)!=initial:raise RuntimeError("Preflight forward failed")
+        restore_snapshot(cpu.torch,adapters,baseline,initial)
+        write(out/"preflight.json",{"resources":resources,"source_audit":audit,"source_hashes":hashes,
+              "tokenizer":info,"environment_sha256":env,"tokenizer_sha256":tok,"base_sha256":base,
+              "initial_adapter_sha256":initial,"forward_loss":float(loss),"training_performed":False})
+        if mode=="preflight":return
+        # Refuse rather than shorten the two-arm allocation at startup.
+        if deadline-time.monotonic()<2*ARM_SECONDS+10:raise BudgetExceeded("Setup consumed reserved budget")
+        trials={}
+        try:
+            for arm in p["arms"]:
+                trials[arm]=trial(cpu,adapters,frozen,base,baseline,out/arm,arm,encoded,env,tok,deadline-10)
+            comparison=compare_trials(trials,base,time.monotonic()-start)
+            check_deadline(deadline)
+            write(out/"comparison.json",comparison)
+        except BaseException as e:
+            restore_snapshot(cpu.torch,adapters,baseline,initial)
+            write(out/"aborted.json",{"reason":type(e).__name__,"release_ready":False,
+                "restored_adapter_sha256":tensor_digest(adapters),"base_sha256":tensor_digest(frozen),
+                "completed_arms":list(trials)})
+            raise
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode",choices=("plan","preflight","train"),default="plan")
+    parser.add_argument("--confirm");parser.add_argument("--experiment-sha256")
+    parser.add_argument("--v3-archive",type=Path);parser.add_argument("--v5-archive",type=Path)
+    parser.add_argument("--output",type=Path);parser.add_argument("--allow-download",action="store_true")
+    a=parser.parse_args()
+    if a.mode=="plan":
+        import json
+        print(json.dumps({"experiment_sha256":digest(experiment()),"plan":experiment()},indent=2));return
+    if not all((a.v3_archive,a.v5_archive,a.output)):parser.error("Both archives and fresh output required")
+    execute(a.mode,a.confirm,a.experiment_sha256,a.v3_archive,a.v5_archive,a.output,a.allow_download)
+
+if __name__=="__main__":main()
