@@ -4,6 +4,8 @@ import math
 import re
 import subprocess
 import sys
+from .sapiens_v7_thermal_guard import THERMAL_GUARD, monitor
+from .sapiens_v7_mobile import ThermalUnavailable
 
 MAX_INPUT = 160000
 MAX_OUTPUT = 160000
@@ -30,16 +32,21 @@ def _invoke(command, data, timeout):
     if type(timeout) not in (int,float) or not math.isfinite(timeout) or not 0 < timeout <= 120:
         raise ValueError('Invalid worker deadline')
     try:
+        THERMAL_GUARD.check()
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, shell=False) as child:
             try:
-                out, _ = child.communicate(data, timeout=timeout)
+                with monitor(child.kill):
+                    out, _ = child.communicate(data, timeout=timeout)
             except BaseException:
-                child.kill()
+                if child.poll() is None:
+                    child.kill()
                 child.communicate()  # reap before releasing the compute reservation
                 raise
             if child.returncode != 0 or len(out) > MAX_OUTPUT:
                 raise WorkerFailure('Local worker failed')
+    except ThermalUnavailable as exc:
+        raise WorkerFailure('Local thermal admission interrupted') from exc
     except subprocess.TimeoutExpired as exc:
         raise WorkerFailure('Local worker deadline exceeded') from exc
     except OSError as exc:

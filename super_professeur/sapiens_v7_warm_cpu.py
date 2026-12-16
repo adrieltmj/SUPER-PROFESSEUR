@@ -4,6 +4,8 @@ import multiprocessing as mp
 import os
 from threading import Lock, Timer
 from .contracts import ModelResponse
+from .sapiens_v7_thermal_guard import THERMAL_GUARD, monitor
+from .sapiens_v7_mobile import ThermalUnavailable
 from .sapiens_v7_cpu_worker import validate, checked_response
 from .sapiens_v7_transport_worker import WorkerFailure, MAX_INPUT, MAX_OUTPUT
 from .sapiens_resources import require_cpu_preflight
@@ -97,6 +99,11 @@ class WarmCPU:
                 raise WorkerFailure('Worker closed')
             if self.process is not None and (not self.process.is_alive() or self.identity != key or self.jobs >= self.max_jobs):
                 self._dispose()
+            try:
+                THERMAL_GUARD.check()
+            except ThermalUnavailable as exc:
+                self._dispose()
+                raise WorkerFailure('Local thermal admission refused') from exc
             ram = self.resources().available_ram
             if ram is None or ram < 512*MIB:
                 self._dispose()
@@ -124,8 +131,9 @@ class WarmCPU:
             timer.daemon = True
             timer.start()
             try:
-                self.pipe.send_bytes(raw)
-                result = checked_response(json.loads(self.pipe.recv_bytes(MAX_OUTPUT)),payload)
+                with monitor(expire):
+                    self.pipe.send_bytes(raw)
+                    result = checked_response(json.loads(self.pipe.recv_bytes(MAX_OUTPUT)),payload)
                 self.jobs += 1
             except Exception as exc:
                 timer.cancel();timer.join()

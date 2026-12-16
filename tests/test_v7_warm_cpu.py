@@ -81,3 +81,27 @@ def test_explicit_cache_configuration(monkeypatch):
     assert Settings.from_env().warm_cpu_cache is True
     monkeypatch.setenv('SP_CPU_WARM_CACHE','yes')
     with pytest.raises(ValueError):Settings.from_env()
+
+
+def test_warm_thermal_interrupt_and_cooldown(monkeypatch):
+    import threading
+    from super_professeur import sapiens_v7_warm_cpu as warm
+    from super_professeur.sapiens_v7_thermal_guard import ThermalGuard, monitor
+    from super_professeur.sapiens_v7_mobile import MobileState
+    current=[MobileState(True,50,33,80,False)]
+    g=ThermalGuard(lambda:current[0])
+    monkeypatch.setattr(warm,'THERMAL_GUARD',g)
+    monkeypatch.setattr(warm,'monitor',lambda kill:monitor(kill,g,.02))
+    w=make(timeout=5)
+    try:
+        assert w(payload()).text
+        t=threading.Timer(.1,lambda:current.__setitem__(0,MobileState(True,82,33,80,False)))
+        t.start()
+        try:
+            with pytest.raises(WorkerFailure):w(payload('block'))
+        finally:t.join()
+        assert w.process is None and g.tripped
+        current[0]=MobileState(True,50,33,80,False)
+        with pytest.raises(WorkerFailure,match='thermal admission'):w(payload())
+        assert w.process is None
+    finally:w.close()
