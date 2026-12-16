@@ -1,4 +1,4 @@
-# Draft only. This branch is deliberately not a trigger branch.
+# One explicitly authorized V6-R1 CPU diagnostic. No training or retry.
 name: SAPIENS V6-R1 diagnostic CPU only
 on:
   push:
