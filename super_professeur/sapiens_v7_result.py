@@ -14,10 +14,24 @@ from .sapiens_v7_consolidation import verify_snapshot
 from .sapiens_v7_runner import replay
 from .sapiens_v7_approval import execution_identity
 
-def verify(root,v3,diagnostic,r2):
+def verify(root,v3,diagnostic,r2,*,expected_identity=None):
     if (root/"aborted.json").exists():raise ValueError("Aborted trial")
     prior=verified_preflight(diagnostic,v3,PLAN_SHA,REPORT_SHA)
-    if read(root/"execution-identity.json")!=execution_identity():raise ValueError("Execution identity mismatch")
+    # Offline mode requires an independently supplied Actions identity, never
+    # inferred from the candidate's own receipt. Live mode remains unchanged.
+    if expected_identity is None:expected_identity=execution_identity()
+    from .sapiens_v7_approval import BRANCH
+    from .sapiens_independent import validate_hash
+    if not isinstance(expected_identity,dict) or set(expected_identity)!={"run_id","commit_sha","run_attempt","branch","plan_sha256","automatic_promotion"}:
+        raise ValueError("Incomplete expected identity")
+    sha=expected_identity["commit_sha"]
+    if (not isinstance(sha,str) or len(sha)!=40 or any(c not in "0123456789abcdef" for c in sha)
+        or type(expected_identity["run_id"]) is not int or expected_identity["run_id"]<=0
+        or type(expected_identity["run_attempt"]) is not int or expected_identity["run_attempt"]!=1
+        or expected_identity["branch"]!=BRANCH or expected_identity["plan_sha256"]!=digest(plan())
+        or expected_identity["automatic_promotion"] is not False):
+        raise ValueError("Invalid expected execution identity")
+    if read(root/"execution-identity.json")!=expected_identity:raise ValueError("Execution identity mismatch")
     if read(root/"historical-r2.json")!=analyze_archive(r2,v3,diagnostic):raise ValueError("R2 audit mismatch")
     historical=read(root/"historical-audit.json")
     expected=prior["source_audit"]
