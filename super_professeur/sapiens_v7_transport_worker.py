@@ -27,7 +27,7 @@ def _validate(payload):
 
 def _invoke(command, data, timeout):
     # Private helper: production only calls the fixed module below, never user commands.
-    if type(timeout) not in (int,float) or not math.isfinite(timeout) or not 0 < timeout <= 60:
+    if type(timeout) not in (int,float) or not math.isfinite(timeout) or not 0 < timeout <= 120:
         raise ValueError('Invalid worker deadline')
     try:
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,

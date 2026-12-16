@@ -86,12 +86,12 @@ def verify_manifest(manifest, pinned_sha256):
 
 def configured_qualified_provider(path, pinned_sha256):
     """Explicit local-only activation; no fallback to an unqualified model."""
-    from .sapiens_cpu import CPUModel
+    from .sapiens_v7_cpu_worker import SupervisedCPUModel
     from .providers import ModelRouter
     model, revision = verify_manifest(read(Path(path)), pinned_sha256)
     from .sapiens_resources import require_cpu_preflight
     require_cpu_preflight(model)
-    return ModelRouter([CPUModel(model, revision, allow_download=False)])
+    return ModelRouter([SupervisedCPUModel(model, revision)])
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
