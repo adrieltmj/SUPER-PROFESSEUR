@@ -1,0 +1,5 @@
+# SOCRATES — blind evaluation preflight
+
+Offline entry point: sapiens_v7_socrates_protocol.prepare. Freezes the proposed external suite, baseline and candidate adapter commitments, runtime and review commitments, and thresholds already defined in V7 compare_external. Requires balanced French/English coverage, seven strata, paired groups, critical cases, unique normalized questions and prompts, and row commitments. Exports only id and prompt for inference. The prompt itself must still be reviewed for reference-answer leakage. Hashes do not authenticate source or reviewer. This does not replace native external_suite validation, establish independence, score observations, or authorize a run. Tests use synthetic fixtures, not an independently curated external evaluation corpus. No actual candidate or external review yet. Existing training and qualification locks untouched.
+
+Local reconstructed subset: 219 tests passed, 101 subtests passed, including 15 new tests. Full repository CI not executed. Reproduce focused tests with python -m pytest -q tests/test_v7_socrates_protocol.py. Main unchanged.
