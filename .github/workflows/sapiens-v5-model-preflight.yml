@@ -1,0 +1,65 @@
+name: SAPIENS V5 bounded full-model preflight
+on:
+  push:
+    branches: ['diagnostic/v5-model-preflight-20261216']
+    paths: ['.github/workflows/sapiens-v5-model-preflight.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-training
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.event.head_commit.message == 'Authorize one V5 full-model CPU preflight'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check resources before installation
+        run: python -c 'from super_professeur.sapiens_v3_runner import resource_check; print(resource_check())'
+      - name: Download immutable source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16922420234/zip > v3-source.zip
+          echo '0c37967a0d5af8f4fb22a8a716bad44d180a57727aa29fb9e83f73cc59e941ca  v3-source.zip' | sha256sum --check
+      - run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install '.[test]' 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'safetensors==0.8.0'
+      - name: Verify actual tensor restoration on test fixture
+        run: |
+          python -c 'import torch, safetensors'
+          python -m pytest -q tests/test_sapiens_v5_integration_audit.py tests/test_sapiens_v5_runner.py
+      - name: Restore and inspect model without optimization
+        timeout-minutes: 8
+        run: |
+          python -m super_professeur.sapiens_v5_runner --source-archive v3-source.zip --output v5-preflight --mode preflight --confirm PREFLIGHT-V5 --allow-download
+      - name: Verify preflight evidence
+        run: |
+          python - <<'PY'
+          import json, math
+          from pathlib import Path
+          p=json.loads(Path('v5-preflight/preflight.json').read_text())
+          h=p['adapter_sha256']; r=p['perturbation_restore']
+          assert p['training_performed'] is False and p['restore_verified'] is True
+          assert r['before_sha256']==r['restored_sha256']==h and r['perturbed_sha256']!=h
+          assert p['tokenizer']['positives']==736 and 0<p['tokenizer']['max_tokens']<=512
+          assert math.isfinite(p['forward_loss']) and p['forward_loss']>=0
+          assert not Path('v5-preflight/training.json').exists()
+          print({'tokenizer':p['tokenizer'],'forward_loss':p['forward_loss'],'restoration':r})
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v5-model-preflight
+          path: v5-preflight/preflight.json
+          retention-days: 14
+          if-no-files-found: warn
