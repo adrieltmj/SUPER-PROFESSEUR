@@ -5,6 +5,7 @@ import re
 import urllib.request
 from .contracts import ModelRequest,ModelResponse
 from .sapiens_v7_compute_gate import LOCAL_COMPUTE, ComputeBusy
+from .sapiens_v7_transport_worker import isolated_transport, WorkerFailure
 
 ENDPOINT="http://127.0.0.1:11434/api/generate"
 MAX_RESPONSE=131072
@@ -29,7 +30,7 @@ def transport(payload):
         raise ProviderError("Local model unavailable or invalid response") from exc
 
 class LocalModel:
-    def __init__(self,model,send=transport,*,gate=None,timeout=20):
+    def __init__(self,model,send=isolated_transport,*,gate=None,timeout=20):
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}",model):
             raise ValueError("Invalid model identifier")
         self.model,self.send=model,send
@@ -42,6 +43,8 @@ class LocalModel:
         payload={"model":self.model,"prompt":request.instruction,"stream":False,"options":{"num_predict":request.max_output_tokens}}
         try:
             data=await self.gate.run(self.send,payload,timeout=self.timeout)
+        except WorkerFailure as exc:
+            raise ProviderError(str(exc)) from exc
         except ComputeBusy as exc:
             raise ProviderError("Local compute capacity unavailable") from exc
         except TimeoutError as exc:
