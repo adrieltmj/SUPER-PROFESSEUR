@@ -53,5 +53,5 @@ def test_child_admission_is_wired():
     import inspect
     from super_professeur.sapiens_v7_host_lease import host_lease
     from super_professeur.sapiens_v7_warm_cpu import _warm_child
-    assert 'require_thermal_admission()' in inspect.getsource(host_lease)
+    assert 'THERMAL_GUARD.check()' in inspect.getsource(host_lease)
     assert inspect.getsource(_warm_child).count('require_thermal_admission()')==2

@@ -20,14 +20,14 @@ def default_directory():
 @contextmanager
 def host_lease(directory=None):
     """One exclusive, nonblocking slot; OS releases lock when owner exits."""
-    from .sapiens_v7_mobile import require_thermal_admission
+    from .sapiens_v7_thermal_guard import THERMAL_GUARD
     if os.name == 'nt':
         from .sapiens_v7_windows import windows_lease, WindowsLeaseError
         if directory is not None:
             raise HostLeaseUnavailable('Custom Windows lock directory unsupported')
         try:
             with windows_lease():
-                require_thermal_admission()
+                THERMAL_GUARD.check()
                 yield
         except (OSError, WindowsLeaseError) as exc:
             raise HostLeaseUnavailable('Host compute reservation unavailable') from exc
@@ -61,7 +61,7 @@ def host_lease(directory=None):
         raise HostLeaseUnavailable('Host compute reservation unavailable') from exc
     try:
         if directory is None:
-            require_thermal_admission()
+            THERMAL_GUARD.check()
         yield
     finally:
         # Never unlink the lock inode: another process could hold it.

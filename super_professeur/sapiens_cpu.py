@@ -5,6 +5,8 @@ from .contracts import ModelRequest,ModelResponse
 from .providers import ProviderError
 from .sapiens_v7_compute_gate import LOCAL_COMPUTE, ComputeBusy
 from .sapiens_v7_titan_host import host_profile
+from .sapiens_v7_shared_thermal import cpu_thread_budget
+from .sapiens_v7_mobile import policy, read_state
 
 MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-1.5B-Instruct","Qwen/Qwen2.5-Math-1.5B-Instruct")
 
@@ -19,7 +21,7 @@ class CPUModel:
             raise ValueError("Expected immutable checkpoint SHA")
         import torch
         from transformers import AutoModelForCausalLM,AutoTokenizer
-        torch.set_num_threads(min(2,host_profile().cpus))
+        torch.set_num_threads(cpu_thread_budget(host_profile().cpus, policy(read_state())))
         options=dict(revision=revision,trust_remote_code=False,local_files_only=not allow_download)
         self.tokenizer=AutoTokenizer.from_pretrained(name,**options)
         self.model=AutoModelForCausalLM.from_pretrained(name,use_safetensors=True,**options).to("cpu").eval()
@@ -30,6 +32,7 @@ class CPUModel:
         if len(request.instruction)>12000:
             raise ProviderError("Prompt too large")
         with self._lock,self.torch.inference_mode():
+            self.torch.set_num_threads(cpu_thread_budget(host_profile().cpus, policy(read_state())))
             prompt=self.tokenizer.apply_chat_template([{"role":"user","content":request.instruction}],tokenize=False,add_generation_prompt=True)
             inputs=self.tokenizer(prompt,return_tensors="pt",add_special_tokens=False)
             if inputs["input_ids"].shape[-1]>3072:

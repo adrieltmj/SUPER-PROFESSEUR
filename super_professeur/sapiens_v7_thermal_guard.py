@@ -33,7 +33,7 @@ class ThermalGuard:
                     self.normal_since = None
                     raise ThermalUnavailable('Cooling admission pending')
                 now = self.clock()
-                if self.normal_since is None:
+                if self.normal_since is None or now < self.normal_since:
                     self.normal_since = now
                 if now-self.normal_since < self.cooldown:
                     raise ThermalUnavailable('Cooling admission pending')
@@ -43,7 +43,8 @@ class ThermalGuard:
             return report
 
 
-THERMAL_GUARD = ThermalGuard()
+from .sapiens_v7_shared_thermal import default_guard
+THERMAL_GUARD = default_guard()
 
 
 @contextmanager
