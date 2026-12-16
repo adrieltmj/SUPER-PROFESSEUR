@@ -7,7 +7,7 @@ from super_professeur.sapiens_v7_studio import HTML, SCRIPT
 def test_dynamics_panel_and_stop():
     for ident in ('cosmos','dynmass','dynspring','dynamp','dynplay','dynpause','dyntime','dyncanvas','orbitplay','orbitpause'):
         assert HTML.count(f'id="{ident}"') == 1
-    assert 'resetSolid();resetDynamics();show' in SCRIPT
+    assert 'resetSolid();resetDynamics();resetArchive();show' in SCRIPT
     assert "document.addEventListener('visibilitychange',stopDynamics)" in SCRIPT
     assert "window.addEventListener('pagehide',stopDynamics)" in SCRIPT
     assert 'now-dynStart>=60000' in SCRIPT

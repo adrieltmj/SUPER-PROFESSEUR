@@ -1,0 +1,5 @@
+# MNEMOSYNE STUDIO — local draft archives
+
+Explicit JSON export/import of the scratch editor, 2D geometry, mathematical form and scientific draft forms. Versioned payload and SHA-256 checksum, 512 KiB cap, strict allowed fields, bounded data, geometry revalidation, explicit replacement confirmation. No network storage or automatic persistence; no credentials, results, pedagogy history, committed protocols or authenticated evidence restored. SHA-256 is not a signature; a modified file with a recomputed checksum is not independently authenticated. WebCrypto required; user is responsible for the downloaded file. No 3D/animation state, native CAD, PDF or document formats yet.
+
+Focused local dependency subset: 249 tests and 101 subtests passed, including two new tests; Node.js archive round-trip and rejection checks and complete script syntax check passed. Actual browser file selection/download/restore, full application CI and device qualification remain pending. No inference, training, compilation or RunPod activation. Main unchanged.
