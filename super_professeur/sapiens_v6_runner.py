@@ -17,7 +17,7 @@ from .sapiens_v4_runner import snapshot,restore_snapshot,tensors
 from .sapiens_v5_runner import unpack_source,perturbation_restore
 from .sapiens_independent import read,validate_hash
 from .sapiens_v5_audit import evidence
-from .sapiens_v6_error_audit import audit_experiment
+from .sapiens_v6_error_audit import audit_experiment,verify_historical_audit
 from .sapiens_v6_curriculum import sources,MICRO_BATCHES
 from .sapiens_v6_repetition import generate as contrasts
 from .sapiens_v6_retention import RetentionGate,probes
@@ -273,6 +273,8 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
     with watchdog(max(1,deadline-time.monotonic())),tempfile.TemporaryDirectory() as tmp:
         resources=resource_check()
         audit=audit_experiment(v3_archive,v5_archive)
+        if mode=="train" and protocol=="reinforced":
+            verify_historical_audit(prior["source_audit"],audit,out)
         directory=Path(tmp);previous,hashes=unpack_source(v3_archive,directory)
         from .sapiens_cpu import CPUModel
         cpu=CPUModel(MODEL,REVISION,allow_download)
@@ -316,8 +318,6 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
             return
         if any(prior[k]!=v for k,v in (("environment_sha256",env),("tokenizer_sha256",tok),("base_sha256",base),("tokenizer",info),("source_hashes",hashes))):
             raise RuntimeError("Runtime differs from approved preflight")
-        if protocol=="reinforced" and prior["source_audit"]!=audit:
-            raise RuntimeError("Historical audit differs from approved diagnostic")
         restore_snapshot(cpu.torch,adapters,baseline,initial)
         write(out/"preflight-reference.json",{"preflight_sha256":preflight_sha256,"experiment_sha256":commitment,"training_performed":False})
         # R1 may reduce both arm time ceilings equally to reserve export time.
