@@ -64,7 +64,9 @@ def select(root,v3,diagnostic,r2,expected_identity):
 
 def external_suite(rows,commitment):
     """Externally supplied, frozen suite. Exact exclusions are not semantic proof."""
-    excluded=exclusions();new=generate()
+    from .sapiens_v6_reinforced import materials
+    active=[x["row"] for x in materials()["positive"]]
+    excluded=exclusions();new=generate()+active
     prompts=excluded["prompts"]|{normalize(r["prompt"]) for r in new}|{normalize(r["prompt"]) for r in probes()}
     questions=excluded["questions"]|{normalize(r["question"]) for r in new}|{normalize(r["question"]) for r in probes()}
     if not isinstance(rows,list) or not 56<=len(rows)<=512 or len(rows)%2:raise ValueError("Invalid external suite size")

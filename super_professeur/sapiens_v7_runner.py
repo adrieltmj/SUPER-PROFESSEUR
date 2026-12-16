@@ -56,8 +56,12 @@ def optimizer_counter(optimizer,params):
     if len(set(values))!=1:raise ValueError("Divergent optimizer counters")
     return values[0]
 
-def trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,reference,deadline):
+def trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,reference,deadline,*,confirmation=None,commitment=None):
+    authorize(confirmation,commitment)
+    if policy not in POLICIES or len(encoded)!=24 or any(len(enc[0])!=4 for enc in encoded):
+        raise ValueError("Incomplete or invalid matched exposure")
     p=plan();torch=cpu.torch;initial=p["initial_adapter_sha256"]
+    start=time.monotonic()
     folder.mkdir();restore_snapshot(torch,adapters,baseline,initial)
     torch.manual_seed(SEED)
     params=list(adapters.values());gate=ExplorationGate(policy,initial,base)
@@ -105,7 +109,7 @@ def trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,referenc
         if snapshot(folder/"adapter.safetensors",adapters)!=active:raise RuntimeError("Final snapshot mismatch")
         verify_snapshot(folder/"adapter.safetensors",reference,active)
         report={"policy":policy,"plan_sha256":digest(p),"steps":steps,"checkpoints":checks,
-                "result":result,"final_adapter_sha256":active,"base_sha256":base}
+                "result":result,"final_adapter_sha256":active,"base_sha256":base,"elapsed_seconds":time.monotonic()-start}
         check_deadline(deadline);write(folder/"trial.json",report)
         return report
     finally:
@@ -138,6 +142,28 @@ def replay(folder,report,prior,reference):
     return {"policy":report["policy"],"updates":24,"selected":result["selected"],
             "release_ready":False,"automatic_promotion":False}
 
+def assert_matched_prefix(reports):
+    """Both arms are identical until the first checkpoint decision."""
+    if set(reports)!=set(POLICIES):raise ValueError("Missing policy")
+    a,b=(reports[k] for k in POLICIES)
+    if len(a["steps"])!=24 or len(b["steps"])!=24 or len(a["checkpoints"])!=4 or len(b["checkpoints"])!=4:
+        raise ValueError("Incomplete exposure")
+    if a["steps"][:8]!=b["steps"][:8]:raise ValueError("First block diverged before policy decision")
+    for x,y in zip(a["checkpoints"][:2],b["checkpoints"][:2]):
+        for k in ("step","development","methods"):
+            if x[k]!=y[k]:raise ValueError("Pre-policy observations differ")
+        for k in ("adapter_sha256","base_sha256","observations_sha256"):
+            if x["decision"][k]!=y["decision"][k]:raise ValueError("Pre-policy tensor identity differs")
+    return True
+
+def feasible_arm_seconds(remaining,prior,historical):
+    """Necessary budget screen from observed historical times, not a guarantee."""
+    budget=allocate_arm_seconds(remaining,prior["evaluation_seconds"])
+    previous=max(r["elapsed_seconds"] for r in historical["arms"].values())
+    if budget<max(4*prior["evaluation_seconds"]+30,1.25*previous):
+        raise ValueError("Insufficient time for full matched arms")
+    return budget
+
 def execute(confirmation,commitment,v3,v5,diagnostic,r2,out,runtime_seconds=1380,allow_download=False):
     identity=authorize(confirmation,commitment)
     if commitment!=digest(plan()) or type(runtime_seconds) is not int or not 360<=runtime_seconds<=1380:
@@ -163,21 +189,24 @@ def execute(confirmation,commitment,v3,v5,diagnostic,r2,out,runtime_seconds=1380
         initial=tensor_digest(adapters);base=tensor_digest(frozen);info,encoded=prepare(cpu.tokenizer,"reinforced");env,tok=runtime_identity(cpu)
         if initial!=plan()["initial_adapter_sha256"] or any(prior[k]!=v for k,v in (("base_sha256",base),("source_hashes",hashes),("tokenizer",info),("environment_sha256",env),("tokenizer_sha256",tok))):
             raise RuntimeError("Approved source or runtime mismatch")
+        write(out/"runtime-identity-check.json",{"environment_sha256":env,"tokenizer_sha256":tok,"base_sha256":base,"source_hashes":hashes,"tokenizer":info,"matched":True})
         reference=tensor_fingerprints(verified_members(v3,V3_SHA,("adapter.safetensors",))["adapter.safetensors"])
         baseline=out/"baseline.safetensors";snapshot(baseline,adapters);verify_snapshot(baseline,reference,initial)
-        budget=allocate_arm_seconds(deadline-time.monotonic(),prior["evaluation_seconds"])
+        budget=feasible_arm_seconds(deadline-time.monotonic(),prior,audit)
         write(out/"runtime-budget.json",{"runtime_seconds":runtime_seconds,"arm_seconds":budget,"plan_sha256":commitment})
-        results={}
+        results={};reports={}
         try:
             for policy in POLICIES:
                 folder=out/policy
                 begin=time.monotonic()
-                report=trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,reference,min(deadline-10,begin+budget))
+                report=trial(cpu,adapters,frozen,base,baseline,folder,policy,encoded,prior,reference,min(deadline-10,begin+budget),confirmation=confirmation,commitment=commitment)
                 elapsed=time.monotonic()-begin
                 if elapsed>budget:raise RuntimeError("Arm budget exceeded")
+                reports[policy]=report
                 results[policy]={**replay(folder,report,prior,reference),"elapsed_seconds":elapsed}
+            assert_matched_prefix(reports)
             check_deadline(deadline)
-            write(out/"comparison.json",{"arms":results,"matched_exposure":True,"total_updates":48,
+            write(out/"comparison.json",{"arms":results,"matched_exposure":True,"matched_first_block":True,"total_updates":48,
                   "elapsed_seconds":time.monotonic()-start,"causal_superiority_verified":False,
                   "automatic_promotion":False,"release_ready":False})
         except BaseException:

@@ -11,7 +11,7 @@ from .sapiens_v6_error_audit import tensor_fingerprints,audit_differences
 from .sapiens_v7_audit import analyze_archive
 from .sapiens_v7_exploration import plan,POLICIES
 from .sapiens_v7_consolidation import verify_snapshot
-from .sapiens_v7_runner import replay
+from .sapiens_v7_runner import replay,assert_matched_prefix
 from .sapiens_v7_approval import execution_identity
 
 def verify(root,v3,diagnostic,r2,*,expected_identity=None):
@@ -38,12 +38,15 @@ def verify(root,v3,diagnostic,r2,*,expected_identity=None):
     if audit_differences(expected,historical) or digest(expected)!=digest(historical):raise ValueError("Historical replay mismatch")
     if read(root/"historical-audit-check.json")!={"expected_sha256":digest(expected),"actual_sha256":digest(historical),"matched":True,"differences":[],"training_performed":False}:
         raise ValueError("Historical receipt mismatch")
+    runtime_receipt={k:prior[k] for k in ("environment_sha256","tokenizer_sha256","base_sha256","source_hashes","tokenizer")}
+    runtime_receipt["matched"]=True
+    if read(root/"runtime-identity-check.json")!=runtime_receipt:raise ValueError("Runtime identity receipt mismatch")
     ref=tensor_fingerprints(verified_members(v3,V3_SHA,("adapter.safetensors",))["adapter.safetensors"])
     if len(ref)!=120:raise ValueError("Invalid reference")
     verify_snapshot(root/"baseline.safetensors",ref,prior["initial_adapter_sha256"])
     budget=read(root/"runtime-budget.json");runtime=budget["runtime_seconds"];arm=budget["arm_seconds"]
     if budget["plan_sha256"]!=digest(plan()) or type(runtime) is not int or not 360<=runtime<=1380 or type(arm) is not int or not 1<=arm<=840 or 2*arm+30>runtime:raise ValueError("Invalid budget")
-    c=read(root/"comparison.json");results={}
+    c=read(root/"comparison.json");results={};reports={}
     if set(c["arms"])!=set(POLICIES):raise ValueError("Missing policy")
     for policy in POLICIES:
         folder=root/policy;t=read(folder/"trial.json")
@@ -54,13 +57,18 @@ def verify(root,v3,diagnostic,r2,*,expected_identity=None):
             if read(folder/f"checkpoint-{ck['step']:03d}.json")!=ck:raise ValueError("Checkpoint journal mismatch")
         elapsed=c["arms"][policy]["elapsed_seconds"]
         if type(elapsed) not in (int,float) or not math.isfinite(elapsed) or not 0<elapsed<=arm:raise ValueError("Arm duration mismatch")
+        trial_elapsed=t["elapsed_seconds"]
+        if type(trial_elapsed) not in (int,float) or not math.isfinite(trial_elapsed) or not 0<trial_elapsed<=elapsed:
+            raise ValueError("Trial duration mismatch")
+        reports[policy]=t
         results[policy]={**replay(folder,t,prior,ref),"elapsed_seconds":elapsed}
+    assert_matched_prefix(reports)
     total=c["elapsed_seconds"]
     if type(total) not in (int,float) or not math.isfinite(total) or not sum(r["elapsed_seconds"] for r in results.values())<=total<=runtime:raise ValueError("Total budget mismatch")
-    expected={"arms":results,"matched_exposure":True,"total_updates":48,"elapsed_seconds":total,"causal_superiority_verified":False,"automatic_promotion":False,"release_ready":False}
+    expected={"arms":results,"matched_exposure":True,"matched_first_block":True,"total_updates":48,"elapsed_seconds":total,"causal_superiority_verified":False,"automatic_promotion":False,"release_ready":False}
     if c!=expected:raise ValueError("Comparison mismatch")
     return {"comparison_sha256":digest(c),"verified_tensors_per_snapshot":120,"verified_snapshots":11,
-            "optimizer_steps":48,"matched_exposure":True,"release_ready":False,"automatic_promotion":False}
+            "optimizer_steps":48,"matched_exposure":True,"matched_first_block":True,"release_ready":False,"automatic_promotion":False}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
