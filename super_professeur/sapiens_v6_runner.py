@@ -151,9 +151,10 @@ def optimize_step(cpu,params,optimizer,arm,entry,encoded):
     optimizer.zero_grad(set_to_none=True)
     return record
 
-def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline,expected_baseline,protocol="legacy"):
+def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,deadline,expected_baseline,protocol="legacy",arm_seconds=ARM_SECONDS):
     p=protocol_plan(protocol);torch=cpu.torch;initial=p["initial_adapter_sha256"];start=time.monotonic()
-    deadline=min(deadline,start+ARM_SECONDS)
+    if type(arm_seconds) is not int or not 1<=arm_seconds<=ARM_SECONDS:raise ValueError("Invalid arm budget")
+    deadline=min(deadline,start+arm_seconds)
     out.mkdir()
     restore_snapshot(torch,adapters,baseline,initial)
     torch.manual_seed(SEED)
@@ -245,7 +246,18 @@ def validate_preflight(report,commitment,expected_digest,protocol="legacy"):
         raise ValueError("Measured timing exceeds proposed budget")
     return report
 
-def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False,preflight_report=None,preflight_sha256=None,protocol="legacy"):
+def allocate_arm_seconds(remaining,evaluation_seconds):
+    if not all(type(v) in (float,int) and math.isfinite(v) and v>0 for v in (remaining,evaluation_seconds)):
+        raise ValueError("Invalid allocation inputs")
+    seconds=min(ARM_SECONDS,math.floor((remaining-30)/2))
+    if seconds<2*evaluation_seconds+30:
+        raise BudgetExceeded("Insufficient budget for two comparable arms")
+    return seconds
+
+def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False,preflight_report=None,preflight_sha256=None,protocol="legacy",runtime_seconds=TOTAL_SECONDS):
+    start=time.monotonic()
+    if type(runtime_seconds) is not int or not 60<=runtime_seconds<=TOTAL_SECONDS:
+        raise ValueError("Invalid runtime budget")
     authorize(mode,confirmation,commitment,protocol)
     prior=None
     if mode=="train":
@@ -256,9 +268,9 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
             prior=verified_preflight(preflight_report,v3_archive,commitment,preflight_sha256)
         else:
             prior=validate_preflight(read(preflight_report),commitment,preflight_sha256)
-    p=protocol_plan(protocol);start=time.monotonic();deadline=start+TOTAL_SECONDS
+    p=protocol_plan(protocol);deadline=start+runtime_seconds-15
     out.mkdir(parents=True,exist_ok=False)
-    with watchdog(TOTAL_SECONDS-5),tempfile.TemporaryDirectory() as tmp:
+    with watchdog(max(1,deadline-time.monotonic())),tempfile.TemporaryDirectory() as tmp:
         resources=resource_check()
         audit=audit_experiment(v3_archive,v5_archive)
         directory=Path(tmp);previous,hashes=unpack_source(v3_archive,directory)
@@ -308,13 +320,19 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
             raise RuntimeError("Historical audit differs from approved diagnostic")
         restore_snapshot(cpu.torch,adapters,baseline,initial)
         write(out/"preflight-reference.json",{"preflight_sha256":preflight_sha256,"experiment_sha256":commitment,"training_performed":False})
-        # Refuse rather than shorten the two-arm allocation at startup.
-        if deadline-time.monotonic()<2*ARM_SECONDS+10:raise BudgetExceeded("Setup consumed reserved budget")
+        # R1 may reduce both arm time ceilings equally to reserve export time.
+        if protocol=="reinforced":
+            arm_seconds=allocate_arm_seconds(deadline-time.monotonic(),prior["evaluation_seconds"])
+        else:
+            if deadline-time.monotonic()<2*ARM_SECONDS+10:raise BudgetExceeded("Setup consumed reserved budget")
+            arm_seconds=ARM_SECONDS
+        write(out/"runtime-budget.json",{"runtime_seconds":runtime_seconds,"arm_seconds":arm_seconds,
+             "training_performed":False,"experiment_sha256":commitment})
         trials={}
         try:
             for arm in p["arms"]:
                 trials[arm]=trial(cpu,adapters,frozen,base,baseline,out/arm,arm,encoded,env,tok,deadline-10,
-                                  prior["baseline_observations_sha256"],protocol)
+                                  prior["baseline_observations_sha256"],protocol,arm_seconds)
             comparison=compare_trials(trials,base,time.monotonic()-start,protocol)
             check_deadline(deadline)
             write(out/"comparison.json",comparison)
@@ -351,6 +369,7 @@ def main():
     parser.add_argument("--v3-archive",type=Path);parser.add_argument("--v5-archive",type=Path)
     parser.add_argument("--output",type=Path);parser.add_argument("--allow-download",action="store_true")
     parser.add_argument("--preflight-report",type=Path);parser.add_argument("--preflight-sha256")
+    parser.add_argument("--runtime-seconds",type=int,default=TOTAL_SECONDS)
     a=parser.parse_args()
     if a.mode=="plan":
         import json
@@ -360,7 +379,8 @@ def main():
     authorize(a.mode,a.confirm,a.experiment_sha256,a.protocol)
     if a.mode=="train" and not (a.preflight_report and a.preflight_sha256):
         parser.error("Separate verified preflight required")
+    if not 60<=a.runtime_seconds<=TOTAL_SECONDS:parser.error("Invalid runtime budget")
     run_supervised((a.mode,a.confirm,a.experiment_sha256,a.v3_archive,a.v5_archive,a.output,
-                    a.allow_download,a.preflight_report,a.preflight_sha256,a.protocol))
+                    a.allow_download,a.preflight_report,a.preflight_sha256,a.protocol,a.runtime_seconds),seconds=a.runtime_seconds)
 
 if __name__=="__main__":main()
