@@ -36,8 +36,11 @@ def probe_cuda(device, model):
 
 
 def generate_cuda(p, request, device, torch):
+    return generate_device(p, request, f'cuda:{device}', torch)
+
+
+def generate_device(p, request, target, torch):
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    target = f'cuda:{device}'
     options = dict(revision=p['revision'], trust_remote_code=False, local_files_only=True)
     tokenizer = AutoTokenizer.from_pretrained(p['model'], **options)
     model = AutoModelForCausalLM.from_pretrained(p['model'], use_safetensors=True,
