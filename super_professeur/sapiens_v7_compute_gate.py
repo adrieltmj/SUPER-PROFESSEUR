@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 import time
 from .sapiens_v7_titan_host import CachedProfile, MIB
+from .sapiens_v7_autotune import AdaptiveAdmission
 
 
 class ComputeBusy(Exception):
@@ -17,8 +18,9 @@ def compute_capacity(p):
 
 
 class ComputeGate:
-    def __init__(self, profiles=None):
+    def __init__(self, profiles=None, tuner=None):
         self.profiles = profiles if profiles is not None else CachedProfile()
+        self._tuner = tuner
         self._pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix='sp-compute')
         self._lock = Lock()
         self._active = 0
@@ -31,7 +33,15 @@ class ComputeGate:
     def snapshot(self):
         with self._lock:
             return {'active': self._active, 'exclusive': self._exclusive,
-                    'capacity': compute_capacity(self.profiles()), 'closed': self._closed}
+                    'capacity': self._capacity(), 'closed': self._closed}
+
+    def _capacity(self):
+        base = compute_capacity(self.profiles())
+        return base if self._tuner is None else self._tuner.capacity(base)
+
+    def tuning(self):
+        with self._lock:
+            return None if self._tuner is None else self._tuner.snapshot()
 
     def metrics(self):
         """In-process aggregate only; no prompts, identities or individual history."""
@@ -51,7 +61,9 @@ class ComputeGate:
 
     def submit(self, fn, *args, exclusive=False):
         with self._lock:
-            cap = compute_capacity(self.profiles())
+            base = compute_capacity(self.profiles())
+            ticket = None if self._tuner is None else self._tuner.begin(base)
+            cap = base if self._tuner is None else self._tuner.capacity(base)
             if self._closed or self._active >= cap or self._exclusive or (exclusive and self._active):
                 self._stats['refused'] += 1
                 raise ComputeBusy('Local compute capacity unavailable')
@@ -64,17 +76,24 @@ class ComputeGate:
                 self._active -= 1
                 self._exclusive = False
                 self._stats['submit_failed'] += 1
+                if self._tuner is not None:
+                    self._tuner.pressure()
                 raise
             self._stats['accepted'] += 1
             self._stats['peak_active'] = max(self._stats['peak_active'], self._active)
-        future.add_done_callback(lambda f: self._release(f, start))
+        future.add_done_callback(lambda f: self._release(f, start, ticket, base))
         return future
 
-    def _release(self, future, start):
+    def _release(self, future, start, ticket, base):
         with self._lock:
             key = ('cancelled_before_start' if future.cancelled() else
                    'failed' if future.exception() is not None else 'completed')
             self._stats[key] += 1
+            if self._tuner is not None:
+                if key == 'failed':
+                    self._tuner.pressure()
+                elif key == 'completed' and base >= 2:
+                    self._tuner.success(ticket)
             self._stats['reservation_wall_ns'] += max(0, time.monotonic_ns()-start)
             self._active -= 1
             if not self._active:
@@ -94,6 +113,8 @@ class ComputeGate:
         if not done:
             with self._lock:
                 self._stats['await_deadline'] += 1
+                if self._tuner is not None:
+                    self._tuner.pressure()
             if not wrapped.cancel() and not wrapped.cancelled():
                 wrapped.exception()
             raise TimeoutError('Local compute await deadline exceeded')
@@ -105,4 +126,4 @@ class ComputeGate:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
 
-LOCAL_COMPUTE = ComputeGate()
+LOCAL_COMPUTE = ComputeGate(tuner=AdaptiveAdmission())
