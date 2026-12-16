@@ -7,6 +7,9 @@ from .sapiens_v7_uncertainty import assess
 from .sapiens_v7_numeric_bridge import recover, expression_plan
 from .sapiens_v7_logic import verify_plan
 
+# Match the native indexed quantity grammar, including token boundaries.
+QUANTITY_TOKEN = re.compile(r"(?<![\w.,])[-+]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,30})(?:\.[0-9]{1,12})?(?![\w]|[.,][0-9])")
+
 
 def evaluate(question, raw, requirements, evidence, quantity_fields, inspector, *, allow_percent=False):
     gate = assess(requirements, evidence, raw)
@@ -26,6 +29,7 @@ def evaluate(question, raw, requirements, evidence, quantity_fields, inspector, 
         receipt = bridge.get('inspector_quantities')
         if type(receipt) is not list or not 1 <= len(receipt) <= 32:
             return dict(base, reason='missing_quantity_receipt')
+        matches = list(QUANTITY_TOKEN.finditer(question))
         indexed = {}
         end = 0
         for i, item in enumerate(receipt, 1):
@@ -35,7 +39,8 @@ def evaluate(question, raw, requirements, evidence, quantity_fields, inspector, 
                     or any(type(n) is not int for n in item['span'])):
                 return dict(base, reason='invalid_quantity_receipt')
             a, b = item['span']
-            if not end <= a < b <= len(question):
+            if (not end <= a < b <= len(question) or i > len(matches)
+                    or (a, b) != matches[i-1].span()):
                 return dict(base, reason='invalid_quantity_receipt')
             literal = question[a:b]
             if not re.fullmatch(r'[-+]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]{1,30})(?:\.[0-9]{1,12})?', literal):
@@ -46,6 +51,8 @@ def evaluate(question, raw, requirements, evidence, quantity_fields, inspector, 
             end = b
         if any(k not in indexed or Fraction(v) != indexed[k] for k,v in values.items()):
             return dict(base, reason='quantity_mapping_mismatch')
+        if len(receipt) != len(matches):
+            return dict(base, reason='invalid_quantity_receipt')
         plan = expression_plan(bridge['expression'])
         logic = verify_plan(values, plan, allow_percent=allow_percent)
         if logic['status'] != 'candidate' or Fraction(logic['answer']) != Fraction(bridge['answer']):
