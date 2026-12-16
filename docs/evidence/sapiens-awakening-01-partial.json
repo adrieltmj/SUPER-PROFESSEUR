@@ -1,0 +1,50 @@
+{
+  "protocol": "sapiens-awakening-qualification-partial-v1",
+  "parent_commit": "2faedfd38e69a5e687a27ec1590662208f421094",
+  "parent_tree": "bd801b64e5def6bd67d3abdf549b6bfc4a70eebe",
+  "inventory": {
+    "files": 453,
+    "python_sources": 164,
+    "python_test_files": 136,
+    "workflows": 31
+  },
+  "local_environment": {
+    "python": "3.13.5",
+    "pytest": "9.0.2",
+    "fastapi": "0.128.2",
+    "httpx": "0.28.1",
+    "scope": "isolated namespace package, not full checkout"
+  },
+  "verified_files": {
+    "sources": 29,
+    "tests": 28,
+    "total": 57
+  },
+  "results": {
+    "identitas": {
+      "passed": 297,
+      "seconds": 1.02
+    },
+    "v7_corrective": {
+      "passed": 159,
+      "seconds": 1.05
+    },
+    "combined": {
+      "passed": 456,
+      "failed": 0,
+      "seconds": 2.55
+    }
+  },
+  "remaining": {
+    "source_files_not_checked_locally": 135,
+    "test_files_not_executed": 108,
+    "full_repository_suite": false,
+    "application_startup": false,
+    "platform_qualification": false,
+    "neural_efficacy": false
+  },
+  "training_authorized": false,
+  "runpod_activated": false,
+  "ci_requested": false,
+  "release_authorized": false
+}
