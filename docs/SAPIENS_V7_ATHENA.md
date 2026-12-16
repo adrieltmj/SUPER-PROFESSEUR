@@ -1,0 +1,5 @@
+# ATHENA V7 — guided learning
+
+Opt-in deterministic entry point: super_professeur.sapiens_v7_athena.guided(family, seed, events). Seven exercise families, three phases (diagnostic, practice, transfer), exact arithmetic checked with the native indexed engine, hints, retries, and explicit solution revelation. Exercise parameters vary by phase. Questions are new relative to the V7 feedback templates, but semantic independence has not been established. A declared unassisted first attempt on a related exercise is a transfer signal only, not a verified mastery claim. History is client-declared, no persistence, no authentication, no free-form explanation assessment, no API wiring. French only; fixed templates with changing parameters, not general adaptive teaching. No model calls, neural grade modification, training, inference or workflow changes.
+
+Local reconstructed environment: 176 tests and 101 subtests passed, including 15 new tests and 84 additional subtests. Reproduce new tests with python -m pytest -q tests/test_v7_athena.py. Full repository CI remains unexecuted. Main unchanged.
