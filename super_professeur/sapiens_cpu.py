@@ -3,6 +3,8 @@ import asyncio
 import threading
 from .contracts import ModelRequest,ModelResponse
 from .providers import ProviderError
+from .sapiens_v7_compute_gate import LOCAL_COMPUTE, ComputeBusy
+from .sapiens_v7_titan_host import host_profile
 
 MODELS=("HuggingFaceTB/SmolLM2-135M-Instruct","HuggingFaceTB/SmolLM2-360M-Instruct","Qwen/Qwen2.5-1.5B-Instruct","Qwen/Qwen2.5-Math-1.5B-Instruct")
 
@@ -17,7 +19,7 @@ class CPUModel:
             raise ValueError("Expected immutable checkpoint SHA")
         import torch
         from transformers import AutoModelForCausalLM,AutoTokenizer
-        torch.set_num_threads(2)
+        torch.set_num_threads(min(2,host_profile().cpus))
         options=dict(revision=revision,trust_remote_code=False,local_files_only=not allow_download)
         self.tokenizer=AutoTokenizer.from_pretrained(name,**options)
         self.model=AutoModelForCausalLM.from_pretrained(name,use_safetensors=True,**options).to("cpu").eval()
@@ -40,7 +42,12 @@ class CPUModel:
             return ModelResponse(text,self.name+"@"+self.revision)
 
     async def generate(self,request: ModelRequest):
-        return await asyncio.to_thread(self._generate,request)
+        try:
+            return await LOCAL_COMPUTE.run(self._generate,request,timeout=120,exclusive=True)
+        except ComputeBusy as exc:
+            raise ProviderError("Local compute capacity unavailable") from exc
+        except TimeoutError as exc:
+            raise ProviderError("CPU generation timed out") from exc
 
     def _generate_profile(self,question,system_prompt,max_new_tokens):
         """Operator-only experiment. Separate from the normal API's 384-token cap."""
