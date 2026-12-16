@@ -26,7 +26,8 @@ class ModelRequest:
     max_output_tokens: int = 512
 
     def __post_init__(self):
-        if not self.instruction.strip() or not 1 <= self.max_output_tokens <= 4096:
+        if (not isinstance(self.instruction, str) or not self.instruction.strip()
+                or type(self.max_output_tokens) is not int or not 1 <= self.max_output_tokens <= 4096):
             raise ValueError("Invalid model request")
 
 @dataclass(frozen=True)

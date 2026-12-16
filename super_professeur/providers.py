@@ -3,6 +3,7 @@ import asyncio
 import json
 import re
 import urllib.request
+from threading import Lock
 from .contracts import ModelRequest,ModelResponse
 
 ENDPOINT="http://127.0.0.1:11434/api/generate"
@@ -32,13 +33,23 @@ class LocalModel:
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,99}",model):
             raise ValueError("Invalid model identifier")
         self.model,self.send=model,send
+        self._transport_lock = Lock()
+
+    def _send_bounded(self, payload):
+        # Cancellation of the async waiter cannot release an active worker.
+        if not self._transport_lock.acquire(blocking=False):
+            raise ProviderError("Local model busy")
+        try:
+            return self.send(payload)
+        finally:
+            self._transport_lock.release()
 
     async def generate(self,request: ModelRequest):
         if len(request.instruction)>12000:
             raise ProviderError("Prompt too large")
         payload={"model":self.model,"prompt":request.instruction,"stream":False,"options":{"num_predict":request.max_output_tokens}}
         try:
-            data=await asyncio.wait_for(asyncio.to_thread(self.send,payload),timeout=20)
+            data=await asyncio.wait_for(asyncio.to_thread(self._send_bounded,payload),timeout=20)
         except TimeoutError as exc:
             raise ProviderError("Local model timed out") from exc
         text=data.get("response") if isinstance(data,dict) else None
@@ -90,7 +101,9 @@ class ModelRouter:
             for provider in self.providers:
                 try:
                     response=await provider.generate(request)
-                    if not isinstance(response,ModelResponse) or not response.text.strip():
+                    if (not isinstance(response,ModelResponse) or not isinstance(response.text,str)
+                            or not response.text.strip() or len(response.text)>20000
+                            or not isinstance(response.provider,str) or not response.provider.strip()):
                         raise ProviderError("Invalid provider result")
                     return response
                 except ProviderError:
