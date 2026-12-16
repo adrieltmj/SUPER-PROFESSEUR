@@ -22,6 +22,7 @@ def warm_child(pipe, idle, max_jobs):
 def _warm_child(pipe, idle, max_jobs):
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['TRANSFORMERS_OFFLINE'] = '1'
+    from .sapiens_v7_mobile import require_thermal_admission
     model = identity = None
     try:
         for _ in range(max_jobs):
@@ -29,6 +30,7 @@ def _warm_child(pipe, idle, max_jobs):
                 return
             p = json.loads(pipe.recv_bytes(MAX_INPUT))
             request = validate(p)
+            require_thermal_admission()
             key = (p['model'], p['revision'])
             if model is None:
                 require_cpu_preflight(key[0])
@@ -40,11 +42,14 @@ def _warm_child(pipe, idle, max_jobs):
             ram = host_profile().available_ram
             if ram is None or ram < 512*MIB:
                 raise WorkerFailure('Insufficient memory headroom')
+            admission = require_thermal_admission()
             r = model._generate(request)
             out = json.dumps(checked_response({'text':r.text,'provider':r.provider},p),ensure_ascii=False).encode()
             if len(out)>MAX_OUTPUT:
                 raise WorkerFailure('Response too large')
             pipe.send_bytes(out)
+            if not admission['allow_warm_reuse']:
+                return
     except Exception:
         return
     finally:

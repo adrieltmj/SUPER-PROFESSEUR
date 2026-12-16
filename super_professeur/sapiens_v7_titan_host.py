@@ -125,4 +125,10 @@ def build_titan_router(current_user, limit, profiles, inventory=gpu_inventory):
         except ValueError:
             raise HTTPException(422, 'Invalid accelerator profile')
 
+    @router.get('/v1/titan/mobile/status')
+    def mobile(request: Request, user=Depends(current_user)):
+        from .sapiens_v7_mobile import policy, read_state
+        limit(request, 'titan_mobile_status')
+        return policy(read_state())
+
     return router
