@@ -5,7 +5,9 @@ import time
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from .sapiens_v7_security import RequestGuard, redacted_validation_error
+from .sapiens_v7_security import redacted_validation_error
+from .sapiens_v7_admission import AdmissionGuard
+from .sapiens_v7_titan_host import CachedProfile, build_titan_router
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 from . import __version__
@@ -70,7 +72,8 @@ def create_app(settings=None):
     app = FastAPI(title="SUPER PROFESSEUR", version=__version__, lifespan=lifespan)
     app.state.store, app.state.auth = store, auth
 
-    app.add_middleware(RequestGuard,max_bytes=settings.max_request_bytes)
+    resources = CachedProfile()
+    app.add_middleware(AdmissionGuard,max_bytes=settings.max_request_bytes,profiles=resources)
     app.add_exception_handler(RequestValidationError,redacted_validation_error)
 
     @app.exception_handler(RateLimited)
@@ -173,6 +176,7 @@ def create_app(settings=None):
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
     app.include_router(build_v7_router(current_user,limit))
     app.include_router(build_studio_router())
+    app.include_router(build_titan_router(current_user,limit,resources))
     return app
 
 app = create_app()
