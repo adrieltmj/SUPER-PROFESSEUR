@@ -57,7 +57,7 @@ class Selection:
             if adapter_sha256==self._baseline_sha and correct!=self._baseline:
                 raise ValueError("Inconsistent observations for identical baseline")
             # Best-case losses also trigger rollback even if baseline was preserved.
-            decision=self._controller.observe(step,losses,max(baseline_lost,best_lost),critical_lost,improved)
+            decision=self._controller.observe(step,losses,baseline_lost,critical_lost,improved,best_losses=best_lost)
         entry={"step":step,"adapter_sha256":adapter_sha256,"summary":summary,
                "baseline_correct_losses":baseline_lost,"best_correct_losses":best_lost,
                "critical_regressions":critical_lost,"eligible":not (baseline_lost or best_lost or critical_lost),

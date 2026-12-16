@@ -57,6 +57,12 @@ def replay(previous,hashes,trained):
         raise ValueError("Source or suite mismatch")
     if pre.get("source_hashes")!=hashes or pre.get("source_archive_sha256")!=SOURCE_SHA or pre.get("adapter_sha256")!=start or pre.get("restore_verified") is not True or pre.get("training_performed") is not False:
         raise ValueError("Preflight evidence mismatch")
+    proof=pre.get("perturbation_restore",{})
+    from .sapiens_independent import validate_hash
+    validate_hash(proof.get("perturbed_sha256"))
+    if proof.get("before_sha256")!=start or proof.get("restored_sha256")!=start or proof["perturbed_sha256"]==start:raise ValueError("Missing perturbation recovery evidence")
+    loss=pre.get("forward_loss")
+    if type(loss) not in (float,int) or not math.isfinite(loss) or loss<0:raise ValueError("Invalid preflight forward loss")
     if pre.get("software",{}).get("evaluation_commitments")!=commits or pre["software"].get("training_sha256")!=audit()["training_sha256"]:raise ValueError("Corpus commitment mismatch")
     if pre.get("tokenizer")!=read(trained/"tokenizer.json") or pre["tokenizer"]["positives"]!=736 or not 1<=pre["tokenizer"]["max_tokens"]<=512:raise ValueError("Invalid tokenizer evidence")
     if r.get("adapter_before_sha256")!=start or r.get("base_before_sha256")!=base or r.get("base_after_sha256")!=base or r.get("base_unchanged") is not True:
@@ -93,7 +99,9 @@ def replay(previous,hashes,trained):
             # Replay claimed decisions; actual tensor identity is separately verified in evaluate.
             selector.acknowledge_restore(decision["selected_adapter_sha256"],action["reset_optimizer"])
         if action["halt"]!=(step==steps):raise ValueError("Unexpected stopping point")
-        events.append({"block":block,"step":step,"feedback_sha256":digest(feedback),"batches_sha256":digest(raw)})
+        event={"block":block,"step":step,"feedback_sha256":digest(feedback),"batches_sha256":digest(raw)}
+        if action["restore_best"]:event["restoration"]={"adapter_sha256":decision["selected_adapter_sha256"],"optimizer_reset":action["reset_optimizer"]}
+        events.append(event)
     # JSON serialization turns integer difficulty-tier keys into strings.
     import json
     canonical=lambda x:json.loads(json.dumps(x,allow_nan=False))
@@ -142,6 +150,7 @@ def evaluate(source_archive,v4_archive,trained,out,allow_download=False):
         restore_snapshot(cpu.torch,adapters,directory/"adapter.safetensors",before)
         write(out/"baseline-final.json",asyncio.run(observe(cpu,adapters,suites["final"])))
         if after==before:
+            if tensor_digest(frozen)!=base or tensor_digest(adapters)!=before:raise RuntimeError("Evaluation altered weights")
             write(out/"integrity.json",{"base_sha256":base,"before":before,"after":after,"v4":v4,"distinct_candidate":False})
             return
         restore_snapshot(cpu.torch,adapters,trained/"adapter.safetensors",after)

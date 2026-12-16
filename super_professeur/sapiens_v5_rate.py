@@ -31,14 +31,14 @@ class RateController:
         self._rates.append(value)
         return value
 
-    def observe(self,step,losses,baseline_losses,critical_regressions,improved):
+    def observe(self,step,losses,baseline_losses,critical_regressions,improved,*,best_losses=0):
         if self._halted or self._restore_pending or type(step) is not int or step!=self._completed+CHECK_INTERVAL or step!=len(self._rates):
             raise ValueError("Unexpected checkpoint")
         if not isinstance(losses,list) or len(losses)!=CHECK_INTERVAL or any(type(x) not in (int,float) or not math.isfinite(x) or x<0 for x in losses):
             raise ValueError("Invalid loss evidence; runner must abort safely")
-        if any(type(x) is not int or x<0 for x in (baseline_losses,critical_regressions)) or type(improved) is not bool or (improved and (baseline_losses or critical_regressions)):
+        if any(type(x) is not int or x<0 for x in (baseline_losses,critical_regressions,best_losses)) or type(improved) is not bool or (improved and (baseline_losses or critical_regressions or best_losses)):
             raise ValueError("Invalid checkpoint decision")
-        regression=bool(baseline_losses or critical_regressions)
+        regression=bool(baseline_losses or critical_regressions or best_losses)
         previous=self._ceiling
         if improved:self._stale=0
         else:
@@ -48,7 +48,7 @@ class RateController:
         self._halted=self._stale>=PATIENCE or step==MAX_STEPS
         self._restore_pending=regression and not self._halted
         event={"step":step,"mean_loss":mean(losses),"losses_sha256":digest(losses),
-               "baseline_losses":baseline_losses,"critical_regressions":critical_regressions,
+               "baseline_losses":baseline_losses,"best_losses":best_losses,"critical_regressions":critical_regressions,
                "improved":improved,"previous_ceiling":previous,"next_ceiling":self._ceiling,
                "restore_best":regression or self._halted,"reset_optimizer":regression and not self._halted,
                "halt":self._halted}

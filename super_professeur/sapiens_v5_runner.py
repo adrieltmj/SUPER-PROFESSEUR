@@ -72,6 +72,23 @@ def feedback_rows(batches,lookup):
         result.extend(sorted(fresh,key=lambda r:r["language"]))
     return result
 
+def perturbation_restore(torch,adapters,path):
+    """Exercise a real changed tensor then restore the entire immutable snapshot."""
+    before=snapshot(path,adapters)
+    try:
+        with torch.no_grad():
+            parameter=next(p for p in adapters.values() if p.numel())
+            # Assign to a full contiguous parameter without relying on a reshape view.
+            value=0.0 if bool(parameter.detach().ne(0).any()) else 1.0
+            parameter.fill_(value)
+        changed=tensor_digest(adapters)
+        if changed==before:raise RuntimeError("Perturbation did not change adapter")
+    finally:
+        restore_snapshot(torch,adapters,path,before)
+    restored=tensor_digest(adapters)
+    if restored!=before:raise RuntimeError("Perturbation recovery failed")
+    return {"before_sha256":before,"perturbed_sha256":changed,"restored_sha256":restored}
+
 def optimize(cpu,adapters,sources,suites,out):
     torch=cpu.torch;model=cpu.model
     if cpu.name!=MODEL or cpu.revision!=REVISION:raise ValueError("Unexpected model")
@@ -137,12 +154,15 @@ def optimize(cpu,adapters,sources,suites,out):
             planner.observe(feedback["records"])
             decision=check(len(losses),block_losses)
             if decision["adapter_sha256"]!=feedback["adapter_sha256"]:raise RuntimeError("Feedback state mismatch")
-            events.append({"block":block+1,"step":len(losses),"feedback_sha256":digest(feedback),"batches_sha256":digest(raw)})
+            event={"block":block+1,"step":len(losses),"feedback_sha256":digest(feedback),"batches_sha256":digest(raw)}
             action=decision["rate_decision"]
             if action["restore_best"]:
                 restore_snapshot(torch,adapters,out/f"checkpoint-{decision['selected_step']:03d}.safetensors",decision["selected_adapter_sha256"])
                 if action["reset_optimizer"]:optimizer=new_optimizer()
-                selector.acknowledge_restore(tensor_digest(adapters),action["reset_optimizer"])
+                restored=tensor_digest(adapters)
+                selector.acknowledge_restore(restored,action["reset_optimizer"])
+                event["restoration"]={"adapter_sha256":restored,"optimizer_reset":action["reset_optimizer"]}
+            events.append(event)
             if action["halt"]:break
         result=selector.manifest()
         if not result["selection_complete"] or tensor_digest(adapters)!=result["selected_adapter_sha256"]:raise RuntimeError("Selection not restored")
@@ -179,11 +199,11 @@ def execute(archive,out,mode,allow_download=False):
         if not cpu.torch.isfinite(loss) or tensor_digest(adapters)!=initial:raise RuntimeError("Preflight forward failed")
         frozen={n:p for n,p in cpu.model.named_parameters() if not p.requires_grad}
         if tensor_digest(frozen)!=previous["base_after_sha256"]:raise RuntimeError("Preflight changed frozen base")
-        h=snapshot(out/"preflight-adapter.safetensors",adapters)
-        restore_snapshot(cpu.torch,adapters,out/"preflight-adapter.safetensors",h)
+        restoration=perturbation_restore(cpu.torch,adapters,out/"preflight-adapter.safetensors")
+        if tensor_digest(frozen)!=previous["base_after_sha256"]:raise RuntimeError("Restore changed frozen base")
         write(out/"preflight.json",{"resources":resources,"software":software,"source_hashes":hashes,
           "source_archive_sha256":SOURCE_SHA,"tokenizer":token_info,"adapter_sha256":initial,
-          "forward_loss":float(loss),"restore_verified":True,"training_performed":False})
+          "forward_loss":float(loss),"restore_verified":True,"perturbation_restore":restoration,"training_performed":False})
         if mode=="preflight":return
         result=optimize(cpu,adapters,sources,suites,out)
         result["source_hashes"]=hashes;result["source_archive_sha256"]=SOURCE_SHA
