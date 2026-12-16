@@ -21,6 +21,7 @@ from .sapiens_context_results import ContextResults
 from .sapiens_api import build_sapiens_router
 from .science_api import build_science_router
 from .omega_scientific import build_omega_router
+from .request_guard import RequestBodyGuard
 from .pedagogy import LESSONS, evaluate
 
 class Attempt(BaseModel):
@@ -69,18 +70,13 @@ def create_app(settings=None):
 
     @app.middleware("http")
     async def security(request, call_next):
-        if request.method in ("POST", "PUT", "PATCH"):
-            length = request.headers.get("content-length")
-            # Bounded bodies even when clients omit Content-Length.
-            if length is not None and (not length.isdecimal() or len(length)>10 or int(length)>settings.max_request_bytes):
-                return JSONResponse({"detail":"Request too large"}, status_code=413)
-            if length is None:
-                return JSONResponse({"detail":"Content-Length required"}, status_code=411)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         return response
+
+    app.add_middleware(RequestBodyGuard, max_bytes=settings.max_request_bytes)
 
     @app.exception_handler(RateLimited)
     async def limited(request, exc):
