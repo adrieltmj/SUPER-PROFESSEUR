@@ -1,4 +1,4 @@
-"""Shared, fail-closed POSIX compute lease; cooperating children only."""
+"""Shared, fail-closed local compute lease; cooperating children only."""
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -20,6 +20,16 @@ def default_directory():
 @contextmanager
 def host_lease(directory=None):
     """One exclusive, nonblocking slot; OS releases lock when owner exits."""
+    if os.name == 'nt':
+        from .sapiens_v7_windows import windows_lease, WindowsLeaseError
+        if directory is not None:
+            raise HostLeaseUnavailable('Custom Windows lock directory unsupported')
+        try:
+            with windows_lease():
+                yield
+        except (OSError, WindowsLeaseError) as exc:
+            raise HostLeaseUnavailable('Host compute reservation unavailable') from exc
+        return
     if os.name != 'posix':
         raise HostLeaseUnavailable('Host coordination unsupported')
     import fcntl

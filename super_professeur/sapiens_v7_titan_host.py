@@ -104,7 +104,7 @@ class CachedProfile:
 
 def build_titan_router(current_user, limit, profiles, inventory=gpu_inventory):
     from dataclasses import asdict
-    from fastapi import APIRouter, Depends, Request
+    from fastapi import APIRouter, Depends, Request, HTTPException, Query
     router = APIRouter()
 
     @router.get('/v1/titan/resources')
@@ -114,5 +114,15 @@ def build_titan_router(current_user, limit, profiles, inventory=gpu_inventory):
                 'scope': 'server_host_not_client', 'gpu_runtime_enabled': False,
                 'hardware_qualified': False, 'automatic_spend': False,
                 'remote_execution_authorized': False}
+
+    @router.get('/v1/titan/gpu/preflight')
+    def accelerator(request: Request, model: str = Query(max_length=100),
+                    weight_bits: int = Query(default=16), user=Depends(current_user)):
+        from .sapiens_v7_gpu_plan import gpu_preflight
+        limit(request, 'titan_gpu_preflight')
+        try:
+            return gpu_preflight(model, inventory(), weight_bits)
+        except ValueError:
+            raise HTTPException(422, 'Invalid accelerator profile')
 
     return router

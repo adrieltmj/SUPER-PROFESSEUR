@@ -51,6 +51,10 @@ def cgroup_available(root=Path("/sys/fs/cgroup")):
 
 def available_ram():
     values=[]
+    if os.name == 'nt':
+        from .sapiens_v7_windows import windows_available_ram
+        native = windows_available_ram()
+        if native is not None:values.append(native)
     try:
         import psutil
         values.append(int(psutil.virtual_memory().available))

@@ -1,0 +1,7 @@
+# AEGIS UNIVERSAL / TITAN GPU CORE
+
+Native Windows branch for supervised compute lease uses a named Win32 mutex in the current session, nonblocking acquisition, abandoned-owner handling, release and handle closure. POSIX file lock unchanged. Native Windows physical available RAM probe complements existing psutil/Linux sources. Session-local mutex is not cross-session/distributed coordination; same-session naming or ACL conflicts fail closed. Neither actual Win32 calls nor Windows job-object resource limits have been qualified.
+
+Authenticated and rate-limited GET /v1/titan/gpu/preflight estimates memory for existing allowlisted model profiles at 4/8/16/32 bits, with 25% headroom and 512 MiB KV allowance. Uses existing Linux DRM inventory, evaluates each card separately, never pools memory or selects a runtime. Estimates are not measured peaks, proof of compatible drivers, or authorization to allocate a GPU. GPU detection on Windows/macOS, actual acceleration and native device qualification remain pending.
+
+Local reconstructed dependency suite: 304 tests, 101 subtests passed (7 new tests). Windows mutex API tests use a fake boundary on Linux; GPU inventory estimates and isolated HTTP endpoint authentication tested. Existing real POSIX process tests passed. No GPU initialized, no model weights loaded, no inference, training, compilation, CI dispatch or RunPod activation. Full application and platform qualification remain pending. Main unchanged.
