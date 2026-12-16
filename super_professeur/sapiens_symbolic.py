@@ -71,7 +71,7 @@ def transform(operation,left,right=None):
                 for j,y in enumerate(b):out[i+j]+=x*y
             combine=mul;degree=len(a)+len(b)-2
         encoded=encode(out)
-        ok=all(equal(direct_integer_eval(encoded,x),combine(direct_integer_eval(encode(a),x),direct_integer_eval(encode(b),x))) for x in range(degree+1))
+        ok=1<=len(encoded)<=degree+1 and all(equal(direct_integer_eval(encoded,x),combine(direct_integer_eval(encode(a),x),direct_integer_eval(encode(b),x))) for x in range(degree+1))
         method="exact_polynomial_evaluation_cross_check"
     else:raise ValueError("Unsupported polynomial operation")
     if not ok:raise RuntimeError("Symbolic cross-check failed")
@@ -121,7 +121,8 @@ def linear_proof(initial,steps):
         else:raise ValueError("Only reversible transformations are permitted")
         candidate=equation_state(item["state"])
         ok=candidate==expected
-        trace.append({"step":i,"operation":op,"accepted":ok,"expected":[str(x) for x in expected]})
+        trace.append({"step":i,"operation":op,"value":str(v),"before":[str(x) for x in state],
+                      "state":[str(x) for x in candidate],"accepted":ok,"expected":[str(x) for x in expected]})
         if not ok:return {"status":"invalid_proof","verified":False,"steps":trace,"failed_step":i}
         state=candidate
     solved=state[0]==1 and state[1]==0 and original[0]!=0
