@@ -1,0 +1,6 @@
+# PROMETHEUS V7 — multi-condition scientific audit
+
+Explicit offline functions: super_professeur.sapiens_v7_prometheus.protocol and audit.
+A protocol describes a hypothesis, method, 2–8 conditions with numerical prediction intervals and units, and 2–32 required declared groups. Audit accepts up to 256 observations, at most one per group-condition and unique declared source digests. Protocol and evidence SHA-256 commitments must come from a trusted external channel. Matching commitments do not establish authentic sources, chronology, group independence, experimental validity or discovery. Exact rational intervals identify compatible observations, inconclusive overlaps and counterexample candidates. All represented groups must be complete before a compatibility conclusion. This is not a statistical significance test, multivariate model, autonomous hypothesis generator, or scientific proof. No network, inference, training, UI wiring or release enablement.
+
+Local reconstructed environment on 2026-12-16: 192 tests and 101 subtests passed, including 16 new tests. Reproduce the new suite: python -m pytest -q tests/test_v7_prometheus.py. Full repository CI remains unexecuted. Main remains unchanged.
