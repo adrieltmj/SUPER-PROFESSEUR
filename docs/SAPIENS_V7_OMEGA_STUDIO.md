@@ -1,0 +1,5 @@
+# OMEGA EXPERIENCE — Studio V7
+
+After starting the local application, visit http://127.0.0.1:8000/studio. This branch previously had only an API, not an existing graphical frontend. This first web studio has responsive CSS, a sidebar, local account login and logout, guided ATHENA exercises, SAPIENS calculation JSON input and PROMETHEUS protocol and evidence JSON input. The shell is public; tool calls use the existing authenticated API. Credentials are kept in memory, not browser storage; input is cleared on logout or expired session. CSP restricts scripts and styles by hash, same-origin requests only; output is rendered as text.
+
+Focused reconstructed local suite: 234 tests and 101 subtests passed (3 new HTTP shell tests); Node syntax check passed. Browser navigation in this environment was blocked by administrator policy on both loopback and intercepted test origin. Visual layout, browser interaction, actual application factory, real database authentication and Android APK remain unvalidated. Advanced forms are intentionally raw JSON prototypes. No model calls, training, CI, compilation or deployment. Main remains unchanged.
