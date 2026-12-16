@@ -91,7 +91,8 @@ def main():
         os.environ['HF_HUB_OFFLINE'] = '1'
         os.environ['TRANSFORMERS_OFFLINE'] = '1'
         # Keep Python library prints out of the structured protocol.
-        with redirect_stdout(sys.stderr):
+        from .sapiens_v7_host_lease import host_lease
+        with host_lease(), redirect_stdout(sys.stderr):
             result = execute(payload)
         encoded = json.dumps(result, ensure_ascii=False).encode('utf-8')
         if len(encoded) > MAX_OUTPUT:

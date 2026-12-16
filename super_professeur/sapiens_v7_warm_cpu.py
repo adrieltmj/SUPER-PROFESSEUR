@@ -11,6 +11,15 @@ from .sapiens_v7_titan_host import host_profile, MIB
 
 
 def warm_child(pipe, idle, max_jobs):
+    from .sapiens_v7_host_lease import host_lease
+    try:
+        with host_lease():
+            _warm_child(pipe, idle, max_jobs)
+    finally:
+        pipe.close()
+
+
+def _warm_child(pipe, idle, max_jobs):
     os.environ['HF_HUB_OFFLINE'] = '1'
     os.environ['TRANSFORMERS_OFFLINE'] = '1'
     model = identity = None

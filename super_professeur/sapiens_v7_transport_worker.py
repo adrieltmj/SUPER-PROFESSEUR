@@ -70,7 +70,9 @@ def main():
         payload = json.loads(raw)
         _validate(payload)
         from .providers import transport
-        result = transport(payload)
+        from .sapiens_v7_host_lease import host_lease
+        with host_lease():
+            result = transport(payload)
         if not isinstance(result, dict) or result.get('done') is not True:
             return 2
         text = result.get('response')
