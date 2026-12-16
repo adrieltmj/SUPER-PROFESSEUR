@@ -5,7 +5,7 @@ from .sapiens_method_learning import mean_logprob
 
 # Two predeclared experimental arms. Neither has demonstrated superiority.
 ARMS={"supervised":0.0,"contrastive":0.1}
-ANCHORS=frozenset(("v1","v2","v3","direct"))
+ANCHORS=frozenset(("v1","v2","v3","direct_v3"))
 
 def plan(batch,arm):
     """Assign equal total weight to rehearsal and corrective examples."""

@@ -3,7 +3,7 @@ import math
 import pytest
 from super_professeur.sapiens_v6_objective import plan,scalar_objective,objective
 
-BATCH=[{"source":s,"id":str(i)} for i,s in enumerate(("v1","corrective","direct","corrective"))]
+BATCH=[{"source":s,"id":str(i)} for i,s in enumerate(("v1","corrective","direct_v3","corrective"))]
 
 def test_equal_source_and_example_weight():
     w,c=plan(BATCH,"supervised")
@@ -35,3 +35,9 @@ def test_differentiable_length_normalized_objective():
     assert total.item()==pytest.approx(expected["total"])
     total.backward()
     assert neg.grad is not None and torch.isfinite(neg.grad).all()
+
+
+def test_canonical_anchor_sources():
+    from super_professeur.sapiens_v5_retention import COUNTS
+    from super_professeur.sapiens_v6_objective import ANCHORS
+    assert ANCHORS==set(COUNTS)
