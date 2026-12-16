@@ -32,6 +32,9 @@ def setup(source,trained):
     if read(trained/"schedule.json")!=batches or report.get("schedule_sha256")!=schedule["schedule_sha256"] or report.get("suite_commitments")!=hashes:
         raise ValueError("Schedule or evaluation commitment mismatch")
     base=previous["base_after_sha256"]
+    preflight=read(trained/"preflight.json")
+    if preflight.get("suite_commitments")!=hashes or preflight.get("schedule")!=schedule or preflight.get("source_hashes",{}).get("v3_final")!=start:
+        raise ValueError("Preflight commitment mismatch")
     if report.get("adapter_before_sha256")!=start or report.get("base_before_sha256")!=base or report.get("base_after_sha256")!=base or report.get("base_unchanged") is not True:
         raise ValueError("Broken source lineage")
     steps=report.get("optimizer_steps")
@@ -138,6 +141,7 @@ def qualify(source,trained,reference,evaluated,output):
             "suite_commitments":hashes,"adapter_sha256":after,"independent_validation":False,
             "inference_authenticated":False,"educational_effectiveness_verified":False,
             "automatic_promotion":False,"release_ready":False}
+    if output.exists():raise FileExistsError(output)
     write(output,result)
     return 0 if passed else 1
 

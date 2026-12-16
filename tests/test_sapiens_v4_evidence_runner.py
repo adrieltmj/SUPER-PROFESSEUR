@@ -30,3 +30,9 @@ def test_real_tensor_rollback(tmp_path):
     restore_snapshot(torch,p,tmp_path/"before.safetensors",h)
     assert p["adapter"].detach().tolist()==[1.,2.]
     with pytest.raises(ValueError):restore_snapshot(torch,p,tmp_path/"before.safetensors","0"*64)
+    with pytest.raises(FileExistsError):snapshot(tmp_path/"before.safetensors",p)
+    from safetensors.torch import save_file
+    wrong=tmp_path/"wrong.safetensors"
+    save_file({"adapter":p["adapter"].detach()},str(wrong),metadata={"model":"wrong"})
+    with pytest.raises(ValueError):restore_snapshot(torch,p,wrong,h)
+    assert p["adapter"].detach().tolist()==[1.,2.]

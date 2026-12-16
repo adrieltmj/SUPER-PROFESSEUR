@@ -9,7 +9,7 @@ from .sapiens_independent import read
 from .sapiens_training import MODEL,REVISION,BATCH,SEED,encode,tensor_digest,score
 from .sapiens_method_learning import mean_logprob,ranking_loss
 from .sapiens_v3_preflight import lineage
-from .sapiens_v3_runner import resource_check,restore,save,write
+from .sapiens_v3_runner import META,resource_check,restore,save,write
 from .sapiens_v4_balanced import normalize
 from .sapiens_v4_rehearsal import corpus,plan,validate
 from .sapiens_v4_evidence import generate,commitments,historical_prompts
@@ -36,12 +36,20 @@ async def observe(cpu,adapters,rows):
     return {"suite_sha256":digest(rows),"adapter_sha256":h,"records":records}
 
 def snapshot(path,adapters):
+    if path.exists() or path.with_suffix(".tmp").exists():raise FileExistsError(path)
+    if any(not p.isfinite().all() for p in adapters.values()):raise ValueError("Nonfinite checkpoint tensor")
     h=tensor_digest(adapters)
     save(path,adapters,{"adapter_after_sha256":h})
     return h
 
 def restore_snapshot(torch,adapters,path,expected):
+    from safetensors import safe_open
     from safetensors.torch import load_file
+    from .sapiens_independent import validate_hash
+    validate_hash(expected)
+    if not path.is_file() or path.stat().st_size>8_000_000:raise ValueError("Invalid checkpoint file size")
+    with safe_open(str(path),framework="pt",device="cpu") as f:
+        if f.metadata()!=META:raise ValueError("Checkpoint metadata mismatch")
     data=load_file(str(path),device="cpu")
     if set(data)!=set(adapters) or tensor_digest(data)!=expected:raise ValueError("Checkpoint digest mismatch")
     with torch.no_grad():
