@@ -1,0 +1,22 @@
+"""Bounded local 2D geometry drafting, not manufacturing certification."""
+PANEL = '''<section id="design" data-tool hidden><h2>HEPHAESTUS · Dessin 2D</h2><p>Plan de 200 × 140 mm en coordonnées du modèle, origine en haut à gauche. Grille de 10 mm. L’affichage n’est pas à l’échelle physique.</p><label for="shape">Primitive</label><select id="shape"><option value="line">Segment</option><option value="rect">Rectangle</option><option value="circle">Cercle (centre et point du bord)</option></select><div class="fields"><label>X1 (mm)<input id="dx1" inputmode="decimal" value="20"></label><label>Y1 (mm)<input id="dy1" inputmode="decimal" value="20"></label><label>X2 (mm)<input id="dx2" inputmode="decimal" value="100"></label><label>Y2 (mm)<input id="dy2" inputmode="decimal" value="60"></label></div><p class="actions"><button id="addshape">Tracer</button><button id="undoshape">Annuler</button><button id="clearshape">Effacer le plan</button></p><svg id="designcanvas" viewBox="0 0 200 140" role="img" aria-label="Plan géométrique coté"></svg><ol id="designmeasure" aria-live="polite"></ol><small>Dimensions calculées en mm, arrondies à 0,01 mm pour les longueurs irrationnelles. Aucun contrôle de fabrication.</small></section>'''
+STYLE = '#designcanvas{display:block;width:100%;height:auto;background:#101722;border:1px solid #526479;border-radius:6px}#designmeasure{overflow-wrap:anywhere}'
+SCRIPT = r'''let shapes=[];
+function coord(raw,max){if(typeof raw!=='string'||!/^\d{1,3}(?:[.,]\d{1,2})?$/.test(raw.trim()))throw Error('Coordonnée décimale requise.');const n=Number(raw.replace(',','.'));if(!Number.isFinite(n)||n<0||n>max)throw Error('Coordonnée hors du plan.');return n}
+function geometry(kind,raw){if(!Array.isArray(raw)||raw.length!==4)throw Error('Quatre coordonnées requises.');const [x,y,u,v]=raw.map((n,i)=>coord(n,i%2?140:200));const w=Math.abs(u-x),h=Math.abs(v-y),r=Math.hypot(w,h);if(!r)throw Error('Points distincts requis.');if(kind==='line')return {kind,x,y,u,v,length:r};if(kind==='rect'){if(!w||!h)throw Error('Rectangle de surface nulle.');return {kind,x:Math.min(x,u),y:Math.min(y,v),w,h}}if(kind==='circle'){if(x-r<0||x+r>200||y-r<0||y+r>140)throw Error('Cercle hors du plan.');return {kind,x,y,r}}throw Error('Primitive inconnue.')}
+function dimension(s){const f=n=>n.toFixed(2)+' mm';return s.kind==='line'?'L = '+f(s.length):s.kind==='rect'?f(s.w)+' × '+f(s.h):'R = '+f(s.r)+' ; Ø = '+f(2*s.r)}
+function drawDesign(){const svg=$('designcanvas'),list=$('designmeasure');svg.replaceChildren();list.replaceChildren();for(let x=0;x<=200;x+=10)svgPart(svg,'line',{x1:x,x2:x,y1:0,y2:140,stroke:'#344254','stroke-width':.25});for(let y=0;y<=140;y+=10)svgPart(svg,'line',{x1:0,x2:200,y1:y,y2:y,stroke:'#344254','stroke-width':.25});shapes.forEach((s,i)=>{const a={stroke:'#71c3ec','stroke-width':.6,fill:'none'};if(s.kind==='line')svgPart(svg,'line',{...a,x1:s.x,y1:s.y,x2:s.u,y2:s.v});else if(s.kind==='rect')svgPart(svg,'rect',{...a,x:s.x,y:s.y,width:s.w,height:s.h});else svgPart(svg,'circle',{...a,cx:s.x,cy:s.y,r:s.r});const label=svgPart(svg,'text',{x:Math.min(175,Math.max(2,s.x)),y:Math.min(137,Math.max(5,s.y-2)),fill:'#e6c27a','font-size':4});label.textContent=String(i+1);const item=document.createElement('li');item.textContent=dimension(s);list.append(item)})}
+function resetDesign(){shapes=[];$('shape').value='line';for(const [id,v] of [['dx1','20'],['dy1','20'],['dx2','100'],['dy2','60']])$(id).value=v;drawDesign()}
+$('addshape').onclick=()=>run(()=>{if(shapes.length>=128)throw Error('128 primitives maximum.');shapes.push(geometry($('shape').value,['dx1','dy1','dx2','dy2'].map(id=>$(id).value)));drawDesign()});$('undoshape').onclick=()=>run(()=>{shapes.pop();drawDesign()});$('clearshape').onclick=()=>run(resetDesign);resetDesign();'''
+
+
+def enhance_design(html, style, script):
+    def once(s, old, new):
+        if s.count(old) != 1:
+            raise RuntimeError('design anchor mismatch')
+        return s.replace(old, new, 1)
+    html = once(html, '</nav>', '<button data-panel="design">HEPHAESTUS · Dessiner</button></nav>')
+    html = once(html, '<section><h2>Résultat et limites', PANEL+'<section><h2>Résultat et limites')
+    script = once(script, 'resetForms();resetScratch();show', 'resetForms();resetScratch();resetDesign();show')
+    script = once(script, 'resetForms();\nsession();', SCRIPT+'\nresetForms();\nsession();')
+    return html, style+STYLE, script
