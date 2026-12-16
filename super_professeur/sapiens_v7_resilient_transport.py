@@ -23,7 +23,7 @@ class ResilientSession:
                 raise ValueError('Invalid exchange timeout')
             if connection.context.protocol == ssl.PROTOCOL_TLS_CLIENT and not connection.context.check_hostname:
                 raise ssl.SSLError('Hostname verification required')
-            require_peer(connection, peer_sha256)
+            self.peer_sha256 = require_peer(connection, peer_sha256)
             self.timeout = timeout
         except Exception:
             self.close()
