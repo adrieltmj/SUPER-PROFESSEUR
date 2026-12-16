@@ -29,3 +29,25 @@ def test_guard_before_side_effect(tmp_path):
     out=tmp_path/"not-created"
     with pytest.raises(ValueError):execute("train",None,digest(experiment()),tmp_path/"v3.zip",tmp_path/"v5.zip",out)
     assert not out.exists()
+
+def test_preflight_required_before_side_effect(tmp_path):
+    from super_professeur.sapiens_v6_runner import execute
+    out=tmp_path/"not-created"
+    with pytest.raises(ValueError,match="Separate verified preflight"):
+        execute("train","TRAIN-V6",digest(experiment()),tmp_path/"v3.zip",tmp_path/"v5.zip",out)
+    assert not out.exists()
+
+def test_preflight_timing_and_recovery():
+    from super_professeur.sapiens_v6_runner import validate_preflight
+    p=experiment();h=digest(p);a=p["initial_adapter_sha256"]
+    r={"experiment_sha256":h,"training_performed":False,"initial_adapter_sha256":a,
+       "base_sha256":"b"*64,"environment_sha256":"c"*64,"tokenizer_sha256":"d"*64,
+       "perturbation_restore":{"before_sha256":a,"restored_sha256":a,"perturbed_sha256":"e"*64},
+       "tokenizer":{"experiment_sha256":h,"evaluation_checks":76},
+       "evaluation_seconds":50,"setup_seconds":30}
+    assert validate_preflight(r,h,digest(r))==r
+    for patch in ({"evaluation_seconds":210},{"setup_seconds":106},{"training_performed":True},
+                  {"perturbation_restore":{"before_sha256":a,"restored_sha256":a,"perturbed_sha256":a}}):
+        bad={**r,**patch}
+        with pytest.raises(ValueError):validate_preflight(bad,h,digest(bad))
+    with pytest.raises(ValueError):validate_preflight(r,h,"f"*64)

@@ -1,6 +1,6 @@
 """V6 stage 09: opt-in CPU runner. Importing this module never starts work."""
 import argparse
-import hashlib
+import multiprocessing
 import math
 import platform
 import signal
@@ -14,7 +14,8 @@ from .sapiens_training import MODEL,REVISION,SEED,encode,tensor_digest
 from .sapiens_method_learning import mean_logprob
 from .sapiens_v3_runner import resource_check,restore,write
 from .sapiens_v4_runner import snapshot,restore_snapshot,tensors
-from .sapiens_v5_runner import unpack_source
+from .sapiens_v5_runner import unpack_source,perturbation_restore
+from .sapiens_independent import read,validate_hash
 from .sapiens_v5_audit import evidence
 from .sapiens_v6_error_audit import audit_experiment
 from .sapiens_v6_curriculum import sources,MICRO_BATCHES
@@ -186,8 +187,40 @@ def trial(cpu,adapters,frozen,base,baseline,out,arm,encoded,env,tokenizer_hash,d
         restore_snapshot(torch,adapters,baseline,initial)
         cpu.model.eval()
 
-def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False):
+def validate_preflight(report,commitment,expected_digest):
+    """Fail closed on missing, mismatched or infeasible real preflight evidence."""
+    validate_hash(expected_digest)
+    if not isinstance(report,dict) or digest(report)!=expected_digest or report.get("experiment_sha256")!=commitment or report.get("training_performed") is not False:
+        raise ValueError("Preflight report identity mismatch")
+    p=experiment()
+    if report.get("initial_adapter_sha256")!=p["initial_adapter_sha256"]:
+        raise ValueError("Preflight source mismatch")
+    for k in ("base_sha256","environment_sha256","tokenizer_sha256"):
+        validate_hash(report.get(k))
+    restore=report.get("perturbation_restore")
+    if not isinstance(restore,dict) or restore.get("before_sha256")!=p["initial_adapter_sha256"] or restore.get("restored_sha256")!=p["initial_adapter_sha256"] or restore.get("perturbed_sha256")==p["initial_adapter_sha256"]:
+        raise ValueError("Missing perturbation recovery")
+    validate_hash(restore.get("perturbed_sha256"))
+    info=report.get("tokenizer")
+    if not isinstance(info,dict) or info.get("experiment_sha256")!=commitment or info.get("evaluation_checks")!=76:
+        raise ValueError("Missing tokenizer evidence")
+    seconds=report.get("evaluation_seconds")
+    setup=report.get("setup_seconds")
+    if any(type(v) not in (int,float) or not math.isfinite(v) or v<=0 for v in (seconds,setup)):
+        raise ValueError("Invalid measured timing")
+    # Four evaluations are needed for a full arm. This excludes optimization
+    # and is only a necessary feasibility screen, not a runtime prediction.
+    if 4*seconds>=ARM_SECONDS or setup+2*ARM_SECONDS+15>=TOTAL_SECONDS:
+        raise ValueError("Measured timing exceeds proposed budget")
+    return report
+
+def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_download=False,preflight_report=None,preflight_sha256=None):
     authorize(mode,confirmation,commitment)
+    prior=None
+    if mode=="train":
+        if preflight_report is None or preflight_sha256 is None:
+            raise ValueError("Separate verified preflight required")
+        prior=validate_preflight(read(preflight_report),commitment,preflight_sha256)
     p=experiment();start=time.monotonic();deadline=start+TOTAL_SECONDS
     out.mkdir(parents=True,exist_ok=False)
     with watchdog(TOTAL_SECONDS-5),tempfile.TemporaryDirectory() as tmp:
@@ -212,17 +245,40 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
         with cpu.torch.no_grad():
             loss=cpu.model(input_ids=x,labels=y,attention_mask=m,use_cache=False).loss
         if not math.isfinite(float(loss)) or tensor_digest(adapters)!=initial:raise RuntimeError("Preflight forward failed")
+        if tensor_digest(frozen)!=base:raise RuntimeError("Preflight changed frozen base")
+        if mode=="preflight":
+            recovery=perturbation_restore(cpu.torch,adapters,out/"perturbation-baseline.safetensors")
+            if tensor_digest(frozen)!=base:raise RuntimeError("Recovery changed frozen base")
+            setup=time.monotonic()-start
+            begin=time.monotonic()
+            development=observed(cpu,adapters,evidence()["development"],deadline-10)
+            methods=observed(cpu,adapters,probes(),deadline-10)
+            seconds=time.monotonic()-begin
+            gate=RetentionGate(initial,base)
+            gate.observe(0,initial,base,development,methods)
+            if tensor_digest(frozen)!=base:raise RuntimeError("Evaluation changed frozen base")
+            report={"experiment_sha256":commitment,"resources":resources,"source_audit":audit,"source_hashes":hashes,
+                "tokenizer":info,"environment_sha256":env,"tokenizer_sha256":tok,"base_sha256":base,
+                "initial_adapter_sha256":initial,"forward_loss":float(loss),"perturbation_restore":recovery,
+                "setup_seconds":setup,"evaluation_seconds":seconds,"baseline_observations_sha256":digest([development,methods]),
+                "training_performed":False}
+            write(out/"development.json",development);write(out/"methods.json",methods)
+            write(out/"preflight.json",report)
+            validate_preflight(report,commitment,digest(report))
+            return
+        if any(prior[k]!=v for k,v in (("environment_sha256",env),("tokenizer_sha256",tok),("base_sha256",base),("tokenizer",info),("source_hashes",hashes))):
+            raise RuntimeError("Runtime differs from approved preflight")
         restore_snapshot(cpu.torch,adapters,baseline,initial)
-        write(out/"preflight.json",{"resources":resources,"source_audit":audit,"source_hashes":hashes,
-              "tokenizer":info,"environment_sha256":env,"tokenizer_sha256":tok,"base_sha256":base,
-              "initial_adapter_sha256":initial,"forward_loss":float(loss),"training_performed":False})
-        if mode=="preflight":return
+        write(out/"preflight-reference.json",{"preflight_sha256":preflight_sha256,"experiment_sha256":commitment,"training_performed":False})
         # Refuse rather than shorten the two-arm allocation at startup.
         if deadline-time.monotonic()<2*ARM_SECONDS+10:raise BudgetExceeded("Setup consumed reserved budget")
         trials={}
         try:
             for arm in p["arms"]:
                 trials[arm]=trial(cpu,adapters,frozen,base,baseline,out/arm,arm,encoded,env,tok,deadline-10)
+                check=trials[arm]["checkpoints"][0]
+                if digest([check["development"],check["methods"]])!=prior["baseline_observations_sha256"]:
+                    raise RuntimeError("Baseline differs from preflight")
             comparison=compare_trials(trials,base,time.monotonic()-start)
             check_deadline(deadline)
             write(out/"comparison.json",comparison)
@@ -233,17 +289,40 @@ def execute(mode,confirmation,commitment,v3_archive,v5_archive,out,allow_downloa
                 "completed_arms":list(trials)})
             raise
 
+def run_supervised(args,seconds=TOTAL_SECONDS):
+    """Independent parent wall-clock guard; no retry or automatic promotion."""
+    if type(seconds) is not int or not 1<=seconds<=TOTAL_SECONDS:
+        raise ValueError("Invalid supervisor budget")
+    process=multiprocessing.get_context("spawn").Process(target=execute,args=args)
+    process.start()
+    try:
+        process.join(max(0,seconds-5))
+        if process.is_alive():
+            process.kill()
+            process.join(min(5,seconds))
+            raise BudgetExceeded("External supervisor killed timed-out worker")
+        if process.exitcode!=0:raise RuntimeError("Worker failed; no valid completion")
+    finally:
+        if process.is_alive():
+            process.kill()
+            process.join(1)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode",choices=("plan","preflight","train"),default="plan")
     parser.add_argument("--confirm");parser.add_argument("--experiment-sha256")
     parser.add_argument("--v3-archive",type=Path);parser.add_argument("--v5-archive",type=Path)
     parser.add_argument("--output",type=Path);parser.add_argument("--allow-download",action="store_true")
+    parser.add_argument("--preflight-report",type=Path);parser.add_argument("--preflight-sha256")
     a=parser.parse_args()
     if a.mode=="plan":
         import json
         print(json.dumps({"experiment_sha256":digest(experiment()),"plan":experiment()},indent=2));return
     if not all((a.v3_archive,a.v5_archive,a.output)):parser.error("Both archives and fresh output required")
-    execute(a.mode,a.confirm,a.experiment_sha256,a.v3_archive,a.v5_archive,a.output,a.allow_download)
+    authorize(a.mode,a.confirm,a.experiment_sha256)
+    if a.mode=="train" and not (a.preflight_report and a.preflight_sha256):
+        parser.error("Separate verified preflight required")
+    run_supervised((a.mode,a.confirm,a.experiment_sha256,a.v3_archive,a.v5_archive,a.output,
+                    a.allow_download,a.preflight_report,a.preflight_sha256))
 
 if __name__=="__main__":main()
