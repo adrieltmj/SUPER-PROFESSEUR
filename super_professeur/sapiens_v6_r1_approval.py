@@ -1,11 +1,11 @@
-"""Pinned R1 evidence gate. No runtime training authorization is granted here."""
+"""Pinned R1 evidence gate; activated only in the authorized experiment branch."""
 import json
 import math
 from .sapiens_curriculum import digest
 from .sapiens_v5_qualification import verified_members
 from .sapiens_v6_error_audit import tensor_fingerprints
 
-TRAINING_ENABLED=False
+TRAINING_ENABLED=True
 PLAN_SHA="9d8c6379989eda8c535452b9632813f7ed1389a4c48e14fbb69b929f261815b8"
 REPORT_SHA="d3de2ff4a53357763d14fd4e458fd4c2df12ee35971ed4d30330aa38ed0b93e9"
 ARCHIVE_SHA="08265a6db3decf3588ff9a1a955ea761ca8433963a2aa18d2f739af44741780f"

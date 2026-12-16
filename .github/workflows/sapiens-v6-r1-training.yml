@@ -1,4 +1,4 @@
-# INACTIVE DRAFT: separate explicit authorization and commit required.
+# Explicitly authorized single V6-R1 CPU experiment; no retry or promotion.
 name: SAPIENS V6-R1 experimental CPU training
 on:
   push:
