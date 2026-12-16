@@ -3,12 +3,8 @@ import json
 import random
 from collections import Counter
 from fractions import Fraction
-from .sapiens_curriculum import digest,generate as v1
-from .sapiens_curriculum_v2 import generate as v2
-from .sapiens_curriculum_v3 import generate as v3
-from .sapiens_v3_evaluation import suites as v3_suites
-from .sapiens_multidisciplinary import generate as direct_eval
-from .sapiens_multidisciplinary_training import direct_rows
+from .sapiens_curriculum import digest
+from .sapiens_v4_cache import canonical,v1,v2,v3,suites as v3_suites,direct_eval,direct_rows
 from .sapiens_v4_rehearsal import corpus
 from .sapiens_v4_balanced import normalize
 from .sapiens_v4_selection import STRATA,validate_suite

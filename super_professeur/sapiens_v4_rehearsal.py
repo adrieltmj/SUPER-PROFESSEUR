@@ -1,12 +1,9 @@
 """V4 retention-aware rehearsal plan; no optimizer or evaluation data."""
 import random
 from collections import Counter, defaultdict
-from .sapiens_curriculum import digest, generate as v1
-from .sapiens_curriculum_v2 import generate as v2
-from .sapiens_curriculum_v3 import generate as v3, VERSION as V3
-from .sapiens_v3_evaluation import suites
-from .sapiens_multidisciplinary import generate as direct_eval
-from .sapiens_multidisciplinary_training import direct_rows
+from .sapiens_curriculum import digest
+from .sapiens_v4_cache import canonical,v1,v2,v3,suites,direct_eval,direct_rows
+from .sapiens_curriculum_v3 import VERSION as V3
 from .sapiens_v4_balanced import generate as balanced, normalize
 from .sapiens_v4_science import generate as science
 from .sapiens_v4_semantic import generate as semantic
@@ -26,6 +23,7 @@ def stratified(rows, count, rng):
         out.extend(rng.sample(buckets[key],count))
     return out
 
+@canonical
 def rehearsal():
     rng=random.Random(SEED)
     old=v1()["train"]
@@ -55,6 +53,7 @@ def rehearsal():
         raise ValueError("Wrong rehearsal allocation")
     return result
 
+@canonical
 def corpus():
     sources=dict(zip(NEW_SOURCES,(balanced(),science(),semantic(),compositional(),reformulations())))
     sources.update(rehearsal())
@@ -70,6 +69,7 @@ def corpus():
     if any(r.get("split")!="train" or normalize(r["prompt"]) in held for r in rows):raise ValueError("Held-out example in rehearsal")
     return sources
 
+@canonical
 def plan():
     """Distribute 184 rehearsal rows over 208 batches; no row is repeated."""
     sources=corpus()

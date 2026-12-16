@@ -4,12 +4,8 @@ import random
 import re
 from collections import Counter, defaultdict
 from fractions import Fraction
-from .sapiens_curriculum import digest, generate as v1
-from .sapiens_curriculum_v2 import generate as v2
-from .sapiens_curriculum_v3 import generate as v3
-from .sapiens_v3_evaluation import suites
-from .sapiens_multidisciplinary import generate as direct_eval
-from .sapiens_multidisciplinary_training import direct_rows
+from .sapiens_curriculum import digest
+from .sapiens_v4_cache import canonical,v1,v2,v3,suites,direct_eval,direct_rows
 from .sapiens_v4_balanced import generate as balanced, normalize
 from .sapiens_v4_science import generate as science
 from .sapiens_v4_semantic import generate as semantic
@@ -70,6 +66,7 @@ def oracle(family, values):
     purchase = a*b+c*d
     return purchase, purchase+e, (purchase+e)/(a+c)
 
+@canonical
 def generate():
     historical = {normalize(r["prompt"]) for source in (v1(),v2(),v3(),suites()) for group in source.values() for r in group}
     historical.update(normalize(r["prompt"]) for r in direct_eval()[0]+direct_rows()+balanced()+science()+semantic())

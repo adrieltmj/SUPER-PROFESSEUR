@@ -1,12 +1,8 @@
 """V4 training-only format contrast: same context, different requested answer."""
 import random
 from collections import Counter,defaultdict
-from .sapiens_curriculum import digest,generate as v1
-from .sapiens_curriculum_v2 import generate as v2
-from .sapiens_curriculum_v3 import generate as v3
-from .sapiens_v3_evaluation import suites
-from .sapiens_multidisciplinary import generate as direct_eval
-from .sapiens_multidisciplinary_training import direct_rows
+from .sapiens_curriculum import digest
+from .sapiens_v4_cache import canonical,v1,v2,v3,suites,direct_eval,direct_rows
 from .sapiens_independent import number
 
 SEED=2026121511
@@ -53,6 +49,7 @@ def contexts():
                     truth=known;value=str(b) if known else "UNKNOWN";kind="number_or_unknown"
                 yield family,lang,prefix+context,questions,truth,value,kind
 
+@canonical
 def generate():
     rows=[]
     held={normalize(r["prompt"]) for source in (v1(),v2(),v3(),suites()) for group in source.values() for r in group}
