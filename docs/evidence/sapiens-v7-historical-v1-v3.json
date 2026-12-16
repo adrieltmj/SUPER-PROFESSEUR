@@ -1,0 +1,39 @@
+{
+  "scope": "reconstructed_v1_v2_v3_v7_original",
+  "source_commit": "779468fbee8ca880f32e5d56afa34414a9e80aae",
+  "corpus_sha256": {
+    "v1": "e0a300511fafa275c69c6e5c820f5e204bea43fa6c1736c91c2f18ee19fecf29",
+    "v2": "eda894ec3ce9dd4a238e38b93b9163057b13950a1ca442c189cab0452871cf4c",
+    "v3": "fb688d094684090b2ba494924f012faaf000f7c89dba0b9e0b26877e0cd08cac",
+    "v7_original": "cfd670c8500cc884eb1f2e9ce6ef105119ed9de0d1c3bf5feb65f0a5e0320026"
+  },
+  "archive_v3_sha256": "fb688d094684090b2ba494924f012faaf000f7c89dba0b9e0b26877e0cd08cac",
+  "v3_archive_commitment_matches": true,
+  "unique_historical_rows": 1136,
+  "report": {
+    "corrective_sha256": "412706794cd51bf6b3e2fc3fc1d3eb49d8b578420cd1514d8366dbf600984755",
+    "historical_sha256": "88e34ef57d0200237b34688b41749429f3e6965222d898429f992a01f41bd13a",
+    "source_counts": {
+      "v1": 288,
+      "v2": 480,
+      "v3": 720,
+      "v7_original": 224
+    },
+    "exact_collisions": [],
+    "template_review": [],
+    "exact_overlap_free": true,
+    "manual_review_required": false,
+    "semantic_independence_verified": false,
+    "historical_coverage_verified": false,
+    "training_authorized": false
+  },
+  "full_inventory_verified": false,
+  "training_performed": false,
+  "qualification_performed": false,
+  "offline_tests_passed": 159,
+  "limitations": [
+    "V1 and V2 complete split hashes not independently matched; inherited training rows verified through V3 commitment",
+    "Historical generators reconstructed, not full package execution; V3 robustness/retention exclusions not executed",
+    "Remaining V3 evaluation, V4–V6, R1, direct training, replay categories and semantic overlap not certified"
+  ]
+}
