@@ -1,4 +1,5 @@
 """Exact finite structural causal models. Assumptions are supplied, not discovered."""
+from copy import deepcopy
 from fractions import Fraction
 from itertools import product
 import re
@@ -18,7 +19,6 @@ class CausalModel:
             raise CausalError("Invalid or overlapping variable names")
         self.noise={k:rational(v) for k,v in noise.items()}
         if any(not 0<=v<=1 for v in self.noise.values()):raise CausalError("Probabilities must be between zero and one")
-        self.equations=equations
         dependencies={}
         nodes=0
         def validate(expr,depth=0):
@@ -43,6 +43,7 @@ class CausalModel:
             for dep in sorted(dependencies[key]):visit(dep)
             active.remove(key);done.add(key);self.order.append(key)
         for key in equations:visit(key)
+        self.equations=deepcopy(equations)
 
     def assignment(self,values):
         if not isinstance(values,dict) or any(k not in self.equations or type(v) is not bool for k,v in values.items()):
@@ -70,7 +71,7 @@ class CausalModel:
     def query(self,outcome,observe=None,intervene=None,mode="interventional"):
         observe={} if observe is None else observe
         intervene={} if intervene is None else intervene
-        if outcome not in self.equations or mode not in ("interventional","counterfactual"):
+        if not name_ok(outcome) or outcome not in self.equations or mode not in ("interventional","counterfactual"):
             raise CausalError("Unknown outcome or mode")
         self.assignment(observe);self.assignment(intervene)
         total=Fraction(0);positive=Fraction(0);worlds=0
@@ -87,7 +88,8 @@ class CausalModel:
 
 def compare(noise,equations,outcome,treatment):
     model=CausalModel(noise,equations)
-    if outcome==treatment:raise CausalError("Treatment and outcome must differ")
+    if not name_ok(outcome) or not name_ok(treatment) or outcome==treatment:
+        raise CausalError("Valid distinct treatment and outcome required")
     observed=model.query(outcome,{treatment:True})
     observed_control=model.query(outcome,{treatment:False})
     treated=model.query(outcome,intervene={treatment:True})
@@ -112,7 +114,7 @@ def compare_hypotheses(hypotheses,outcome,treatment):
             raise CausalError("Invalid or duplicate hypothesis")
         seen.add(h["name"])
         m=CausalModel(h["noise"],h["equations"])
-        if outcome==treatment or outcome not in m.equations or treatment not in m.equations:
+        if not name_ok(outcome) or not name_ok(treatment) or outcome==treatment or outcome not in m.equations or treatment not in m.equations:
             raise CausalError("Distinct treatment and outcome required in every hypothesis")
         joint={f"{int(x)}{int(y)}":Fraction(0) for x,y in product((False,True),repeat=2)}
         for world,w in m.worlds():
