@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from .sapiens_v6_r1_approval import PLAN_SHA,REPORT_SHA
 
-TRAINING_ENABLED=False
+TRAINING_ENABLED=True
 CONFIRMATION="TRAIN-V6-R2-ONCE"
 BRANCH="refs/heads/training/v6-r2-cpu-authorized"
 MESSAGE="Authorize one V6-R2 CPU training only"

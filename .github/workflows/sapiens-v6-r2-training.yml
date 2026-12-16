@@ -1,4 +1,4 @@
-# INACTIVE R2 draft: explicit separate authorization required.
+# Explicitly authorized single V6-R2 CPU experiment; no retry or promotion.
 name: SAPIENS V6-R2 experimental CPU training
 on:
   push:
