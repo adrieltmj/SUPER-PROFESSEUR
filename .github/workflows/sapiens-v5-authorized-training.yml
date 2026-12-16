@@ -1,3 +1,4 @@
+# One CPU experiment explicitly authorized; no automatic retry.
 name: SAPIENS V5 authorized CPU training
 on:
   push:
