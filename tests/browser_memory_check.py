@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         page.locator('[data-page=history]').click();page.once('dialog',lambda d:d.accept() if accept else d.dismiss());page.locator('#page input[type=file]').set_input_files(f)
     ask('Calcule 12*3');page.locator('.tool input').last.fill('81/9');page.locator('.keys button',has_text='=').click()
     ask('Calcule la dérivée de f(x) = x² sin(x)');page.locator('.tool input').last.fill('x^3');page.get_by_role('button',name='Dériver',exact=True).click();page.get_by_role('button',name='Graphique',exact=True).click()
-    ask('Explique la loi de Newton');newton=page.locator('.tool').last;newton.locator('input').first.fill('10');assert '2 m/s²' in newton.locator('.tool-body p').inner_text()
+    ask('Explique la loi de Newton avec un tableau');newton=page.locator('.tool').last;newton.locator('input').first.fill('10');assert '2 m/s²' in newton.locator('.tool-body p').inner_text()
     ask('Montre un modèle 3D du cœur humain');heart=page.locator('.tool').last;heart.get_by_role('button',name='Zoom +',exact=True).click();heart.get_by_role('button',name='Structure',exact=True).click();heart_image=heart.locator('canvas').evaluate('(c)=>c.toDataURL()')
     ask('Tableau de mesures');page.locator('.tool textarea').last.fill('3\n6\n9');page.get_by_role('button',name='Analyser',exact=True).last.click()
     ask('Ouvre un tableau blanc');c=page.locator('.tool canvas').last;c.scroll_into_view_if_needed();r=c.bounding_box();page.mouse.move(r['x']+25,r['y']+25);page.mouse.down();page.mouse.move(r['x']+85,r['y']+85,steps=6);page.mouse.up();drawing=c.evaluate('(c)=>c.toDataURL()')
