@@ -99,7 +99,8 @@ def build_omega_router(current_user, limit, factory=session_factory):
             if budget['remaining_calls']<1 or cost>budget['remaining_units']:
                 raise HTTPException(429, 'Scientific budget exhausted')
             ticket = secrets.token_urlsafe(32)
-            pending[uid] = (ticket, time.monotonic()+TTL, data.raw, p['proposal_sha256'])
+            pending[uid] = (ticket, time.monotonic()+TTL, data.raw, p['proposal_sha256'],
+                            hashlib.sha256(request.headers.get('authorization', '').encode()).hexdigest())
         return dict(approval=ticket, expires_in=TTL, proposal=p['proposal'], proposal_sha256=p['proposal_sha256'], work_units=cost, budget=budget, execution_authorized=False)
 
     @router.post('/v1/identitas/execute')
@@ -108,7 +109,8 @@ def build_omega_router(current_user, limit, factory=session_factory):
         uid = user['id']
         with lock:
             p = pending.get(uid)
-            if p is None or not secrets.compare_digest(data.approval, p[0]) or time.monotonic()>=p[1]:
+            binding = hashlib.sha256(request.headers.get('authorization', '').encode()).hexdigest()
+            if p is None or not secrets.compare_digest(data.approval, p[0]) or time.monotonic()>=p[1] or not secrets.compare_digest(binding, p[4]):
                 raise HTTPException(403, 'Invalid or expired confirmation')
             if not execution_lock.acquire(blocking=False):
                 raise HTTPException(429, 'Scientific workspace busy')
