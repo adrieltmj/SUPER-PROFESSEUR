@@ -1,0 +1,5 @@
+# SOCRATES V7 — historical evidence and qualification blockers
+
+Read-only pinned diagnostic archive audit: sapiens_v7_socrates.audit_archive(blob). The SHA-256 is pinned to historical artifact 16985890126, run 49770448514. Checks archive identity, record completeness and uniqueness within each suite, adapter identity, score consistency across diagnostic receipts, and absence of declared training or optimizer updates. It never independently regrades or authenticates inference. The historical reports contain 56 feedback, 56 development and 20 method observations. Reported scores 0/56, 10/56, 0/20 respectively. Historical R1 runtime match is false. No new candidate or independent external suite/review supplied. Existing qualification and training gates are untouched.
+
+Local reconstructed subset: 204 tests and 101 subtests passed, including 12 new SOCRATES tests. Real pinned archive replay also succeeded. The full repository CI has not been run; older prototype tests are not all committed. Reproduce focused tests with python -m pytest -q tests/test_v7_socrates.py. No inference, training, workflow dispatch or release approval.
