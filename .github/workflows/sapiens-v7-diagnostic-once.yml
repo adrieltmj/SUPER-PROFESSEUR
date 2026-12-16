@@ -1,0 +1,59 @@
+name: SAPIENS V7 one-shot CPU neural diagnostic
+on:
+  push:
+    branches: ['diagnostic/v7-cpu-once-20261216']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: sapiens-v7-diagnostic-once-20261216
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.event.created == true && github.event.deleted == false && github.run_attempt == 1 && github.event.head_commit.message == 'Authorize one SAPIENS V7 CPU diagnostic only 15 minutes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+    steps:
+      - name: Record start of total job budget
+        run: echo "DIAGNOSTIC_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Retrieve immutable historical evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16922420234/zip" > v3.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16969446339/zip" > v5.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16975004915/zip" > r1.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16979479017/zip" > r2.zip
+          echo '0c37967a0d5af8f4fb22a8a716bad44d180a57727aa29fb9e83f73cc59e941ca  v3.zip' | sha256sum --check
+          echo 'd8a4b1f98f8b8c3bbca3ecf8db6b5cf4799702762fbb243af6e2b53f145db46d  v5.zip' | sha256sum --check
+          echo '08265a6db3decf3588ff9a1a955ea761ca8433963a2aa18d2f739af44741780f  r1.zip' | sha256sum --check
+      - run: python -m pip install 'torch==2.15.0' --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install '.[test]' 'transformers==4.57.6' 'huggingface-hub==0.36.2' 'safetensors==0.8.0'
+      - name: Software tests and closed training gates
+        run: |
+          python -m py_compile scripts/sapiens_v7_diagnostic_once.py
+          python -m pytest -q tests/test_sapiens_v7_global_audit.py tests/test_sapiens_v7_validation.py tests/test_sapiens_v7_qualification.py
+          python -c 'from super_professeur.sapiens_v7_approval import TRAINING_ENABLED; from super_professeur.sapiens_v7_qualification import EVALUATION_ENABLED; assert TRAINING_ENABLED is False and EVALUATION_ENABLED is False'
+      - name: Run inference only within remaining total budget
+        run: |
+          remaining=$((840 - ($(date +%s) - DIAGNOSTIC_START)))
+          if [ "$remaining" -lt 120 ]; then echo 'Insufficient remaining budget; no inference'; exit 1; fi
+          timeout --kill-after=5s "${remaining}s" python scripts/sapiens_v7_diagnostic_once.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sapiens-v7-cpu-diagnostic
+          path: diagnostic-report/
+          retention-days: 14
+          if-no-files-found: warn
