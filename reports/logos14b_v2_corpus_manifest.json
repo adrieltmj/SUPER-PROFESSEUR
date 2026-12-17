@@ -1,0 +1,54 @@
+{
+  "schema": "logos14b-v2-sft-1",
+  "scope": "synthetic; not independent qualification",
+  "sources": {
+    "algebra": {
+      "holdout": 80,
+      "train": 480,
+      "validation": 120
+    },
+    "athena": {
+      "holdout": 80,
+      "train": 480,
+      "validation": 120
+    },
+    "cosmos": {
+      "holdout": 100,
+      "train": 480,
+      "validation": 120
+    },
+    "genesis": {
+      "holdout": 100,
+      "train": 480,
+      "validation": 120
+    },
+    "newton": {
+      "holdout": 100,
+      "train": 480,
+      "validation": 120
+    }
+  },
+  "splits": {
+    "holdout": {
+      "count": 460,
+      "max": 145,
+      "min": 68,
+      "sha256": "c1d77e4619ec21a05860fe19f698f3fcad0ac9b01fa2b94a2fd5c0ff541f9094",
+      "total_tokens": 48817
+    },
+    "train": {
+      "count": 2400,
+      "max": 153,
+      "min": 60,
+      "sha256": "7a65c16f74972e2c598b9491c95c764972934532ebe29f7352f92b491d39de68",
+      "total_tokens": 232921
+    },
+    "validation": {
+      "count": 600,
+      "max": 161,
+      "min": 72,
+      "sha256": "c636279531a708bb76bddedfff71f3263ff3d621d99a1287169039a8bee1dd35",
+      "total_tokens": 61199
+    }
+  }
+}
