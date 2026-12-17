@@ -21,11 +21,14 @@ jobs:
       - name: Verify proof fixtures
         run: |
           lean --version
-          lean --wfail scientific_proofs/Foundations.lean
+          lean -E warning scientific_proofs/Foundations.lean
       - name: Reject false proof
         run: |
           printf 'theorem impossible : (1 : Nat) = 2 := rfl\n' > /tmp/false-proof.lean
-          if lean --wfail /tmp/false-proof.lean; then
+          if lean -E warning /tmp/false-proof.lean > /tmp/false-proof.log 2>&1; then
             echo "False proof unexpectedly accepted"
             exit 1
           fi
+          cat /tmp/false-proof.log
+          grep -q "error:" /tmp/false-proof.log
+          grep -qi "type mismatch" /tmp/false-proof.log
