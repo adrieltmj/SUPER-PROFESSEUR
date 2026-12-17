@@ -1,0 +1,31 @@
+name: Scientific Lean qualification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/scientific-lean.yml'
+      - 'scientific_proofs/**'
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean toolchain
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Verify proof fixtures
+        run: |
+          lean --version
+          lean --wfail scientific_proofs/Foundations.lean
+      - name: Reject false proof
+        run: |
+          printf 'theorem impossible : (1 : Nat) = 2 := rfl\n' > /tmp/false-proof.lean
+          if lean --wfail /tmp/false-proof.lean; then
+            echo "False proof unexpectedly accepted"
+            exit 1
+          fi
