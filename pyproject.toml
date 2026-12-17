@@ -18,6 +18,14 @@ neural = [
     "safetensors>=0.5,<1",
 ]
 
+science = [
+    "sympy>=1.13,<2",
+    "numpy>=1.26,<3",
+    "scipy>=1.13,<2",
+    "z3-solver>=4.13,<5",
+    "statsmodels>=0.14,<1",
+]
+
 [tool.setuptools.packages.find]
 include = ["super_professeur*"]
 
