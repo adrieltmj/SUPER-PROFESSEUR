@@ -1,0 +1,78 @@
+"""Typed scientific tool registry. No arbitrary code, shell, or implicit network calls."""
+from dataclasses import dataclass, asdict
+import hashlib
+import json
+import time
+from .logos_scientific_intelligence import Hypothesis, compare_polynomials, compare_observations, simulate_decay
+from .genesis_advanced_discovery import discover, reproduce
+from .prometheus_research_foundation import search_publications, research_plan, compare_evidence
+
+@dataclass(frozen=True)
+class Tool:
+    ident: str
+    engine: str
+    label: str
+    category: str
+    required: tuple
+    optional: tuple
+    network: bool=False
+
+TOOLS=(
+    Tool("newton.identity","NEWTON","Identité polynomiale exacte","mathematics",("left","right"),("lower","upper")),
+    Tool("veritas.observations","VERITAS","Vérification des observations","verification",("coefficients","observations"),()),
+    Tool("cosmos.decay","COSMOS","Simulation de décroissance","simulation",("rate","initial"),("duration","steps")),
+    Tool("genesis.discover","GENESIS","Découverte de modèle polynomial","discovery",("training","holdout"),("max_degree",)),
+    Tool("veritas.reproduce","VERITAS","Reproduction numérique","verification",("coefficients","observations"),()),
+    Tool("prometheus.search","PROMETHEUS","Recherche bibliographique Crossref","literature",("query",),("limit",),True),
+    Tool("veritas.compare","VERITAS","Comparaison de résultats codés","verification",("claims",),()),
+    Tool("prometheus.plan","PROMETHEUS","Programme de recherche","planning",("question","publications"),("evidence",)),
+)
+
+def catalog():
+    return [asdict(t) for t in TOOLS]
+
+def _canonical(value):
+    raw=json.dumps(value,ensure_ascii=False,sort_keys=True,allow_nan=False,separators=(",",":"))
+    if len(raw.encode())>2_000_000:
+        raise ValueError("payload exceeds limit")
+    return raw
+
+def _digest(value):
+    return hashlib.sha256(_canonical(value).encode()).hexdigest()
+
+def execute(ident,arguments,*,allow_network=False):
+    tools={t.ident:t for t in TOOLS}
+    if ident not in tools:
+        raise ValueError("unknown scientific tool")
+    spec=tools[ident]
+    if spec.network and allow_network is not True:
+        raise PermissionError("network permission required")
+    if not isinstance(arguments,dict) or not set(spec.required)<=arguments.keys() or not arguments.keys()<=set(spec.required+spec.optional):
+        raise ValueError("invalid tool arguments")
+    fingerprint=_digest(arguments)
+    a=dict(arguments)
+    started=time.monotonic()
+    if ident=="newton.identity":
+        left=Hypothesis("left",tuple(a.pop("left")))
+        right=Hypothesis("right",tuple(a.pop("right")))
+        result=compare_polynomials(left,right,**a)
+    elif ident=="veritas.observations":
+        result=compare_observations(Hypothesis("candidate",tuple(a["coefficients"])),a["observations"])
+    elif ident=="cosmos.decay":
+        result=simulate_decay(**a)
+    elif ident=="genesis.discover":
+        result=discover(**a)
+    elif ident=="veritas.reproduce":
+        result=reproduce(**a)
+    elif ident=="prometheus.search":
+        result=search_publications(**a,allow_network=True)
+    elif ident=="veritas.compare":
+        result=compare_evidence(**a)
+    elif ident=="prometheus.plan":
+        result=research_plan(**a)
+    else:
+        raise RuntimeError("unbound tool")
+    return {"tool":ident,"engine":spec.engine,"input_sha256":fingerprint,
+        "output_sha256":_digest(result),"result":result,
+        "elapsed_seconds":round(time.monotonic()-started,6),
+        "scientific_claim_certified":False,"training_authorized":False}
