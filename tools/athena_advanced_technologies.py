@@ -2,8 +2,13 @@
 from fractions import Fraction
 import random
 import re
-from athena_universal_mastery import curriculum
-from logos_code_execution_policy import sha
+if __package__:
+    from .athena_universal_mastery import curriculum
+    from .logos_code_execution_policy import sha
+else:
+    from athena_universal_mastery import curriculum
+    from logos_code_execution_policy import sha
+
 
 # Title, explanation, formula, question, unit, reference, optional choices.
 LESSONS = {
