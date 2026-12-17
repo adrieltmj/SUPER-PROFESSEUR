@@ -1,0 +1,13 @@
+{
+  "scope": "Local unit tests of static analysis tool, not neural evaluation",
+  "passed": 16,
+  "failed": 0,
+  "large_graph_nodes": 2000,
+  "training": false,
+  "module_git_blob": "a157522495b93165daffafee07fc4b3aaad2be7c",
+  "tests_git_blob": "e2474d184e9c7724546d3fe19a9a3a2f46cb6753",
+  "limitations": [
+    "Python static imports only; dynamic imports and runtime behavior are not resolved",
+    "Tool is not yet connected to the neural agent or training corpus"
+  ]
+}
