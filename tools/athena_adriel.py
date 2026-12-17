@@ -92,6 +92,37 @@ cybersecurity:4|Un audit fictif recense 18 comptes sans revue récente et 12 com
 cybersecurity:5|Une politique simulée autorise la lecture si le compte est actif ET si le rôle est lecteur OU propriétaire, le compte actif étant obligatoire. Les trois indicateurs actif, lecteur et propriétaire sont booléens indépendants. Combien de configurations autorisent la lecture ?||3|La règle est actif ET (lecteur OU propriétaire). Lorsque actif vaut vrai, trois couples sur quatre satisfont le OU inclusif.
 cybersecurity:6|Une étude autorisée sur journaux synthétiques compare deux détecteurs. Parmi 200 événements bénins identiques, A signale 16 fausses alertes et B en signale 10. Quelle est la baisse du taux de fausses alertes en points de pourcentage ?|points|3|Les taux sont 8 % et 5 %. Leur différence vaut 3 points. Il faut aussi évaluer les événements manqués pour comparer les détecteurs."""
 
+ENGINEERING = """civil:2|Dans un modèle uniforme, une force axiale de 600 N se répartit sur 30 mm². Quelle est la contrainte moyenne en N/mm² ?|N/mm²|20|Divise la force par la section. 600/30 = 20 N/mm².
+civil:3|Une poutre horizontale sans poids de 6 m repose sur deux appuis aux extrémités. Une force verticale de 90 N agit vers le bas à 2 m de la gauche. Quelle est la réaction verticale à droite ?|N|30|Équilibre les moments autour de la gauche. La réaction droite multipliée par 6 équilibre 90 × 2.
+civil:4|Un règlement fictif de maquette impose un déplacement maximal égal à la portée divisée par 400. Pour une portée de 2 000 mm et un déplacement de 3,8 mm, quelle marge reste-t-il ?|mm|1.2|La limite fictive vaut 5 mm. Retire 3,8 mm pour obtenir 1,2 mm. Ce critère vaut uniquement pour cet exercice.
+civil:5|Un calcul de flèche donne 8, 9 puis 9,25 mm sur trois maillages successifs. Si chaque incrément futur vaut le quart du précédent, quelle est la limite exacte en mm ?|mm|28/3|Les incréments forment une série géométrique de premier terme 1 et de raison 1/4. La limite est 8 + 1/(1 − 1/4) = 28/3. Vérifie cette hypothèse sur un maillage supplémentaire.
+civil:6|Sur un lot de validation indépendant, les flèches mesurées valent 4, 6 et 8 mm. Le modèle prédit 5, 5 et 10 mm. Quelle est l’erreur absolue moyenne ?|mm|4/3|Les écarts absolus valent 1, 1 et 2. Leur moyenne est 4/3 mm. Cette moyenne ne décrit pas à elle seule le plus grand écart.
+mechanical:2|Une force constante de 18 N déplace un objet de 5 m dans sa direction et son sens. Quel travail fournit-elle ?|J|90|La force est parallèle au déplacement. Le travail vaut 18 × 5 = 90 J.
+mechanical:3|Un système fermé reçoit 800 J de chaleur et fournit 250 J de travail. Les énergies cinétique et potentielle restent constantes. Quelle est la variation d’énergie interne ?|J|550|Le travail fourni sort du système. Le bilan donne 800 − 250 = 550 J.
+mechanical:4|Dans une transmission idéale, une roue de 15 dents tournant à 600 tr/min entraîne une roue de 45 dents. Quelle est la vitesse de sortie en valeur absolue ?|tr/min|200|Le même nombre de dents passe au contact par minute. La vitesse vaut 600 × 15/45 = 200 tr/min.
+mechanical:5|Une simulation thermique prédit une hausse uniforme de 25 K. Le modèle mécanique donne une dilatation libre de 0,012 mm par mètre et par kelvin. Quel est l’allongement d’une barre de 2 m ?|mm|0.6|Transfère la variation thermique au modèle mécanique. Le produit 0,012 × 2 × 25 vaut 0,6 mm en dilatation libre.
+mechanical:6|Lors de trois essais appariés, les amplitudes avant modification valent 8, 6 et 10 mm. Après modification elles valent 6, 3 et 9 mm. Quelle est la moyenne des réductions relatives en pourcentage ?|%|85/3|Calcule chaque réduction avec sa propre référence. Les taux sont 25 %, 50 % et 10 %. Leur moyenne vaut 85/3 %.
+electrical:2|Un récepteur idéal absorbe 2,5 A sous une tension continue de 12 V. Quelle puissance absorbe-t-il ?|W|30|En régime continu, multiplie tension et courant. 12 × 2,5 = 30 W.
+electrical:3|Un moteur absorbe 500 W et perd 75 W au total en régime permanent. Quel est son rendement en pourcentage ?|%|85|La puissance utile vaut 425 W. Le rendement vaut 100 × 425/500 = 85 %.
+electrical:4|Dans un réseau fictif à l’équilibre, deux charges absorbent 30 et 45 MW. Les pertes valent 3 MW. Une centrale fournit 50 MW. Quelle puissance fournit la seule autre centrale ?|MW|28|La production totale doit couvrir 75 MW de consommation et 3 MW de pertes. Il manque 78 − 50 = 28 MW.
+electrical:5|Un réseau simulé répartit 90 MW entre deux branches parallèles proportionnellement à leurs poids 2 et 3. Quel flux traverse la première branche ?|MW|36|Normalise les poids. La première branche reçoit 2/(2 + 3) du total, soit 36 MW.
+electrical:6|Sur quatre périodes de validation, les erreurs de prévision signées du modèle valent −3, 1, 4 et −2 MW. Quelle est leur erreur quadratique moyenne, sans racine ?|MW²|7.5|Les carrés valent 9, 1, 16 et 4. La moyenne vaut 30/4 = 7,5 MW². Une moyenne signée nulle aurait masqué ces erreurs.
+industrial:2|Une chaîne en régime établi comporte trois postes en série de capacités 24, 18 et 30 pièces par heure. Sans autre contrainte, quel est son débit maximal ?|pièces/h|18|Chaque pièce passe par les trois postes. Le plus lent limite le débit à 18 pièces par heure.
+industrial:3|Un atelier dispose de 10 heures. Une pièce A demande 3 h et rapporte 8 points, une B demande 2 h et rapporte 5 points. Avec des quantités entières non négatives, quel est le score maximal ?|points|26|Pour 0, 1, 2 ou 3 pièces A, complète avec autant de B que possible. Les scores sont 25, 23, 26 et 24. Deux A et deux B donnent 26.
+industrial:4|Sur 500 pièces, 20 ont un défaut de forme, 15 un défaut de couleur et 5 les deux. Quel pourcentage présente au moins un défaut ?|%|6|Compte les pièces affectées une seule fois. (20 + 15 − 5)/500 × 100 = 6 %.
+industrial:5|Deux lignes parallèles alimentent un poste final. Leurs capacités sont 12 et 16 pièces/h et celle du poste final est 30 pièces/h. On peut ajouter 5 pièces/h à un seul des trois postes. Quel débit maximal peut-on atteindre en régime établi ?|pièces/h|30|Augmenter le poste final laisse les lignes à 28. Augmenter une ligne porte leur somme à 33, limitée ensuite à 30.
+industrial:6|Dans un plan factoriel équilibré, activer A fait passer le rendement de 60 à 68 % sans B, et de 65 à 79 % avec B. Calcule la différence des effets de A, avec B moins sans B, en points.|points|6|L’effet avec B vaut 14 points et celui sans B vaut 8 points. Leur différence de 6 points suggère une interaction à vérifier par répétition.
+architecture:2|Sur un plan à l’échelle 1/50, un mur mesure 7 cm. Quelle est sa longueur réelle en mètres ?|m|3.5|Multiplie 7 cm par 50. Les 350 cm obtenus correspondent à 3,5 m.
+architecture:3|Un local rectangulaire de 12 m sur 8 m comprend une cour intérieure ouverte de 3 m sur 4 m. En négligeant les murs, quelle surface reste couverte ?|m²|84|Soustrais la cour à l’emprise totale. 12 × 8 − 3 × 4 = 84 m².
+architecture:4|Dans une maquette, le cahier des charges fictif exige un passage libre de 100 cm. Une ouverture de 125 cm perd 8 cm de chaque côté. De combien dépasse-t-elle le minimum fictif ?|cm|9|La largeur libre vaut 125 − 16 = 109 cm. La marge de 9 cm concerne seulement cette consigne de maquette.
+architecture:5|Un modèle simplifié donne la perte thermique par U × surface × écart de température. Pour U = 0,4 W/(m²·K), 50 m² et 15 K, quelle puissance est perdue ?|W|300|La conductance vaut 0,4 × 50 = 20 W/K. En multipliant par 15 K, on obtient 300 W.
+architecture:6|Les mêmes quatre personnes testent deux plans. Les temps de parcours en secondes sont (60, 50, 70, 80) pour A et (55, 52, 60, 72) pour B. Quel est le gain moyen A moins B ?|s|5.25|Les différences appariées sont 5, −2, 10 et 8 s. La moyenne est 21/4 s. Alterner l’ordre des plans aiderait à contrôler l’effet d’apprentissage.
+energy:2|Un convertisseur reçoit 240 J et en restitue 180 sous forme utile. Quel est son rendement en pourcentage ?|%|75|Le rapport utile sur reçu vaut 180/240 = 3/4, soit 75 %.
+energy:3|Un réservoir idéal contient 5 kg de fluide de capacité thermique massique 4 kJ/(kg·K). Quelle énergie faut-il pour élever sa température de 12 K sans perte ni changement de phase ?|kJ|240|La capacité totale vaut 5 × 4 = 20 kJ/K. Multiplie par 12 K pour obtenir 240 kJ.
+energy:4|Un atelier consommait 900 kWh pour 300 pièces et consomme désormais 1 000 kWh pour 400 pièces. Quelle est la baisse de consommation par pièce en kWh ?|kWh/pièce|0.5|Normalise chaque période par sa production. La consommation unitaire passe de 3 à 2,5 kWh, même si le total augmente.
+energy:5|Sur une période, il faut livrer 100 kWh. La source A coûte 2 points par kWh et fournit au plus 60 kWh. B coûte 5 points par kWh sans plafond. Sans perte, quel est le coût minimal ?|points|320|Chaque kWh transféré de B vers A économise 3 points. Utilise donc 60 kWh de A et 40 de B. Le coût vaut 120 + 200 = 320 points.
+energy:6|Un site pilote réduit sa consommation de 120 à 90 kWh. Un témoin comparable passe de 100 à 92 kWh. Estime l’économie supplémentaire du pilote en soustrayant la baisse du témoin de celle du pilote.|kWh|22|Le pilote économise 30 kWh et le témoin 8 kWh. La différence vaut 22 kWh. Une interprétation causale suppose notamment des tendances parallèles sans intervention."""
+
 TARGETS = {r['id']: r for r in curriculum()['targets']}
 PAIRS = {t: fields for t, *fields in (line.split('|') for line in DATA.splitlines())}
 
@@ -114,6 +145,10 @@ def bank(seed=0):
         if row['target'] not in seen:
             seen.add(row['target'])
             yield row['target'], row['prompt'], [], row['unit'], row['expected'], row['answer']
+
+    for line in ENGINEERING.splitlines():
+        t, q, unit, answer, note = line.split('|')
+        yield t, q, [], unit, answer, note
 
 
 def questions(seed=0):
@@ -193,6 +228,11 @@ def test():
     expected = {t for t in technology if TARGETS[t]['level'] >= 4}
     ids = [line.split('|')[0] for line in TECHNOLOGY.splitlines()]
     assert len(ids) == len(expected) == 18 and set(ids) == expected
+    engineering = {t for t, r in TARGETS.items() if r['family'] == 'engineering'}
+    assert len(engineering) == 36 and engineering <= set(summary()['covered'])
+    expected = {t for t in engineering if TARGETS[t]['level'] >= 2}
+    ids = [line.split('|')[0] for line in ENGINEERING.splitlines()]
+    assert len(ids) == len(expected) == 30 and set(ids) == expected
     for seed in range(10):
         rows = list(questions(seed))
         assert len(rows)==len({p['id'] for p,_,_ in rows})
