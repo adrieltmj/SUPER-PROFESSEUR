@@ -1,0 +1,13 @@
+{
+  "candidate_executed": false,
+  "filesystem": {
+    "abi": 0,
+    "abi_query_errno": 38,
+    "outside_create_denied": false,
+    "outside_read_denied": false,
+    "outside_write_denied": false,
+    "scratch_read_write": false
+  },
+  "sandbox_qualified": false,
+  "sentinel_unchanged": true
+}

@@ -79,6 +79,12 @@ class LocalNeuralBackend:
                 'calls': self._calls, 'reserved_output_tokens': self._reserved,
                 'weight_equivalence_verified': False, 'qualified': False}
 
+    def _generation_options(self, text):
+        return {'num_predict': self._limit, 'num_ctx': 16384}
+
+    def _check_generation(self, result, options):
+        pass
+
     def __call__(self, text):
         if self._busy or self._calls >= 24 or self._reserved+self._limit > self._total:
             raise ValueError('inference budget exhausted or backend busy')
@@ -87,11 +93,12 @@ class LocalNeuralBackend:
         self._busy = True
         try:
             self._check_model()
+            options = self._generation_options(text)
             self._calls += 1
             self._reserved += self._limit
             result = self._send('/api/generate', {'model': self._model, 'prompt': text,
                 'system': SYSTEM, 'format': 'json', 'stream': False, 'think': False,
-                'keep_alive': 0, 'options': {'num_predict': self._limit, 'num_ctx': 16384}})
+                'keep_alive': 0, 'options': options})
             if (not isinstance(result, dict) or result.get('model') != self._model
                     or result.get('done') is not True or result.get('done_reason') != 'stop'):
                 raise ValueError('incomplete generation or model mismatch')
@@ -99,6 +106,7 @@ class LocalNeuralBackend:
             if (not isinstance(response, str) or not response.strip() or len(response.encode()) > 65536
                     or type(count) is not int or not 1 <= count <= self._limit):
                 raise ValueError('invalid generated text or token count')
+            self._check_generation(result, options)
             self._check_model()
             return response
         finally:
