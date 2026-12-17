@@ -37,7 +37,7 @@ def recommend_tools(category):
     return {"tools":[t for t in catalog() if not t["network"] and t["category"]==category],
             "method":"category_filter","neural_selection_verified":False}
 
-def execute_plan(steps,*,allow_execution=False):
+def execute_plan(steps,*,allow_execution=False,continue_if=None):
     if allow_execution is not True:
         raise PermissionError("explicit execution permission required")
     meta=validate_plan(steps)
@@ -54,6 +54,9 @@ def execute_plan(steps,*,allow_execution=False):
                 attempts.append(step["correction"])
             row["status"]="failed"
             for args in attempts:
+                if continue_if is not None and continue_if() is not True:
+                    row["status"]="suspended"
+                    break
                 try:
                     receipt=execute(step["tool"],args)
                 except (ValueError,TypeError,ArithmeticError) as exc:

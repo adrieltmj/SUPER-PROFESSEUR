@@ -14,11 +14,11 @@ def _data(rows):
         raise ValueError("duplicate coordinates")
     return out
 
-def select_models(training,validation,challenge,*,tolerance=0.01):
+def fit_candidates(training,validation,*,tolerance=0.01):
     import numpy as np
     if type(tolerance) not in (float,int) or not math.isfinite(tolerance) or not 0<tolerance<=100:
         raise ValueError("invalid tolerance")
-    parts=[_data(p) for p in (training,validation,challenge)]
+    parts=[_data(p) for p in (training,validation)]
     coords=[{x for x,y in p} for p in parts]
     if any(a&b for a,b in itertools.combinations(coords,2)):
         raise ValueError("overlapping partitions")
@@ -42,9 +42,24 @@ def select_models(training,validation,challenge,*,tolerance=0.01):
     if not eligible:
         return report
     best=min(eligible,key=lambda r:(r["complexity"],r["validation_mae"]))
-    cx,cy=np.array(parts[2]).T
-    predictions=design(cx,best["terms"])@np.array(best["coefficients"])
-    report["selected"]=best
-    report["counterexamples"]=[{"x":float(a),"observed":float(b),"predicted":float(c)} for a,b,c in zip(cx,cy,predictions) if abs(b-c)>tolerance]
+    report.update(selected=best,status="selected_before_challenge")
+    return report
+
+def select_models(training,validation,challenge,*,tolerance=0.01):
+    report=fit_candidates(training,validation,tolerance=tolerance)
+    held=_data(challenge)
+    observed={float(x) for x,y in training+validation}
+    if any(x in observed for x,y in held):
+        raise ValueError("overlapping partitions")
+    if report["selected"] is None:
+        return report
+    best=report["selected"]
+    predictions=[predict(best,x) for x,y in held]
+    report["counterexamples"]=[{"x":x,"observed":y,"predicted":p}
+                               for (x,y),p in zip(held,predictions) if abs(p-y)>tolerance]
     report["status"]="refuted_on_challenge" if report["counterexamples"] else "consistent_on_supplied_challenge"
     return report
+
+def predict(model,x):
+    basis={"1":1.0,"x":x,"x^2":x*x,"x^3":x*x*x,"sin(x)":math.sin(x),"cos(x)":math.cos(x)}
+    return math.fsum(c*basis[t] for t,c in zip(model["terms"],model["coefficients"],strict=True))

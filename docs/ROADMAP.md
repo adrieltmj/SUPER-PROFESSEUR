@@ -47,6 +47,8 @@ Version du 17 décembre 2026 · Référence de départ [e0467be](https://github.
 
 #### 02 · LOGOS et TITAN — Identifier et mesurer le modèle
 
+[Laboratoire local, preuves disponibles et limites](LOGOS_LAB.md) · [Exemples reproductibles](../examples/logos)
+
 - [ ] **L006** Inventorier LOGOS V3, adaptateurs et sauvegardes privées. Restaurer une copie isolée et comparer toutes les empreintes avant toute migration.
 - [ ] **L007** Établir la fiche du candidat 14B. Vérifier provenance, droits, architecture, paramètres totaux et actifs, contexte, tokenizer et compatibilité des poids.
 - [ ] **L008** Comparer adaptation d’une base autorisée et entraînement propre. Documenter données nécessaires, coût maximal et décision de faisabilité.
