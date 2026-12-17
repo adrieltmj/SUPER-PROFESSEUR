@@ -20,7 +20,7 @@ def validate_plan(steps):
         deps=step["depends_on"]
         if not isinstance(deps,list) or any(not isinstance(d,str) or d not in seen for d in deps):
             raise ValueError("dependencies must refer to earlier steps")
-        if step["tool"] not in allowed:
+        if not isinstance(step["tool"], str) or step["tool"] not in allowed:
             raise ValueError("tool not allowed")
         spec=allowed[step["tool"]]
         for args in [step["arguments"]]+([step["correction"]] if "correction" in step else []):

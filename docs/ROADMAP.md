@@ -33,15 +33,17 @@ Version du 17 décembre 2026 · Référence de départ [e0467be](https://github.
 
 **Ordre de travail.** Commencer par L001 à L005. Chaque phase dépend de la validation intégrale de la précédente. Dans une phase, les tâches indépendantes peuvent avancer ensemble. Pour chaque case, consigner responsable, version du code et des poids concernés, données, commande, environnement, mesure, seuil fixé avant essai, lien vers la preuve et avis du vérificateur. Une case vide signifie que la preuve reste à réunir ou à revoir. En cas de régression, rouvrir les cases concernées et suspendre les validations dépendantes. Ne jamais compter un essai absent comme une réussite.
 
+[Bilan CPU de la phase 01](PHASE_01.md) · [Matrice des chantiers](PHASE_01_MATRIX.md)
+
 ### Niveau 4 — Intelligence professionnelle
 
 #### 01 · FOUNDATION, SAPIENS et AEGIS — Établir la référence
 
-- [ ] **L001** Rapprocher les 150 entrées du registre /engines, du code et des tests. Fournir la matrice des écarts et relier chaque entrée aux lignes L concernées.
-- [ ] **L002** Rejouer les 41 instruments sur cas valides et invalides. Publier les résultats individuels, dépendances manquantes et exclusions.
-- [ ] **L003** Tester les plans de 0, 1, 12 et 13 étapes, les cycles, les permissions et le refus du réseau. Vérifier qu’un plan refusé ne produit aucun effet.
-- [ ] **L004** Provoquer une panne, une correction, un blocage en cascade et une altération du journal. Contrôler tentatives, statuts et empreintes.
-- [ ] **L005** Intégrer ces contrôles à la qualification CPU et reproduire le bilan sur installation propre. Archiver le premier rapport de référence.
+- [x] **L001** Rapprocher les 150 chantiers historiques des 15 programmes de /engines, du code et des tests. Fournir la matrice des écarts et relier chaque entrée aux lignes L concernées.
+- [x] **L002** Rejouer les 41 instruments sur cas valides et invalides. Publier les résultats individuels, dépendances manquantes et exclusions.
+- [x] **L003** Tester les plans de 0, 1, 12 et 13 étapes, les cycles, les permissions et le refus du réseau. Vérifier qu’un plan refusé ne produit aucun effet.
+- [x] **L004** Provoquer une panne, une correction, un blocage en cascade et une altération du journal. Contrôler tentatives, statuts et empreintes.
+- [x] **L005** Intégrer ces contrôles à la qualification CPU et reproduire le bilan sur installation propre. Archiver le premier rapport de référence.
 
 #### 02 · LOGOS et TITAN — Identifier et mesurer le modèle
 
