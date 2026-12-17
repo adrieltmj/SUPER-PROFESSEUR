@@ -92,11 +92,17 @@ def prepare_repair(files, edits, traceback_text=''):
     affected = set(impact(old_graph, changed & old_graph.keys()))
     affected.update(impact(new_graph, changed & new_graph.keys()))
     old_cycles = {tuple(c) for c in cycles(old_graph)}
-    new_cycles = [c for c in cycles(new_graph) if tuple(c) not in old_cycles]
+    candidate_cycles = cycles(new_graph)
+    new_cycles = [c for c in candidate_cycles if tuple(c) not in old_cycles]
+    # Even an unchanged strongly connected component can acquire new cyclic edges.
+    cyclic_edges = sorted([source, target] for component in candidate_cycles
+                          for source in component for target in new_graph[source]
+                          if target in component and target not in old_graph.get(source, []))
     removed = old_graph.keys() - new_graph.keys()
     removed_imports = removed_references(python_files(candidate), removed)
     warnings = {'syntax_or_import_errors': {**after['errors'], **context_errors(python_files(candidate))},
-                'new_cycles': new_cycles, 'removed_local_imports': removed_imports}
+                'new_cycles': new_cycles, 'new_cyclic_edges': cyclic_edges,
+                'removed_local_imports': removed_imports}
     digest = project_digest(candidate)
     state = advance(advance(start(base), 'ARCHITECT', base), 'CODER', digest)
     return candidate, {'base_sha256': base, 'candidate_sha256': digest,

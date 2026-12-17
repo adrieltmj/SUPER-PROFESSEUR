@@ -50,7 +50,9 @@ def analyze(sources):
                         continue
                     prefix = parts[:len(parts) - node.level + 1]
                     base = '.'.join(prefix + ([base] if base else []))
-                add(base)
+                # A from-import of the current package is not itself a cycle.
+                if base != name:
+                    add(base)
                 for alias in node.names:
                     target = f'{base}.{alias.name}' if base else alias.name
                     if target in modules:

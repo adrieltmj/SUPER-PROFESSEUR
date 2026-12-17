@@ -88,3 +88,25 @@ def test_clean_next_action():
     _, r = prepare_repair({}, [edit('a.py', None, 'raise RuntimeError()')])
     assert r['next_action'] == 'run_isolated_tests'
     assert not r['runtime_verified']
+
+
+
+def test_package_from_import_not_self_cycle():
+    files = {'p/__init__.py': '', 'p/a.py': ''}
+    _, r = prepare_repair(files, [edit('p/__init__.py', '', 'from . import a')])
+    assert r['static_gate_passed']
+    assert r['warnings']['new_cycles'] == []
+
+
+def test_new_edge_in_existing_cycle():
+    files = {'a.py': 'import b', 'b.py': 'import c', 'c.py': 'import a'}
+    _, r = prepare_repair(files, [edit('a.py', 'import b', 'import b\nimport c')])
+    assert r['warnings']['new_cycles'] == []
+    assert r['warnings']['new_cyclic_edges'] == [['a', 'c']]
+    assert not r['static_gate_passed']
+
+
+def test_explicit_self_import_still_cycle():
+    _, r = prepare_repair({'a.py': ''}, [edit('a.py', '', 'import a')])
+    assert r['warnings']['new_cycles'] == [['a']]
+    assert not r['static_gate_passed']
