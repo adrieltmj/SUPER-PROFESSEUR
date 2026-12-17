@@ -29,6 +29,10 @@ science = [
     "pint>=0.24,<1",
     "networkx>=3.3,<4",
     "scikit-learn>=1.5,<2",
+    "cvxpy>=1.6,<2",
+    "uncertainties>=3.2,<4",
+    "pymc>=5.20,<6",
+    "mpmath>=1.3,<2",
 ]
 
 [tool.setuptools.packages.find]
