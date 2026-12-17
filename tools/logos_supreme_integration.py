@@ -10,6 +10,7 @@ from logos_code_execution_policy import make_job, verify_evidence, require_sha
 from logos_code_memory import remember, recall
 from logos_code_learning import quarantine
 from logos_code_metacognition import assess as assess_calibration
+from logos_supreme_execution import verify_attestation
 
 ROLE_SKILL = {'ARCHITECT': 'architecture', 'CODER': 'coding',
               'DEBUGGER': 'debugging', 'OPTIMIZER': 'optimization',
@@ -24,7 +25,7 @@ GUIDANCE = {
 class CodingSession:
     """Single-process trusted controller, not a sandbox or authorization boundary."""
     def __init__(self, files, task, allowed, writable, suite, image, verifier_key, *,
-                 memory_path=None, memory_scope=None):
+                 memory_path=None, memory_scope=None, isolation_auditor_key=None, runtime_sha256=None):
         self._files = dict(files)
         self._state = start(project_digest(self._files))
         self._allowed = tuple(allowed)
@@ -48,6 +49,15 @@ class CodingSession:
         self._memory_path, self._memory_scope = memory_path, memory_scope
         self._verified_test = None
         self._failed_test = None
+        if (isolation_auditor_key is None) != (runtime_sha256 is None):
+            raise ValueError('auditor and runtime must be configured together')
+        if isolation_auditor_key is not None:
+            if (not isinstance(isolation_auditor_key, bytes) or len(isolation_auditor_key) < 32
+                    or isolation_auditor_key == verifier_key):
+                raise ValueError('separate isolation auditor key required')
+            require_sha(runtime_sha256)
+        self._auditor_key, self._runtime = isolation_auditor_key, runtime_sha256
+        self._attestation = None
         self._key = verifier_key
         self._calls = 0
         self._pending = None
@@ -84,6 +94,8 @@ class CodingSession:
                 'test_pending': self._pending is not None, 'model_calls': self._calls,
                 'review_pending': self._review is not None,
                 'strategy': self.strategy(),
+                'execution_mode': 'dual_attestation' if self._auditor_key is not None else 'legacy_evidence',
+                'isolation_attestation_sha256': self._attestation,
                 'ready_for_release': False}
 
     def files(self):
@@ -187,6 +199,7 @@ class CodingSession:
         new_state = advance(self._state, role, artifact)
         if artifact != project_digest(self._files):
             self._verified_test = None
+            self._attestation = None
         self._files, self._state = candidate, new_state
         return {'accepted': True, 'report': report, 'status': self.status()}
 
@@ -209,13 +222,19 @@ class CodingSession:
         self._pending = make_job(self._state.candidate, self._suite, self._image)
         return deepcopy(self._pending)
 
-    def accept_test(self, record, tag):
+    def accept_test(self, record, tag, *, isolation_report=None, isolation_tag=None):
         if self._state.stage != 'TESTER' or self._pending is None:
             raise ValueError('no pending test job')
         if project_digest(self._files) != self._state.candidate:
             raise ValueError('candidate changed')
         consumed = set(self._consumed)
         result = verify_evidence(self._pending, record, tag, self._key, consumed)
+        attestation = None
+        if self._auditor_key is not None:
+            attestation = verify_attestation(self._pending, record, isolation_report,
+                                             isolation_tag, self._auditor_key, self._runtime)
+        elif isolation_report is not None or isolation_tag is not None:
+            raise ValueError('isolation auditor not configured')
         next_state = advance(self._state, 'TESTER', result['candidate'],
                              passed=result['passed'], evidence=result['evidence_sha256'],
                              trusted_test=True)
@@ -223,5 +242,6 @@ class CodingSession:
         self._verified_test = accepted if result['passed'] else None
         if not result['passed']:
             self._failed_test = accepted
+        self._attestation = attestation
         self._state, self._consumed, self._pending = next_state, consumed, None
         return self.status()
