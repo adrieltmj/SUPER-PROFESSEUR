@@ -1,4 +1,5 @@
 """Read-only static repair workflow; no model invocation or code execution."""
+import ast
 import hashlib
 import json
 from pathlib import PurePosixPath
@@ -27,6 +28,54 @@ def module_name(path):
     return '.'.join(parts)
 
 
+def removed_references(sources, removed):
+    """Conservative warning for imports referring to a removed local module."""
+    findings = set()
+    for path, text in sources.items():
+        source = module_name(path)
+        package = source if path.endswith('/__init__.py') else source.rpartition('.')[0]
+        try:
+            tree = ast.parse(text, filename=path)
+        except SyntaxError:
+            continue
+
+        def flag(name, parents=True):
+            parts = name.split('.') if name else []
+            targets = ('.'.join(parts[:i]) for i in range(1, len(parts)+1)) if parents else (name,)
+            for target in targets:
+                if target in removed:
+                    findings.add((source, target))
+
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    flag(alias.name)
+            elif isinstance(node, ast.ImportFrom):
+                base = node.module or ''
+                if node.level:
+                    parts = package.split('.') if package else []
+                    if node.level > len(parts):
+                        continue
+                    base = '.'.join(parts[:len(parts)-node.level+1] + ([base] if base else []))
+                flag(base)
+                for alias in node.names:
+                    if alias.name != '*':
+                        flag('.'.join(filter(None, (base, alias.name))), parents=False)
+    return [list(pair) for pair in sorted(findings)]
+
+
+def context_errors(sources):
+    """Check Python language constraints without executing code or writing bytecode."""
+    findings = {}
+    for path, text in sources.items():
+        try:
+            compile(text, path, 'exec', dont_inherit=True)
+        except (SyntaxError, ValueError) as exc:
+            findings[module_name(path)] = 'line {}: {}'.format(
+                getattr(exc, 'lineno', None), getattr(exc, 'msg', 'invalid source'))
+    return findings
+
+
 def prepare_repair(files, edits, traceback_text=''):
     """Build a candidate and test plan, without mutating the original project.
 
@@ -45,10 +94,8 @@ def prepare_repair(files, edits, traceback_text=''):
     old_cycles = {tuple(c) for c in cycles(old_graph)}
     new_cycles = [c for c in cycles(new_graph) if tuple(c) not in old_cycles]
     removed = old_graph.keys() - new_graph.keys()
-    removed_imports = sorted([source, target] for source, targets in
-                             after['unresolved_or_external'].items()
-                             for target in targets if target in removed)
-    warnings = {'syntax_or_import_errors': after['errors'],
+    removed_imports = removed_references(python_files(candidate), removed)
+    warnings = {'syntax_or_import_errors': {**after['errors'], **context_errors(python_files(candidate))},
                 'new_cycles': new_cycles, 'removed_local_imports': removed_imports}
     digest = project_digest(candidate)
     state = advance(advance(start(base), 'ARCHITECT', base), 'CODER', digest)
@@ -56,5 +103,7 @@ def prepare_repair(files, edits, traceback_text=''):
                        'diagnosis': diagnosis, 'edit_audit': audit,
                        'affected_modules': sorted(affected), 'warnings': warnings,
                        'static_gate_passed': not any(warnings.values()),
-                       'workflow_stage': state.stage, 'runtime_verified': False,
+                       'workflow_stage': state.stage,
+                       'next_action': 'review_static_warnings' if any(warnings.values()) else 'run_isolated_tests',
+                       'runtime_verified': False,
                        'ready_for_release': False}

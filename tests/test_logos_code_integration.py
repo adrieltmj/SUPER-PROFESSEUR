@@ -54,3 +54,37 @@ def test_digest_order():
 def test_never_executes():
     _, r = prepare_repair({}, [edit('a.py', None, 'raise RuntimeError()')])
     assert r['static_gate_passed'] and not r['runtime_verified']
+
+
+def test_removed_submodule_from_import():
+    files = {'p/__init__.py': '', 'p/a.py': '', 'b.py': 'from p import a'}
+    _, r = prepare_repair(files, [edit('p/a.py', '', None)])
+    assert r['warnings']['removed_local_imports'] == [['b', 'p.a']]
+    assert r['next_action'] == 'review_static_warnings'
+
+
+def test_removed_submodule_relative_import():
+    files = {'p/__init__.py': '', 'p/a.py': '', 'p/b.py': 'from . import a'}
+    _, r = prepare_repair(files, [edit('p/a.py', '', None)])
+    assert r['warnings']['removed_local_imports'] == [['p.b', 'p.a']]
+    assert not r['static_gate_passed']
+
+
+def test_removed_package_parent():
+    files = {'p/__init__.py': '', 'p/a.py': '', 'b.py': 'import p.a'}
+    _, r = prepare_repair(files, [edit('p/__init__.py', '', None)])
+    assert r['warnings']['removed_local_imports'] == [['b', 'p']]
+
+
+@pytest.mark.parametrize('bad', ['return 1', 'break', 'continue', 'nonlocal x'])
+def test_contextual_syntax(bad):
+    _, r = prepare_repair({'a.py': ''}, [edit('a.py', '', bad)])
+    assert 'a' in r['warnings']['syntax_or_import_errors']
+    assert not r['static_gate_passed']
+    assert r['next_action'] == 'review_static_warnings'
+
+
+def test_clean_next_action():
+    _, r = prepare_repair({}, [edit('a.py', None, 'raise RuntimeError()')])
+    assert r['next_action'] == 'run_isolated_tests'
+    assert not r['runtime_verified']
