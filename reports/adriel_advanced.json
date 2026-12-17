@@ -1,0 +1,18 @@
+{
+  "base": "Qwen/Qwen3-14B",
+  "source_sha256": "0ba38d367b3810ca083d6210b139e1071223adb95f008ee18c3db0113ab6502d",
+  "sha256": "5b59ad2fd1841ba933dec0e44285830560fc6ca36757b465ed50d3da1fa97009",
+  "examples": 702,
+  "new_cases": {
+    "python": 6,
+    "reason": 6,
+    "proof": 6,
+    "research": 6
+  },
+  "excluded": {
+    "validation": 72,
+    "holdout": 72
+  },
+  "semantic_review": false,
+  "training_started": false
+}
