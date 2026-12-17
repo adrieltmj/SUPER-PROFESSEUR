@@ -1,0 +1,26 @@
+{
+  "scope": "Trusted synthetic references only; no model evaluation",
+  "date": "2026-12-17",
+  "programs": 36,
+  "verified_programs": 32,
+  "passed_test_cases": 128,
+  "missing_programs": 4,
+  "split": {
+    "train": 18,
+    "validation": 9,
+    "holdout": 9
+  },
+  "languages": {
+    "javascript": "4 programs / 16 cases passed locally",
+    "typescript": "4 programs / 16 cases passed locally",
+    "c": "4 programs / 16 cases passed locally",
+    "cpp": "4 programs / 16 cases passed locally",
+    "go": "4 programs / 16 cases passed locally",
+    "java": "4 programs / 16 cases passed locally",
+    "kotlin": "4 programs / 16 cases passed locally",
+    "bash": "4 programs / 16 cases passed locally",
+    "rust": "missing_toolchain"
+  },
+  "training_performed": false,
+  "qualified": false
+}
