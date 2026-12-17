@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from . import scientific_numerics as numerics
+from . import scientific_expert as expert
 from .logos_scientific_intelligence import Hypothesis, compare_polynomials, compare_observations, simulate_decay
 from .genesis_advanced_discovery import discover, reproduce
 from .prometheus_research_foundation import search_publications, research_plan, compare_evidence
@@ -32,9 +33,16 @@ TOOLS=(
     Tool("cosmos.oscillator","COSMOS","Oscillateur harmonique","simulation",("frequency","initial_position","initial_velocity"),("duration",)),
     Tool("veritas.entailment","VERITAS","Conséquence logique","verification",("variables","implications","facts","target"),()),
     Tool("newton.regression","NEWTON","Régression linéaire","statistics",("x","y"),()),
+    Tool("newton.optimize","NEWTON","Optimisation quadratique","optimization",("target",),("trials","seed")),
+    Tool("cosmos.parallax","COSMOS","Distance par parallaxe","astronomy",("parallax_mas",),()),
+    Tool("newton.units","NEWTON","Conversion dimensionnelle","measurement",("value","source","target"),()),
+    Tool("newton.shortest_path","NEWTON","Plus court chemin pondéré","graphs",("edges","source","target"),()),
+    Tool("genesis.predict","GENESIS","Régression prédictive Ridge","prediction",("training","holdout"),()),
 )
 
 NUMERIC_TOOLS={"newton.derivative":numerics.polynomial_derivative,"newton.linear_solve":numerics.linear_solve,"cosmos.oscillator":numerics.oscillator,"veritas.entailment":numerics.entailment,"newton.regression":numerics.regression}
+
+NUMERIC_TOOLS.update({"newton.optimize":expert.optimize_quadratic,"cosmos.parallax":expert.astronomical_distance,"newton.units":expert.convert_units,"newton.shortest_path":expert.shortest_path,"genesis.predict":expert.predictive_regression})
 
 def catalog():
     return [asdict(t) for t in TOOLS]
