@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 import json
+import itertools
 import random
 from .contracts import ModelRequest
 from .providers import LocalModel, ProviderError
@@ -30,7 +31,8 @@ def cases(seed, count):
             family = "Alternating two fixed signed increments; index starts at zero."
         elif category == "permutation":
             order = rng.sample(range(4),4)
-            samples = ["".join(rng.sample("ABCDEFGH",4)) for _ in range(4)]
+            pool = ["".join(p) for p in itertools.permutations("ABCDEFGH",4)]
+            samples = rng.sample(pool,4)
             transform = lambda s: "".join(s[j] for j in order)
             examples = [(s,transform(s)) for s in samples[:3]]
             query = samples[3]
