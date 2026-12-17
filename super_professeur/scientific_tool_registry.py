@@ -5,6 +5,7 @@ import json
 import time
 from . import scientific_numerics as numerics
 from . import scientific_expert as expert
+from . import scientific_research_pro as pro
 from .logos_scientific_intelligence import Hypothesis, compare_polynomials, compare_observations, simulate_decay
 from .genesis_advanced_discovery import discover, reproduce
 from .prometheus_research_foundation import search_publications, research_plan, compare_evidence
@@ -38,11 +39,17 @@ TOOLS=(
     Tool("newton.units","NEWTON","Conversion dimensionnelle","measurement",("value","source","target"),()),
     Tool("newton.shortest_path","NEWTON","Plus court chemin pondéré","graphs",("edges","source","target"),()),
     Tool("genesis.predict","GENESIS","Régression prédictive Ridge","prediction",("training","holdout"),()),
+    Tool("newton.constrained_allocation","NEWTON","Allocation sous contraintes","optimization",("target","total"),()),
+    Tool("veritas.uncertainty","VERITAS","Propagation des incertitudes","measurement",("a","a_std","b","b_std"),()),
+    Tool("newton.bayesian","NEWTON","Inférence bêta-binomiale","statistics",("successes","trials"),("alpha","beta")),
+    Tool("newton.precision_sqrt","NEWTON","Racine de haute précision","mathematics",("value",),("digits",)),
 )
 
 NUMERIC_TOOLS={"newton.derivative":numerics.polynomial_derivative,"newton.linear_solve":numerics.linear_solve,"cosmos.oscillator":numerics.oscillator,"veritas.entailment":numerics.entailment,"newton.regression":numerics.regression}
 
 NUMERIC_TOOLS.update({"newton.optimize":expert.optimize_quadratic,"cosmos.parallax":expert.astronomical_distance,"newton.units":expert.convert_units,"newton.shortest_path":expert.shortest_path,"genesis.predict":expert.predictive_regression})
+
+NUMERIC_TOOLS.update({"newton.constrained_allocation":pro.constrained_allocation,"veritas.uncertainty":pro.product_uncertainty,"newton.bayesian":pro.beta_posterior,"newton.precision_sqrt":pro.high_precision_sqrt})
 
 def catalog():
     return [asdict(t) for t in TOOLS]
