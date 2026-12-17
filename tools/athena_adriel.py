@@ -44,11 +44,43 @@ electronics:3|On distingue les représentations continues et les représentation
 telecommunications:3|Échantillonner discrétise le temps. Quantifier discrétise les amplitudes.|Relever une valeur chaque milliseconde|échantillonnage|Arrondir chaque valeur à un niveau parmi 256|quantification
 cybersecurity:3|Séparer identité et droits permet de vérifier chaque décision d’accès.|Vérifier l’identité déclarée|authentification|Décider si ce compte peut lire une fiche|autorisation"""
 
+# Numeric practice uses exact answers. Each explanation includes a worked solution.
+SCIENCE = """mathematics:1|Tu répartis 42 billes en 6 parts égales. Combien par part ?|billes|7|42 ÷ 6 = 7. Vérifie en multipliant 7 par 6.
+mathematics:2|Un rectangle de largeur x et de longueur x + 3 a un périmètre de 30 cm. Trouve x.|cm|6|2(x + x + 3) = 30 donne 4x = 24, donc x = 6.
+mathematics:4|Pour y′ = 2y et y(0) = 1, applique deux pas d’Euler explicite de taille 0,1. Estime y(0,2).||1.44|Chaque pas multiplie y par 1 + 0,1 × 2. On obtient 1,2 puis 1,44. Ce résultat est une approximation.
+mathematics:5|Sur C([0,1]) muni de la norme uniforme, calcule la norme de la forme linéaire f ↦ ∫₀¹ 2x f(x) dx.||1|Pour une norme de f au plus égale à 1, la valeur absolue est majorée par ∫₀¹ 2x dx = 1. La fonction constante 1 atteint cette borne.
+mathematics:6|Réfute la conjecture « n² + n + 41 est premier pour tout entier n positif ». Entre le plus petit n positif pour lequel cette expression est divisible par 41 et supérieure à 41.||40|41 doit diviser n(n+1). Comme 41 est premier, il divise un des facteurs. Le premier cas positif est n = 40 et la valeur est 41².
+physics:1|Un vélo roule à 4 m/s pendant 7 secondes. Quelle distance parcourt-il ?|m|28|À vitesse constante, distance = vitesse × durée = 4 × 7 = 28 m.
+physics:4|Un mobile à 3 m/s accélère uniformément à 2 m/s² pendant 4 s. Quelle distance parcourt-il ?|m|28|La vitesse finale vaut 11 m/s. La vitesse moyenne vaut (3 + 11)/2 = 7 m/s, donc la distance vaut 28 m.
+physics:5|Un système possède deux niveaux non dégénérés d’énergies 0 et 6 J. Leurs poids statistiques respectifs sont 1 et 1/3. Quelle est l’énergie moyenne ?|J|1.5|La somme des poids vaut 4/3. Le niveau haut a donc une probabilité de 1/4. La moyenne vaut 6/4 J.
+physics:6|Une théorie prédit exactement 12 s. Une mesure donne 12,6 s avec une incertitude type de 0,2 s. Combien d’incertitudes types séparent ces valeurs ?||3|L’écart normalisé vaut (12,6 − 12)/0,2 = 3. Contrôle les erreurs systématiques avant de conclure.
+chemistry:1|On mélange 20 g de sable et 80 g de gravier sans perte. Quel pourcentage de la masse représente le sable ?|%|20|La masse totale est 100 g. Le sable en représente 20/100, soit 20 %.
+chemistry:2|Dans l’écriture 3 CO₂, combien d’atomes d’oxygène sont représentés ?|atomes|6|Chaque molécule contient deux atomes d’oxygène. Le coefficient 3 multiplie ce nombre.
+chemistry:4|Une courbe d’étalonnage suit A = 0,2 c + 0,05 avec c en mg/L. Dans la plage étalonnée, A vaut 0,65. Calcule c.|mg/L|3|Retire le signal de fond puis divise par la pente. (0,65 − 0,05)/0,2 = 3.
+chemistry:5|Un modèle de décroissance du premier ordre prévoit une demi-vie de 5 min. La concentration initiale vaut 24 mmol/L. Quelle concentration reste après 15 min ?|mmol/L|3|Trois demi-vies se sont écoulées. Le modèle donne 24 × (1/2)³ = 3.
+chemistry:6|Deux laboratoires publient des valeurs de 9,8 et 10,2 mg/L. Calcule leur écart absolu en pourcentage de leur moyenne.|%|4|La moyenne vaut 10 et l’écart vaut 0,4. Le rapport vaut 4 %. Pour juger la reproductibilité, il faut aussi connaître les incertitudes et le protocole.
+biology:1|Dans un dessin, 3 arbres, 4 oiseaux et 5 pierres sont représentés. Combien y a-t-il d’êtres vivants ?|individus|7|Les arbres et les oiseaux sont vivants. On additionne 3 et 4.
+biology:2|Dans un modèle mendélien simple, deux parents Aa transmettent indépendamment A ou a avec la même probabilité. Quelle est la probabilité du génotype aa ?||1/4|Chaque parent transmet a avec une probabilité de 1/2. Le produit donne 1/4.
+biology:4|Une série de comptages d’oiseaux donne 4, 8, 5, 70 et 6. Calcule la médiane.|oiseaux|6|Trie les valeurs en 4, 5, 6, 8, 70. La troisième est 6. La valeur extrême influence davantage la moyenne.
+biology:5|Dans un modèle écologique, les variations vérifient u suivant = 0,5u + 0,2v et v suivant = 0,5v. Pour u = 0 et v = 10 au départ, que vaut u après deux pas simultanés ?||2|Après un pas, (u,v) = (2,5). Au pas suivant, u vaut 0,5 × 2 + 0,2 × 5 = 2.
+biology:6|Une condition est attribuée indépendamment à chaque parcelle parmi 12 parcelles. On observe 5 arbres par parcelle. Combien d’unités expérimentales indépendantes d’attribution compte-t-on ?|parcelles|12|L’attribution se fait par parcelle. Les 60 observations sont regroupées dans 12 unités. Les traiter comme 60 attributions serait une pseudoréplication.
+astronomy:1|Le Soleil se lève à 6 h et se couche à 18 h 30 le même jour. Quelle est la durée du jour en heures décimales ?|h|12.5|18 h 30 moins 6 h donne 12 h 30. Une demi-heure vaut 0,5 h.
+astronomy:4|Une image contient 980 comptes dans une ouverture de 20 pixels. Le fond est estimé à 9 comptes par pixel. Quel est le signal net ?|comptes|800|Le fond estimé vaut 20 × 9 = 180 comptes. Il reste 980 − 180 = 800 comptes.
+astronomy:5|Une raie de longueur d’onde au repos 500 nm est observée à 650 nm. Calcule le décalage spectral z = (λ observée − λ au repos)/λ au repos.||0.3|Le rapport vaut 150/500 = 0,3. Il est sans unité.
+astronomy:6|Deux modèles prédisent des positions (2, 5) et (3, 7). Les mesures sont (2, 6) avec erreurs indépendantes de même variance unitaire. Calcule χ² du second modèle moins χ² du premier.||1|Les sommes des carrés des résidus valent 2 et 1 respectivement pour le second et le premier modèle. La différence vaut 1. Ce seul écart ne prouve aucun modèle.
+statistics:1|Les barres d’un graphique indiquent 4, 7 et 9 votes dans trois catégories exclusives couvrant tous les votes. Combien y a-t-il de votes ?|votes|20|Additionne les effectifs des trois catégories. 4 + 7 + 9 = 20.
+statistics:4|Deux strates représentent 80 % et 20 % de la population. Leurs moyennes estimées valent 10 et 30. Estime la moyenne de la population.||14|Pondère par les parts de population. 0,8 × 10 + 0,2 × 30 = 14.
+statistics:5|Dans un modèle hiérarchique normal, la moyenne de groupe a un a priori de moyenne 10 et variance 4. Sa mesure gaussienne vaut 15 avec variance 1. Calcule la moyenne a posteriori.||14|Les précisions sont 1/4 et 1. La moyenne pondérée vaut (10/4 + 15)/(1/4 + 1) = 14.
+statistics:6|Sur trois blocs de validation disjoints de 10, 20 et 70 cas, on observe 1, 2 et 14 erreurs. Quel est le taux global d’erreur en pourcentage ?|%|17|Additionne les erreurs et les tailles. On obtient 17/100. Une moyenne simple des taux donnerait trop de poids aux petits blocs."""
+
 TARGETS = {r['id']: r for r in curriculum()['targets']}
 PAIRS = {t: fields for t, *fields in (line.split('|') for line in DATA.splitlines())}
 
 
 def bank(seed=0):
+    for line in SCIENCE.splitlines():
+        t, q, unit, answer, note = line.split('|')
+        yield t, q, [], unit, answer, note
     rng = random.Random(seed)
     for t, (note, q, a, other, b) in PAIRS.items():
         for question, answer in [(q, a), (other, b)]:
@@ -118,7 +150,11 @@ def quiz(target):
             if correct(input('Réponse sans unité > '), a, p['options']):
                 print('Correct.', n)
                 break
-            print(n if not attempt else 'Réponse attendue : '+a)
+            if attempt:
+                print('Réponse attendue :', a, p['unit'], n)
+            else:
+                print('Vérifie ton choix.' if p['options'] else
+                      'Vérifie les données et le calcul. Une fraction exacte est acceptée.')
 
 
 def summary():
@@ -129,6 +165,10 @@ def summary():
 
 def test():
     assert len(PAIRS)==30 and summary()['disciplines']==36
+    science = {t for t, r in TARGETS.items() if r['family'] == 'fundamentals'}
+    assert len(science) == 36 and science <= set(summary()['covered'])
+    assert len(SCIENCE.splitlines()) == 27
+    assert correct('1,44', '36/25', []) and not correct('1/0', '1', [])
     for seed in range(10):
         rows = list(questions(seed))
         assert len(rows)==len({p['id'] for p,_,_ in rows})
