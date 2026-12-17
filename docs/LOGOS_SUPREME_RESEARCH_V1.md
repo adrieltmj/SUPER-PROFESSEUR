@@ -1,0 +1,7 @@
+# SUPREME METACOGNITIVE AND RESEARCH INTEGRATION V1
+
+Recovered interrupted metacognition publication: CodingSession accepts one authenticated calibration report before model calls, requires a distinct evaluator key and adds fixed role-specific advisory guidance without relaxing any test or review gate. Trusted caller must bind the backend to the evaluated model identity. Nine tests.
+
+ResearchSession is a companion controller, not yet a unified neural workflow. It pins a copy of the reasoning plan, verifier key and abstract budget, accepts only the recommended next check with an authenticated cumulative history, then permits one authenticated dataset evaluation after no further checks are recommended. Dataset signature binds plan and observation history. Discovery remains restricted to the existing bounded dimension-constrained monomial search. No proof of physical validity, novelty, or independent data collection. No cross-session replay or holdout protection, actual experiment execution, real neural inference, sandbox or training. Operator supplies plans, measurements and trusted keys; signatures establish integrity, not truth. No GPU or application compilation.
+
+CPU regression: 195 passed in 0.37s after recovering metacognition, 205 passed in 0.43s after adding 10 research controller tests. Reproduce new tests: PYTHONPATH=tools python -m pytest -q tests/test_logos_supreme_metacognition.py tests/test_logos_supreme_research.py

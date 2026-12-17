@@ -9,6 +9,16 @@ from logos_code_engineering import validate_path
 from logos_code_execution_policy import make_job, verify_evidence, require_sha
 from logos_code_memory import remember, recall
 from logos_code_learning import quarantine
+from logos_code_metacognition import assess as assess_calibration
+
+ROLE_SKILL = {'ARCHITECT': 'architecture', 'CODER': 'coding',
+              'DEBUGGER': 'debugging', 'OPTIMIZER': 'optimization',
+              'REVIEWER': 'testing', 'TESTER': 'testing'}
+GUIDANCE = {
+    'collect_evidence': 'Skill evidence is insufficient. State assumptions and propose focused checks.',
+    'prioritize_external_verification': 'Skill evidence indicates elevated error risk. Prefer minimal changes, counterexamples and independent checks.',
+    'continue_with_verification': 'Skill evidence supports continuing. Keep all independent checks.',
+}
 
 
 class CodingSession:
@@ -44,12 +54,36 @@ class CodingSession:
         self._consumed = set()
         self._review = None
         self._busy = False
+        self._calibration = None
+
+    def configure_calibration(self, batch, tag, evaluator_key, *, model, suite):
+        """Trusted operator attaches one signed evaluation before model calls.
+
+        The caller must bind the actual backend to the evaluated model identity.
+        This report is advisory and never changes execution or review gates.
+        """
+        if self._busy or self._calls or self._calibration is not None:
+            raise ValueError('calibration must be configured once before model calls')
+        if evaluator_key == self._key:
+            raise ValueError('separate evaluator key required')
+        self._calibration = assess_calibration(batch, tag, evaluator_key, model, suite)
+        return self.calibration_report()
+
+    def calibration_report(self):
+        return deepcopy(self._calibration)
+
+    def strategy(self):
+        skill = ROLE_SKILL.get(self._state.stage)
+        if skill is None or self._calibration is None:
+            return None
+        return {'skill': skill, 'recommendation': self._calibration['skills'][skill]['recommendation']}
 
     def status(self):
         return {'stage': self._state.stage, 'candidate': project_digest(self._files),
                 'retries': self._state.retries, 'events': self._state.events,
                 'test_pending': self._pending is not None, 'model_calls': self._calls,
                 'review_pending': self._review is not None,
+                'strategy': self.strategy(),
                 'ready_for_release': False}
 
     def files(self):
@@ -129,6 +163,9 @@ class CodingSession:
             raise ValueError('model call budget exhausted')
         self._calls += 1
         task = self._memory_task(memory_query, memory_evidence)
+        strategy = self.strategy()
+        if strategy is not None:
+            task += '\nCalibration guidance: ' + GUIDANCE[strategy['recommendation']]
         writable = self._writable if role in EDIT_ROLES else ()
         allowed = [p for p in self._allowed if p in self._files]
         context = select_context(self._files, role, task, allowed, writable)
