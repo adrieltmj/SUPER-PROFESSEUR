@@ -24,7 +24,7 @@ def cases(seed,count):
             prompt=f"A structural model Y={a}X+{b}U+{c} has observed X={u}, Y={observed}. Holding the inferred U fixed, what would Y be under do(X={x})?"
             expected=Fraction(a*x+b*x+c)
         elif category=="confounding":
-            prompt=f"U is uniformly distributed over 0 and 1; X=U and Y={a}X+{b}U. What is E[Y|X=1]-E[Y|X=0] minus E[Y|do(X=1)]+E[Y|do(X=0)]? Interpret the expression as observational contrast minus interventional contrast."
+            prompt=f"U is uniformly distributed over 0 and 1; X=U and Y={a}X+{b}U. Compute (E[Y|X=1] - E[Y|X=0]) - (E[Y|do(X=1)] - E[Y|do(X=0)])."
             expected=Fraction(b)
         elif category=="mediation":
             prompt=f"Structural equations M={a}X and Y={b}M+{c}X hold. What is the total change in Y when do(X) increases by one unit?"
