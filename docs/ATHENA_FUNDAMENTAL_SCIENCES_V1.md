@@ -1,0 +1,5 @@
+# ATHENA FUNDAMENTAL SCIENCES V1
+
+Twelve introductory French lessons, two per fundamental science, mapped to existing level 1 and 2 curriculum target identifiers. Each has a concise explanation, formula or concept, deterministic practice generator, and exact numeric or option grading with a reproducible exercise fingerprint. These lessons illustrate targets, not complete levels. 30 seeds per lesson were exercised; some conceptual prompts repeat and numeric prompts can collide. The generator and grader share the reference implementation, so this is a functional regression suite, not independent scientific review or a qualification dataset. No real model evaluation, neural training, UI integration or application compilation. University, professional, advanced and research lessons remain pending, as do expanded primary and secondary curricula.
+
+Local targeted CPU regression: 315 passed in 5.90s (293 prior and 22 new). Reproduce new tests: PYTHONPATH=tools python -m pytest -q tests/test_athena_fundamental_sciences.py. No RunPod activation.
