@@ -1,0 +1,27 @@
+name: Scientific symbolic qualification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/scientific-symbolic.yml'
+      - 'super_professeur/genesis_pysr.py'
+      - 'tests/test_genesis_pysr.py'
+permissions:
+  contents: read
+jobs:
+  symbolic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SP_PYSR_QUALIFY: '1'
+      JULIA_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install '.[test]' 'pysr>=1.5,<2'
+      - run: python -m pip check
+      - run: python -m pytest -ra tests/test_genesis_pysr.py
