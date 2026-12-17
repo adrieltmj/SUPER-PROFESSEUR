@@ -4,6 +4,9 @@ Apprendre. Découvrir. Transmettre. Évoluer.
 
 Mission : développer l'autonomie intellectuelle humaine par l'acquisition, la recherche, la vérification et la transmission du savoir.
 
+## Identité ADRIEL
+ADRIEL (surnom : Adri) est l'identité de l'intelligence artificielle. ADRIEL 14B est le nom public du modèle neuronal cible, anciennement LOGOS 14B. Les identifiants techniques et sauvegardes historiques restent inchangés. Voir [la politique de compatibilité](docs/ADRIEL_IDENTITY.md). Le renommage ne prouve ni chargement du modèle ni qualification neuronale.
+
 ## Démarrage local
 Python 3.11+ :
 ```sh
