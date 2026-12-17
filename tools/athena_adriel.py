@@ -73,12 +73,31 @@ statistics:4|Deux strates représentent 80 % et 20 % de la population. Leurs moy
 statistics:5|Dans un modèle hiérarchique normal, la moyenne de groupe a un a priori de moyenne 10 et variance 4. Sa mesure gaussienne vaut 15 avec variance 1. Calcule la moyenne a posteriori.||14|Les précisions sont 1/4 et 1. La moyenne pondérée vaut (10/4 + 15)/(1/4 + 1) = 14.
 statistics:6|Sur trois blocs de validation disjoints de 10, 20 et 70 cas, on observe 1, 2 et 14 erreurs. Quel est le taux global d’erreur en pourcentage ?|%|17|Additionne les erreurs et les tailles. On obtient 17/100. Une moyenne simple des taux donnerait trop de poids aux petits blocs."""
 
+TECHNOLOGY = """computing:4|Un correctif fait passer 9 tests auparavant en échec, mais casse 2 tests qui passaient. Sur 100 tests dont 85 réussissaient, combien passent maintenant ?|tests|92|85 + 9 − 2 = 92. Le gain net masque deux régressions à examiner.
+computing:5|Sur 7 répliques, chaque écriture et chaque lecture mobilisent 5 répliques distinctes. Combien ont-elles au minimum en commun ?|répliques|3|Les deux ensembles ont au plus 7 éléments dans leur union. Leur intersection contient au moins 5 + 5 − 7 = 3 éléments. Les groupes 1 à 5 et 3 à 7 atteignent la borne.
+computing:6|Un banc d’essai mesure les durées de A puis de B sur trois jeux appariés. A prend 12, 20 et 40 ms. B prend 8, 10 et 32 ms. Calcule la médiane des accélérations A/B.||1.5|Trie les rapports individuels 1,25 puis 1,5 puis 2. La médiane vaut 1,5. Diviser les médianes donnerait un autre indicateur.
+ai:4|Un classifieur produit 30 vrais positifs, 10 faux positifs et 20 faux négatifs. Calcule son score F1 exact.||2/3|F1 = 2VP/(2VP + FP + FN) = 60/90. Les vrais négatifs ne participent pas à cette mesure.
+ai:5|Une couche dense relie 32 entrées à 12 sorties, avec un biais par sortie. Combien de paramètres entraînables contient-elle ?|paramètres|396|Chaque sortie utilise 32 poids et un biais. On obtient 12 × 33 = 396.
+ai:6|Une étude compare un modèle complet et sa variante sans attention sur trois graines appariées. Les scores en pourcentage sont 80, 84, 82 et respectivement 78, 85, 77. Quel est le gain moyen du modèle complet en points ?|points|2|Les différences sont 2, −1 et 5. Leur moyenne vaut 2 points. Un essai favorise la variante et trois essais ne suffisent pas à établir la robustesse.
+robotics:4|Un régulateur calcule 3 fois la différence entre consigne et mesure, puis limite la sortie entre −10 et 10. Pour une consigne de 8 et une mesure de 3, quelle sortie applique-t-il ?||10|La commande brute vaut 3 × (8 − 3) = 15. La saturation la ramène à 10.
+robotics:5|Un planificateur minimise distance + 4 × risque. Les chemins A, B et C ont pour couples (distance, risque) les valeurs (8, 3), (12, 1) et (17, 0). Quel est le coût minimal ?||16|Les coûts sont 20, 16 et 17. Le chemin B minimise ce critère.
+robotics:6|En simulation, deux contrôleurs parcourent les mêmes quatre pistes. Leurs erreurs en cm sont A = (1, 4, 2, 5) et B = (2, 3, 2, 3). Sur quelle fraction des pistes B réduit-il strictement l’erreur ?||1/2|B gagne sur les pistes 2 et 4. L’égalité sur la piste 3 reste dans le dénominateur. On obtient 2/4.
+electronics:4|Un instrument suit la loi lecture = 1,2 × valeur réelle + 0,3, en volts. Quelle valeur réelle correspond à une lecture de 3,9 V ?|V|3|Soustrais le décalage avant de corriger le gain. (3,9 − 0,3)/1,2 = 3 V.
+electronics:5|Dans un modèle de liaison, le coefficient de réflexion vaut (R − Z)/(R + Z). Pour R = 75 Ω et Z = 50 Ω, calcule ce coefficient.||1/5|Le rapport vaut 25/125 = 1/5. Son signe est positif car la charge dépasse l’impédance caractéristique.
+electronics:6|Une simulation prédit 1, 2 et 3 V. Les mesures donnent 1,1 puis 1,8 puis 3,3 V. Quelle est la moyenne des carrés des résidus ?|V²|7/150|Les carrés valent 0,01 puis 0,04 puis 0,09. Leur somme divisée par trois vaut 14/300 V². Cette mesure pénalise les grands écarts.
+telecommunications:4|Trois flux de 8 Mbit/s chacun partagent une liaison. Les données utiles représentent 80 % du débit brut. Quel débit brut minimal faut-il pour ces flux utiles ?|Mbit/s|30|Le débit utile total vaut 24 Mbit/s. On résout 0,8 × débit brut = 24.
+telecommunications:5|Un modèle radio idéal donne une puissance reçue inversement proportionnelle au carré de la distance. À 2 m elle vaut 36 µW. Quelle est sa valeur à 6 m ?|µW|4|La distance triple. La puissance est divisée par 3², soit 36/9 = 4 µW.
+telecommunications:6|Deux essais enregistrent 3 pertes sur 100 paquets et 7 sur 400. Quel est le pourcentage de pertes sur l’ensemble des paquets ?|%|2|Regroupe les comptages avant de diviser. 10 pertes sur 500 donnent 2 %. La moyenne simple des taux surpondérerait le petit essai.
+cybersecurity:4|Un audit fictif recense 18 comptes sans revue récente et 12 comptes sans responsable. Cinq figurent dans les deux listes. Combien de comptes distincts faut-il examiner ?|comptes|25|Additionne les effectifs puis retire le chevauchement compté deux fois. 18 + 12 − 5 = 25.
+cybersecurity:5|Une politique simulée autorise la lecture si le compte est actif ET si le rôle est lecteur OU propriétaire, le compte actif étant obligatoire. Les trois indicateurs actif, lecteur et propriétaire sont booléens indépendants. Combien de configurations autorisent la lecture ?||3|La règle est actif ET (lecteur OU propriétaire). Lorsque actif vaut vrai, trois couples sur quatre satisfont le OU inclusif.
+cybersecurity:6|Une étude autorisée sur journaux synthétiques compare deux détecteurs. Parmi 200 événements bénins identiques, A signale 16 fausses alertes et B en signale 10. Quelle est la baisse du taux de fausses alertes en points de pourcentage ?|points|3|Les taux sont 8 % et 5 %. Leur différence vaut 3 points. Il faut aussi évaluer les événements manqués pour comparer les détecteurs."""
+
 TARGETS = {r['id']: r for r in curriculum()['targets']}
 PAIRS = {t: fields for t, *fields in (line.split('|') for line in DATA.splitlines())}
 
 
 def bank(seed=0):
-    for line in SCIENCE.splitlines():
+    for line in SCIENCE.splitlines() + TECHNOLOGY.splitlines():
         t, q, unit, answer, note = line.split('|')
         yield t, q, [], unit, answer, note
     rng = random.Random(seed)
@@ -169,6 +188,11 @@ def test():
     assert len(science) == 36 and science <= set(summary()['covered'])
     assert len(SCIENCE.splitlines()) == 27
     assert correct('1,44', '36/25', []) and not correct('1/0', '1', [])
+    technology = {t for t, r in TARGETS.items() if r['family'] == 'technology'}
+    assert len(technology) == 36 and technology <= set(summary()['covered'])
+    expected = {t for t in technology if TARGETS[t]['level'] >= 4}
+    ids = [line.split('|')[0] for line in TECHNOLOGY.splitlines()]
+    assert len(ids) == len(expected) == 18 and set(ids) == expected
     for seed in range(10):
         rows = list(questions(seed))
         assert len(rows)==len({p['id'] for p,_,_ in rows})
