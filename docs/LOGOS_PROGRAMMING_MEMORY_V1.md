@@ -1,0 +1,7 @@
+# LOGOS PROGRAMMING MEMORY V1
+
+Local SQLite memory of operator-approved redacted notes and authenticated passing test evidence. Scope and suite are explicit trusted-caller filters; metadata HMAC and signed test records are rechecked on retrieval. A transaction and primary-key nonce prevent duplicate acceptance within the same database. Lexical search considers at most the latest 1000 scope/suite rows and returns up to 20 matches. Revalidation is required before reuse. Passing tests and authenticated notes do not prove semantic correctness. The trusted operator supplies the scope, key, redacted note and database path. Database access must be restricted; no encryption, rollback protection, deletion protection, cross-database replay protection, key rotation or real signing service is provided. No actual model inference or sandbox execution: evidence in tests is synthetic. No weights, training, GPU provisioning or application compilation.
+
+Local CPU: 98 passed in 0.19s (82 preceding tests and 16 new memory tests). Reproduce: PYTHONPATH=tools python -m pytest -q tests/test_logos_code_integration.py tests/test_logos_code_execution_policy.py tests/test_logos_code_sandbox_runtime.py tests/test_logos_code_neural_bridge.py tests/test_logos_code_context.py tests/test_logos_code_memory.py
+
+Tested source Git blob 3783170bb64fe748d9a52468dd944475c8e271f3; test blob a0c96a5af2afb85e348782a20f19987fa30f3c85.
