@@ -31,4 +31,4 @@ jobs:
           python -m pip check
           python -c "import torch, transformers, peft, accelerate, safetensors; print(torch.__version__, transformers.__version__, peft.__version__, accelerate.__version__, safetensors.__version__)"
       - name: Neural unit tests
-        run: python -m pytest -ra tests/test_logos_sft_engine.py tests/test_logos_policy_optimization.py tests/test_logos_neural_integration.py tests/test_logos_grpo_rollout.py
+        run: python -m pytest -ra tests/test_logos_sft_engine.py tests/test_logos_policy_optimization.py tests/test_logos_neural_integration.py tests/test_logos_grpo_rollout.py tests/test_logos_neural_roundtrip.py
