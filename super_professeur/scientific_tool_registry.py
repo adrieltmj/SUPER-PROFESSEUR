@@ -6,6 +6,7 @@ import time
 from . import scientific_numerics as numerics
 from . import scientific_expert as expert
 from . import scientific_research_pro as pro
+from . import scientific_discovery_lab as lab
 from .logos_scientific_intelligence import Hypothesis, compare_polynomials, compare_observations, simulate_decay
 from .genesis_advanced_discovery import discover, reproduce
 from .prometheus_research_foundation import search_publications, research_plan, compare_evidence
@@ -43,6 +44,10 @@ TOOLS=(
     Tool("veritas.uncertainty","VERITAS","Propagation des incertitudes","measurement",("a","a_std","b","b_std"),()),
     Tool("newton.bayesian","NEWTON","Inférence bêta-binomiale","statistics",("successes","trials"),("alpha","beta")),
     Tool("newton.precision_sqrt","NEWTON","Racine de haute précision","mathematics",("value",),("digits",)),
+    Tool("genesis.dynamics","GENESIS","Identification dynamique parcimonieuse","discovery",("states","derivatives","holdout"),("threshold",)),
+    Tool("cosmos.ideal_gas","COSMOS","Thermodynamique de air ideal","physics",("temperature","pressure"),()),
+    Tool("cosmos.harmonic_energy","COSMOS","Energie potentielle harmonique","simulation",("displacement","stiffness"),()),
+    Tool("cosmos.diffusion","COSMOS","Diffusion stationnaire 1D","simulation",("left","right"),("cells",)),
 )
 
 NUMERIC_TOOLS={"newton.derivative":numerics.polynomial_derivative,"newton.linear_solve":numerics.linear_solve,"cosmos.oscillator":numerics.oscillator,"veritas.entailment":numerics.entailment,"newton.regression":numerics.regression}
@@ -50,6 +55,8 @@ NUMERIC_TOOLS={"newton.derivative":numerics.polynomial_derivative,"newton.linear
 NUMERIC_TOOLS.update({"newton.optimize":expert.optimize_quadratic,"cosmos.parallax":expert.astronomical_distance,"newton.units":expert.convert_units,"newton.shortest_path":expert.shortest_path,"genesis.predict":expert.predictive_regression})
 
 NUMERIC_TOOLS.update({"newton.constrained_allocation":pro.constrained_allocation,"veritas.uncertainty":pro.product_uncertainty,"newton.bayesian":pro.beta_posterior,"newton.precision_sqrt":pro.high_precision_sqrt})
+
+NUMERIC_TOOLS.update({"genesis.dynamics":lab.sparse_dynamics,"cosmos.ideal_gas":lab.ideal_gas,"cosmos.harmonic_energy":lab.harmonic_energy,"cosmos.diffusion":lab.diffusion_steady})
 
 def catalog():
     return [asdict(t) for t in TOOLS]
