@@ -1,4 +1,7 @@
 """ADRIEL. python tools/athena_adriel.py [--experiment | --test | --quiz civil:1 | --questions | --score replies.json | --review sources.json]
+--discover history:4 queries two bibliographic indexes on demand. Save JSON with > candidates.json.
+--plan replies.json suggests exercises from practice responses.
+--holdout exports reserved science prompts. --evaluate predictions.json scores their responses.
 Replies are a JSON object mapping question IDs to exact strings, units separate
 in prompts. Review input is a list of {target, source, text} records.
 """
@@ -123,6 +126,97 @@ energy:4|Un atelier consommait 900 kWh pour 300 pièces et consomme désormais 1
 energy:5|Sur une période, il faut livrer 100 kWh. La source A coûte 2 points par kWh et fournit au plus 60 kWh. B coûte 5 points par kWh sans plafond. Sans perte, quel est le coût minimal ?|points|320|Chaque kWh transféré de B vers A économise 3 points. Utilise donc 60 kWh de A et 40 de B. Le coût vaut 120 + 200 = 320 points.
 energy:6|Un site pilote réduit sa consommation de 120 à 90 kWh. Un témoin comparable passe de 100 à 92 kWh. Estime l’économie supplémentaire du pilote en soustrayant la baisse du témoin de celle du pilote.|kWh|22|Le pilote économise 30 kWh et le témoin 8 kWh. La différence vaut 22 kWh. Une interprétation causale suppose notamment des tendances parallèles sans intervention."""
 
+CASES = """medicine:2|Sur un schéma, le cœur propulse le sang dans les vaisseaux. Quel système est représenté ?|circulatoire|digestif|Le trajet décrit est celui du sang dans les vaisseaux.
+medicine:3|Une étude suit 100 personnes initialement indemnes. Cinq cas nouveaux apparaissent en un an. Quelle mesure donne 5/100 sans perte de suivi ?|incidence cumulée|prévalence initiale|Seuls les nouveaux cas sur la période sont comptés.
+medicine:4|Dans un dossier fictif, le champ température est vide. Que coder ?|donnée manquante|température normale|L’absence de mesure ne documente aucune valeur.
+medicine:5|Deux études donnent la même estimation. À méthode et niveau de confiance identiques, quel intervalle indique la meilleure précision ?|de 4 à 6|de 1 à 9|Un intervalle plus étroit indique moins d’incertitude statistique, sans exclure un biais.
+medicine:6|Une équipe choisit son critère principal après avoir vu les résultats. Comment présenter cette analyse ?|exploratoire|confirmatoire préspécifiée|Le choix dépend des observations. Une confirmation exige un test indépendant défini à l’avance.
+pharmacy:1|Dans un catalogue pédagogique, deux boîtes ont le même nom mais des lots différents. Quel champ les distingue ?|numéro de lot|nom commun|Le lot permet de distinguer les séries de fabrication.
+pharmacy:3|Une étude théorique décrit comment une molécule modifie la réponse d’un récepteur. Quel domaine traite cet effet ?|pharmacodynamie|pharmacocinétique|La dynamique étudie l’effet sur le système, la cinétique suit les quantités au cours du temps.
+pharmacy:4|Une revue ne retrouve que les essais favorables, les autres étant restés inédits. Quel biais examiner ?|publication|arrondi|La probabilité de publication dépend ici du résultat.
+pharmacy:5|Dans une courbe fictive sans usage clinique, un indice passe de 80 à 40 puis 20 en deux intervalles égaux. Quel modèle convient ?|fraction perdue constante|quantité perdue constante|Les différences changent mais chaque rapport vaut 1/2.
+pharmacy:6|Une étude mesure dix fois le même échantillon. Que documente-t-elle directement ?|répétabilité technique|variabilité entre lots|Un seul lot ne permet aucune comparaison entre lots.
+agronomy:2|Dans un relevé, la levée précède la floraison de 42 jours. Pour comparer deux cycles depuis la levée, quel repère choisir ?|jours après levée|numéro du champ|Un événement commun aligne les calendriers des deux parcelles.
+agronomy:3|Un sol contient 40 % de sable et 35 % de limon. Le reste est de l’argile. Quelle part représente-t-elle ?|25 %|35 %|Les fractions totalisent 100 %. Soustrais 75 %.
+agronomy:4|A produit 12 tonnes sur 4 ha et B 15 tonnes sur 6 ha. Quel rendement par hectare est supérieur ?|A|B|Compare 3 à 2,5 tonnes par hectare.
+agronomy:5|Une carte de rendement présente une bande vide correspondant à une panne du capteur. Comment la représenter ?|zone sans mesure|rendement nul|Une panne crée une lacune dans la carte.
+agronomy:6|Une pente crée un gradient marqué. Comment comparer deux variétés en contrôlant cet effet ?|tirage au sort dans chaque bloc homogène|une variété en haut et une en bas|Les blocs rapprochent les conditions et la randomisation sépare variété et position.
+geology:2|Un cours d’eau ralentit et laisse du sable sur sa rive. Quel processus observe-t-on ?|dépôt|fusion|Le courant abandonne une partie des grains transportés.
+geology:3|Deux affleurements sont séparés de 2 cm sur une carte au 1/25 000. Quelle distance horizontale cela représente-t-il ?|500 m|50 m|Deux centimètres représentent 50 000 cm sur le terrain.
+geology:4|Deux sondages montrent des couches différentes. Comment décrire le contact tracé entre eux sans mesure intermédiaire ?|interpolation incertaine|observation directe|Seules les extrémités disposent ici de données directes.
+geology:5|Deux repères s’éloignent à 3 cm par an. À vitesse constante, quel écart supplémentaire après un million d’années ?|30 km|300 km|Trois millions de centimètres valent trente kilomètres.
+geology:6|Deux modèles prédisent les mêmes couches sur les sites déjà visités. Où chercher une observation discriminante ?|site de prédictions divergentes|site de prédictions identiques|Une divergence mesurable permet de départager les prédictions.
+ecology:2|Dans la chaîne herbe, lapin, renard, quel est le consommateur primaire ?|lapin|renard|Le lapin consomme directement le producteur végétal.
+ecology:3|Une population fermée compte 80 individus, puis 12 naissances et 7 décès. Quel est le nouvel effectif ?|85|99|Ajoute les naissances et retire les décès.
+ecology:4|On observe 12 oiseaux en 2 heures puis 20 en 5 heures. Quelle séance donne le plus d’observations par heure ?|première|seconde|Les taux sont 6 et 4 observations par heure. Ils ne mesurent pas seuls l’abondance réelle.
+ecology:5|Un modèle donne N suivant = N + 0,2N(1 − N/100). Si N vaut 100, quelle est la variation ?|0|20|Le facteur entre parenthèses s’annule à la capacité du modèle.
+ecology:6|Un seul lac est observé à 50 dates. Combien de lacs indépendants représentent ces données ?|1|50|La répétition temporelle ne multiplie pas les sites.
+anatomy:2|À quel système appartiennent les bronches ?|respiratoire|urinaire|Elles conduisent l’air dans les poumons.
+anatomy:3|Lequel est le plus proximal sur le membre supérieur, le coude ou le poignet ?|coude|poignet|Proximal signifie plus proche de la racine du membre.
+anatomy:4|Une coupe sépare les parties antérieure et postérieure. Quel est son plan ?|frontal|sagittal|Le plan sagittal sépare gauche et droite.
+anatomy:5|Deux membres ont hérité du même plan osseux ancestral mais servent à des fonctions différentes. Quelle relation décrit cette origine ?|homologie|simple ressemblance fonctionnelle|Le critère donné est la filiation commune.
+anatomy:6|Deux observateurs annotent chacun les mêmes 40 images. Pour évaluer leur accord, quelles données conserver ?|les annotations appariées par image|les seuls totaux par observateur|Des totaux égaux peuvent masquer des désaccords image par image.
+philosophy:1|Dans « je préfère ce trajet car il est plus court », quel élément justifie le choix ?|sa longueur moindre|la préférence elle-même|La raison suit ici le mot car.
+philosophy:3|« Cette décision est juste » relève principalement de quel type de jugement ?|normatif|descriptif quantitatif|Le terme juste exprime une évaluation selon une norme.
+philosophy:4|Une règle répartit les livres selon les besoins des élèves. Quelle information permet de vérifier son application ?|les besoins et les attributions|le nombre total de pages|Il faut comparer les distributions au critère annoncé.
+philosophy:5|Si P implique Q et si Q est faux, que peut-on déduire en logique classique ?|P est faux|P est vrai|Un P vrai imposerait Q. Ce raisonnement est le modus tollens.
+philosophy:6|Une thèse affirme que toute décision libre est réfléchie. Quel cas la réfuterait ?|libre et irréfléchie|réfléchie et non libre|Cherche une situation où la condition est vraie et la conséquence fausse.
+psychology:2|Une conséquence rend un comportement plus fréquent. Quel terme décrit sa fonction ?|renforcement|punition|La définition fonctionnelle dépend de la hausse de fréquence observée.
+psychology:3|Garder plusieurs chiffres en tête tout en les réordonnant sollicite surtout quelle mémoire ?|mémoire de travail|mémoire sensorielle seule|Il faut maintenir et manipuler les informations.
+psychology:4|Une enquête trouve une corrélation entre sommeil et notes sans intervention. Que démontre-t-elle directement ?|association|causalité certaine|Des variables tierces peuvent expliquer une partie du lien.
+psychology:5|Une échelle donne des résultats proches à deux passations en conditions stables. Quelle propriété examine-t-on ?|fidélité test-retest|validité de contenu|On examine la stabilité temporelle. La couverture du concept demande une autre analyse.
+psychology:6|Deux groupes passent des tests différents dans des salles différentes. Comment isoler l’effet du test ?|répartir chaque test dans les deux salles par tirage au sort|augmenter les effectifs sans modifier la répartition|Le premier plan permet de distinguer les effets de la salle et du test.
+history:1|Un témoin naît en 1902 et publie en 1930. Quel événement vient en premier ?|naissance|publication|1902 précède 1930 sur la même échelle chronologique.
+history:3|Comparer les interprétations successives des historiens sur une révolution relève de quelle démarche ?|historiographie|datation matérielle|L’objet étudié est la manière dont l’histoire a été écrite.
+history:4|Quel élément permet de retrouver précisément un feuillet dans un fonds ?|cote et numéro de feuillet|sujet général|La cote identifie le dossier et le numéro localise la pièce.
+history:5|Deux recensements ont des définitions différentes de la ville. Que faire avant de comparer leurs taux urbains ?|harmoniser les définitions|classer les taux bruts|Une différence de classement peut créer une évolution apparente.
+history:6|Deux journaux recopient la même dépêche. Combien de témoignages originaux indépendants ces copies ajoutent-elles à la dépêche ?|0|2|La diffusion augmente, mais les copies dérivent de la même source.
+geography:2|Une région de 200 km² compte 10 000 habitants. Quelle est sa densité ?|50 habitants/km²|200 habitants/km²|Divise la population par la superficie.
+geography:3|Deux points du plan ont pour coordonnées en km (0,0) et (3,4). Quelle est leur distance à vol d’oiseau ?|5 km|7 km|La racine de 3² + 4² vaut 5.
+geography:4|Dans un SIG, quelle opération associe chaque école ponctuelle au district qui la contient ?|jointure spatiale|tri alphabétique|La relation recherchée est l’inclusion du point dans un polygone.
+geography:5|Une interpolation normalise les poids inverses des distances. Deux stations sont à 1 et 3 km. Quel poids reçoit la plus proche ?|3/4|1/4|Le poids brut 1 est divisé par 1 + 1/3.
+geography:6|Pour tester la généralisation à une région inconnue, quelle validation est la plus directe ?|réserver une région entière|dupliquer les sites étudiés|La séparation géographique limite la proximité entre apprentissage et test.
+sociology:2|Une école transmet des règles communes aux nouveaux élèves. Quel processus illustre-t-elle ?|socialisation|migration|Les élèves apprennent les normes du groupe.
+sociology:3|Deux personnes ont des métiers différents mais des liens avec les mêmes groupes. Quel regard privilégie ces liens ?|analyse des réseaux|classement par métier seul|Le réseau décrit les relations entre acteurs.
+sociology:4|Sur 400 personnes sollicitées, 120 répondent. Quel est le taux de réponse ?|30 %|70 %|120/400 vaut 0,30. La représentativité reste à vérifier.
+sociology:5|Deux traductions d’un questionnaire utilisent des notions différentes de famille. Quel contrôle privilégier ?|équivalence des concepts|égalité du nombre de pages|La comparaison exige que les questions mesurent une notion comparable.
+sociology:6|Les entretiens contredisent les résultats d’une enquête. Que faire pour analyser cette divergence ?|comparer les échantillons et les formulations|écarter automatiquement les entretiens|La triangulation examine les conditions de production de chaque résultat.
+linguistics:1|Dans le mot français « chat », combien de lettres forment le groupe initial « ch » ?|deux|une|Deux lettres peuvent représenter un seul son.
+linguistics:3|Pain et bain diffèrent par un seul son initial et ont des sens distincts. Quel test illustrent-ils ?|paire minimale|synonymie|La substitution d’un seul phonème distingue les deux formes.
+linguistics:4|Dans « elle voit Paul avec des jumelles », quel groupe permet deux rattachements syntaxiques ?|avec des jumelles|elle|Le groupe peut préciser le moyen de voir ou caractériser Paul.
+linguistics:5|Un mot apparaît 20 fois dans 1 000 mots et 30 fois dans 3 000 mots. Dans quel corpus est-il relativement plus fréquent ?|premier|second|Les fréquences normalisées sont 2 % et 1 %.
+linguistics:6|Pour évaluer un modèle sur des voix inédites, que faut-il séparer entre apprentissage et test ?|les locuteurs|uniquement les noms de fichiers|Des enregistrements différents peuvent provenir du même locuteur.
+economics:2|À un prix donné, 120 unités sont demandées et 90 offertes. Quelle est la demande excédentaire ?|30 unités|210 unités|Soustrais l’offre de la demande à ce prix.
+economics:3|La production nominale augmente de 10 % et le déflateur de 10 %. Quelle est la croissance réelle ?|0 %|10 %|Le rapport des deux facteurs vaut 1,10/1,10 = 1.
+economics:4|Un indice passe de 80 à 100. Quel est son taux de variation ?|25 %|20 %|La hausse de 20 se rapporte à la base de 80.
+economics:5|Dans une régression y = 4 + 2x, de combien varie la prédiction si x augmente de 3 ?|6|10|L’ordonnée à l’origine disparaît dans la différence entre prédictions.
+economics:6|Une évaluation par différences de différences suppose une évolution parallèle sans réforme. Quel examen préalable est pertinent ?|comparer les tendances avant réforme|comparer les seuls niveaux finaux|Les trajectoires antérieures peuvent révéler une incompatibilité avec cette hypothèse sans la prouver.
+finance:2|Dans un exercice fictif, 100 jetons gagnent 5 % simples par période pendant deux périodes. Quel est le total ?|110|110,25|Chaque période ajoute 5 jetons sur la base initiale.
+finance:3|Deux gains fictifs de 4 et 10 points sont équiprobables. Quelle est leur espérance ?|7|14|Pondère chaque gain par 1/2.
+finance:4|Dans un modèle fictif, 121 points reçus dans deux périodes sont actualisés à 10 % par période. Quelle valeur présente obtient-on ?|100|101|La valeur présente est 121 divisé par 1,1 au carré.
+finance:5|Deux séries ont la même moyenne. A vaut toujours 5 et B alterne entre 0 et 10. Laquelle a la plus grande variance ?|B|A|La série constante a une variance nulle.
+finance:6|Pour simuler une prévision à la date t, quelles observations peut-on employer pour ajuster le modèle ?|celles déjà disponibles à t|les valeurs révisées publiées après t|Une publication ultérieure introduirait de l’information future.
+law:2|Dans une cité fictive, le conseil adopte les règles et le tribunal tranche les litiges. Qui statue sur une contestation ?|tribunal|conseil|Le texte fictif attribue cette compétence au tribunal.
+law:3|Un règlement imaginaire exige deux signatures et une date. Un dossier daté ne porte qu’une signature. Quelle condition manque ?|seconde signature|date|Les conditions sont cumulatives.
+law:4|Dans un jeu, la région A exige un badge et B une invitation. Un visiteur se rend en B. Quelle règle locale appliquer ?|invitation|badge|Le lieu indiqué dans le cas détermine la règle fictive pertinente.
+law:5|Deux chartes fictives accordent respectivement 5 jours et 8 jours pour répondre, selon le même décompte. Quel est l’écart ?|3 jours|13 jours|Compare les délais en soustrayant 5 de 8.
+law:6|Pour étudier l’évolution d’un article fictif, quelle archive permet de reconstituer les modifications ?|versions datées avec amendements|dernière version seule|Comparer les versions permet de situer chaque changement dans le temps.
+management:1|Deux membres rédigent la même partie et personne ne relit. Quelle action traite directement le problème ?|attribuer rédaction et relecture|changer la police|Des responsabilités explicites couvrent les deux tâches.
+management:3|Une équipe peut décider de ses propres horaires sans accord central. Quel principe cette décision illustre-t-elle ?|décentralisation|centralisation intégrale|Le pouvoir de décision sur les horaires est confié au niveau local.
+management:4|A dure 2 jours. B et C commencent ensuite en parallèle et durent 3 et 5 jours. Quelle durée minimale pour tout terminer ?|7 jours|10 jours|Après A, la branche la plus longue fixe la fin. On calcule 2 + 5.
+management:5|Deux stratégies donnent respectivement (8, 2) et (5, 4) points selon le scénario. Laquelle maximise le minimum garanti ?|seconde|première|Les minima sont 2 et 4. Le critère privilégie le plus élevé.
+management:6|Un changement est attribué par équipe. Vingt équipes comptent chacune dix membres. Combien d’unités d’attribution y a-t-il ?|20|200|L’équipe entière reçoit la même condition.
+accounting:2|Dans un journal équilibré, le débit total vaut 350 et les crédits enregistrés valent 200. Quel crédit manque ?|150|550|Les deux colonnes doivent atteindre le même total.
+accounting:3|Dans un bilan simplifié, actifs = dettes + capitaux propres. Les actifs valent 500 et les dettes 320. Quels sont les capitaux propres ?|180|820|Retranche les dettes des actifs.
+accounting:4|Pour rechercher des ventes livrées mais non enregistrées, quel point de départ convient ?|bons de livraison vers le journal|journal vers les bons uniquement|Une livraison omise du journal peut être repérée en partant des justificatifs de livraison.
+accounting:5|Une convention fictive répartit un coût de 900 points uniformément sur trois exercices sans valeur résiduelle. Quelle charge annuelle obtient-on ?|300|900|La répartition linéaire donne 900/3.
+accounting:6|Un changement de définition des charges intervient à mi-série. Que documenter avant une comparaison temporelle ?|rupture de méthode et retraitements|couleur des graphiques|Une variation peut provenir du mode de mesure.
+entrepreneurship:2|Un objet vendu 15 points a un coût variable de 9 points. Quelle est sa contribution aux coûts fixes ?|6 points|24 points|Le prix moins le coût variable donne la marge unitaire sur coût variable.
+entrepreneurship:3|Une plateforme facture un montant mensuel fixe pour maintenir l’accès. Quel modèle décrit cette recette ?|abonnement|vente ponctuelle|La facturation récurrente suit la durée d’accès.
+entrepreneurship:4|Une activité fictive supporte 120 points de coûts fixes et dégage 8 points par vente après coûts variables. Combien de ventes couvrent les coûts fixes ?|15|12|Divise 120 par 8 pour obtenir le seuil d’équilibre.
+entrepreneurship:5|Une équipe veut mesurer l’adoption durable de sa nouveauté. Quel indicateur est le plus direct ?|utilisateurs encore actifs après un mois|affichages du premier jour|Une mesure de rétention suit l’usage au-delà de la découverte.
+entrepreneurship:6|Pour isoler l’effet d’un nouveau message, quel protocole est le plus pertinent ?|répartir aléatoirement deux messages au même moment|changer le message et le prix simultanément pour tous|Le premier protocole limite les différences systématiques entre groupes et conserve le prix."""
+
 TARGETS = {r['id']: r for r in curriculum()['targets']}
 PAIRS = {t: fields for t, *fields in (line.split('|') for line in DATA.splitlines())}
 
@@ -149,6 +243,13 @@ def bank(seed=0):
     for line in ENGINEERING.splitlines():
         t, q, unit, answer, note = line.split('|')
         yield t, q, [], unit, answer, note
+
+
+    for line in CASES.splitlines():
+        t, q, answer, distractor, note = line.split('|')
+        options = [answer, distractor]
+        rng.shuffle(options)
+        yield t, q, options, '', answer, note
 
 
 def questions(seed=0):
@@ -217,7 +318,124 @@ def summary():
                 disciplines=len({TARGETS[t]['discipline'] for t in covered}), mastery_certified=False)
 
 
+def learning_plan(replies):
+    """Select the first unresolved prerequisite in each discipline."""
+    report = score(replies)
+    grouped = {}
+    for p, _, _ in questions():
+        grouped.setdefault(p['target'], []).append(p['id'])
+    next_steps = {}
+    for t, meta in TARGETS.items():
+        ids = grouped[t]
+        errors = [i for i in ids if i in replies and i in report['failed']]
+        pending = [i for i in ids if i not in replies]
+        if errors or pending:
+            next_steps.setdefault(meta['discipline'], dict(
+                target=t, action='réviser' if errors else 'essayer',
+                questions=errors or pending, prerequisite=meta['prerequisite']))
+    return dict(score=report, next_steps=next_steps)
+
+
+def reserved(replies=None):
+    """Only numeric values, in the requested unit. Never export reference answers."""
+    rows = generate()['holdout']
+    public = [dict(id=r['id'], target=r['target'], question=r['prompt'], unit=r['unit'])
+              for r in rows]
+    if replies is None:
+        return public
+    if type(replies) is not dict or replies.keys() - {p['id'] for p in public}:
+        raise ValueError('Identifiants hors épreuve')
+    by_target = {}
+    for r in rows:
+        stats = by_target.setdefault(r['target'], dict(total=0, passed=0, missing=0))
+        stats['total'] += 1
+        stats['missing'] += int(r['id'] not in replies)
+        stats['passed'] += int(correct(replies.get(r['id']), r['expected'], []))
+    return dict(total=len(rows), answered=len(replies), by_target=by_target,
+                passed=sum(v['passed'] for v in by_target.values()),
+                model_execution_verified=False, mastery_certified=False)
+
+
+def references(target, fetch=None):
+    """Retrieve bibliographic candidates only. Titles are untrusted metadata."""
+    import urllib.parse
+    import urllib.request
+    if target not in TARGETS:
+        raise ValueError('Objectif inconnu')
+    meta = TARGETS[target]
+    query = meta['discipline'] + ' ' + meta['target']
+    if fetch is None:
+        def fetch(url):
+            with urllib.request.urlopen(url, timeout=10) as response:
+                raw = response.read(1000001)
+                if len(raw) > 1000000:
+                    raise ValueError('Réponse trop volumineuse')
+                return json.loads(raw)
+    endpoints = {
+        'Crossref': 'https://api.crossref.org/works?' + urllib.parse.urlencode(
+            {'query.bibliographic':query, 'rows':5, 'select':'DOI,title'}),
+        'OpenAlex': 'https://api.openalex.org/works?' + urllib.parse.urlencode(
+            {'search':query, 'per_page':5, 'select':'doi,title'})}
+    records, errors = [], []
+    for source, url in endpoints.items():
+        try:
+            data = fetch(url)
+            rows = data['message']['items'] if source == 'Crossref' else data['results']
+            if not isinstance(rows, list):
+                raise ValueError('Format inconnu')
+            for row in rows[:5]:
+                if not isinstance(row, dict):
+                    continue
+                doi = row.get('DOI') or row.get('doi')
+                title = row.get('title')
+                if isinstance(title, list):
+                    title = next(iter(title), None)
+                if not isinstance(doi, str) or not isinstance(title, str):
+                    continue
+                doi = doi.strip().lower().removeprefix('https://doi.org/')
+                if (doi.startswith('10.') and '/' in doi and len(doi) < 300
+                        and title.strip() and len(title) <= 2000):
+                    records.append(dict(target=target, source=source,
+                                        text=doi+' — '+title.strip()))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            errors.append([source, type(exc).__name__])
+    return dict(query=query, candidates=review(records), errors=errors,
+                verified=False, training_authorized=False)
+
+
+def check_extensions():
+    ids = [line.split('|')[0] for line in CASES.splitlines()]
+    assert len(ids) == len(set(ids)) == 90
+    assert set(summary()['covered']) == set(TARGETS) and len(TARGETS) == 216
+    assert len(learning_plan({})['next_steps']) == 36
+    complete = {p['id']:a for p,a,_ in questions()}
+    assert not learning_plan(complete)['next_steps']
+    for p,a,_ in questions():
+        if p['target'] in ids:
+            wrong = next(v for v in p['options'] if v != a)
+            assert not correct(wrong,a,p['options'])
+    p = next(p for p,_,_ in questions() if p['target']=='law:4')
+    complete[p['id']] = ''
+    assert learning_plan(complete)['next_steps']['law']['target'] == 'law:4'
+    public = reserved()
+    assert public and len(public) == len({p['id'] for p in public})
+    assert all(set(p)=={'id','target','question','unit'} for p in public)
+    assert not {p['question'] for p in public}.intersection(p['question'] for p,_,_ in questions())
+    assert reserved({})['passed'] == 0
+    keys = {r['id']:r['expected'] for r in generate()['holdout']}
+    assert reserved(keys)['passed'] == len(public)
+    def fixture(url):
+        if 'crossref' in url:
+            return {'message':{'items':[{'DOI':'10.1234/TEST','title':['Étude']}]}}
+        return {'results':[{'doi':'https://doi.org/10.1234/test','title':'Étude'}]}
+    result = references('history:4', fixture)
+    assert not result['errors'] and len(result['candidates']) == 1
+    assert len(next(iter(result['candidates'].values()))['sources']) == 2
+    assert len(references('history:4', lambda url: {})['errors']) == 2
+
+
 def test():
+    check_extensions()
     assert len(PAIRS)==30 and summary()['disciplines']==36
     science = {t for t, r in TARGETS.items() if r['family'] == 'fundamentals'}
     assert len(science) == 36 and science <= set(summary()['covered'])
@@ -257,9 +475,9 @@ def test():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    for flag in ('test','questions','experiment'):
+    for flag in ('test','questions','experiment','holdout'):
         group.add_argument('--'+flag, action='store_true')
-    for flag in ('quiz','score','review'):
+    for flag in ('quiz','score','review','plan','evaluate','discover'):
         group.add_argument('--'+flag)
     args = parser.parse_args()
     if args.experiment:
@@ -274,6 +492,13 @@ if __name__ == '__main__':
     else:
         if args.test:
             result = test()
+        elif args.discover:
+            result = references(args.discover)
+        elif args.holdout:
+            result = reserved()
+        elif args.evaluate or args.plan:
+            data = json.loads(Path(args.evaluate or args.plan).read_text(encoding='utf8'))
+            result = reserved(data) if args.evaluate else learning_plan(data)
         elif args.questions:
             result = [p for p,_,_ in questions()]
         elif args.score or args.review:
