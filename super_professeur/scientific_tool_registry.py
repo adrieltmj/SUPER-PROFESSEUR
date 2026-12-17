@@ -10,6 +10,7 @@ from . import scientific_discovery_lab as lab
 from . import genesis_symbolic_selection as selection
 from . import scientific_veritas as veritas
 from . import scientific_knowledge as knowledge
+from . import scientific_athena_learning as athena
 from .logos_scientific_intelligence import Hypothesis, compare_polynomials, compare_observations, simulate_decay
 from .genesis_advanced_discovery import discover, reproduce
 from .prometheus_research_foundation import search_publications, research_plan, compare_evidence
@@ -61,6 +62,11 @@ TOOLS=(
     Tool("prometheus.arxiv","PROMETHEUS","Recherche arXiv","literature",("query",),("limit",),True),
     Tool("prometheus.map","PROMETHEUS","Cartographie des références","literature",("records",),()),
     Tool("athena.stage","ATHENA","Préparation contrôlée des connaissances","knowledge",("record","claim","evidence","rights_reference"),()),
+    Tool("athena.classify","ATHENA","Classification des connaissances","knowledge",("text",),()),
+    Tool("athena.deduplicate","ATHENA","Détection des doublons textuels","knowledge",("records",),()),
+    Tool("athena.evidence","ATHENA","Complétude des preuves","knowledge",("evidence",),()),
+    Tool("athena.path","ATHENA","Parcours pédagogique","knowledge",("topics",),()),
+    Tool("athena.consolidate","ATHENA","Manifest de consolidation","knowledge",("candidates",),()),
 )
 
 NUMERIC_TOOLS={"newton.derivative":numerics.polynomial_derivative,"newton.linear_solve":numerics.linear_solve,"cosmos.oscillator":numerics.oscillator,"veritas.entailment":numerics.entailment,"newton.regression":numerics.regression}
@@ -74,6 +80,8 @@ NUMERIC_TOOLS.update({"genesis.dynamics":lab.sparse_dynamics,"cosmos.ideal_gas":
 NUMERIC_TOOLS["genesis.select_models"]=selection.select_models
 
 NUMERIC_TOOLS.update({"veritas.dimensions":veritas.dimensional_check,"veritas.conservation":veritas.conservation_balance,"veritas.measurement":veritas.measurement_consistency,"veritas.contradictions":veritas.contradiction_check,"veritas.replication":veritas.replication_check})
+
+NUMERIC_TOOLS.update({"athena.classify":athena.classify_knowledge,"athena.deduplicate":athena.deduplicate_knowledge,"athena.evidence":athena.evidence_check,"athena.path":athena.learning_path,"athena.consolidate":athena.consolidate_candidates})
 
 def catalog():
     return [asdict(t) for t in TOOLS]
