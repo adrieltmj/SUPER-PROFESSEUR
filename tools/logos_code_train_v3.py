@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import random
 import time
+from logos_code_pilot_guard import select, V2_SHA
 
 def sha(path):
     h=hashlib.sha256()
@@ -80,7 +81,8 @@ def snapshot(net,out,n,losses):
 
 def run(args):
     if not args.allow_training: raise PermissionError("explicit training approval required")
-    if not 4<=args.steps<=400 or args.steps%4 or not 60<=args.seconds<=2100: raise ValueError("bounds")
+    if args.adapter_sha!=V2_SHA: raise ValueError("unexpected V2 adapter identity")
+    if not 4<=args.steps<=240 or args.steps%4 or not 60<=args.seconds<=2100: raise ValueError("bounds")
     if args.stop_at<=time.time()+args.seconds+180: raise ValueError("insufficient external stop margin")
     start=time.monotonic()
     def check():
@@ -108,18 +110,7 @@ def run(args):
     train=load_split(corpus,"train",manifest); val=load_split(corpus,"validation",manifest)
     if len(train)!=2728 or len(val)!=671 or {r["id"] for r in train}&{r["id"] for r in val}:
         raise ValueError("split leakage or count")
-    rng=random.Random(1412)
-    code=[r for r in train if r["source"].startswith("code_")]
-    replay=[r for r in train if not r["source"].startswith("code_")]
-    rng.shuffle(code); rng.shuffle(replay)
-    # Ensure all training families from the advanced pack are represented in the pilot.
-    priority=[r for r in code if r["source"]=="code_advanced"]
-    code=priority+[r for r in code if r["source"]!="code_advanced"]
-    mixed=[]
-    for i in range(args.steps//4):
-        mixed.extend(code[i*3:i*3+3]); mixed.append(replay[i])
-    if len(mixed)!=args.steps: raise ValueError("sampling failed")
-    train=mixed
+    train=select(train,args.steps)
     science_val=[]; code_val=[]
     for source in ("algebra","newton","cosmos","genesis","athena"):
         science_val+=sorted((r for r in val if r["source"]==source),key=lambda r:r["id"])[:4]
@@ -139,7 +130,7 @@ def run(args):
     init=args.init_adapter.resolve(strict=True)
     if out==init or out in init.parents or init in out.parents: raise ValueError("cannot overwrite V2")
     weights=init/"adapter_model.safetensors"
-    if sha(weights)!=args.adapter_sha: raise ValueError("V2 adapter hash mismatch")
+    if args.adapter_sha!=V2_SHA or sha(weights)!=V2_SHA: raise ValueError("V2 adapter hash mismatch")
     config=json.loads((init/"adapter_config.json").read_text())
     if config.get("r")!=4 or config.get("lora_alpha")!=8 or set(config.get("target_modules",[]))!={"q_proj","v_proj"} or config.get("layers_to_transform")!=list(range(32,40)):
         raise ValueError("V2 adapter config mismatch")
