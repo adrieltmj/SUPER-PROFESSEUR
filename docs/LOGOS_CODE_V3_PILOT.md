@@ -1,0 +1,11 @@
+# LOGOS CODE EXTREME V3 — pilot continuation
+
+Adds 18 distinct advanced reference tasks (55 CPU assertions) covering graph algorithms, numeric precision, data processing, validation, defensive SQL, concurrent updates, caching, retries, repair and migration. Combined code curriculum: 450 prompt instances (328 train, 71 validation, 51 internal holdout), including existing core and verified non-Rust polyglot rows. Scientific replay: 3,460 instances (2,400 train, 600 validation, 460 internal holdout). Total 3,910 rows, subject to tokenizer preflight. Public synthetic holdouts are not independent benchmarks.
+
+Pilot procedure:
+1. Recover V2 adapter from verified private storage. Last recorded adapter SHA-256: dc2d69e7c8a613bbd2956ee2d4eae168c601a19443d0e3751eb91bc23a888cba. Do not assume the ephemeral A40 archive survived. Verify exact revision of local Qwen3-14B and persistent private output destination.
+2. Run python tools/logos_code_advanced_v3.py (reference checks), and python tools/logos_code_corpus_v3.py NEW_CORPUS --base LOCAL_BASE (offline tokenizer checks). Rust excluded until reference compilation.
+3. Use python tools/logos_code_train_v3.py --base LOCAL_BASE --reference REFERENCE_JSON --corpus NEW_CORPUS --out NEW_PRIVATE_OUTPUT --init-adapter VERIFIED_V2 --adapter-sha VERIFIED_V2_SHA --manifest-sha NEW_MANIFEST_SHA --stop-at PROVIDER_STOP_EPOCH --seconds APPROVED_SECONDS --steps 240 --allow-training. Explicit paid session and provider cutoff required. Separate output, 75% code / 25% science replay (180/60 steps), 39 validation examples, periodic adapter snapshots. Requires compatible 48 GB GPU, verified base and local dependencies. This runner and tokenizer preflight still require integration validation on target hardware; no promotion.
+4. Compare frozen V2 and candidate on fresh independent code and science tasks; use isolated test sandboxes for generated code. Loss is not a competence score. Require no material scientific regression and private verified checkpoint before promotion.
+
+Not yet implemented in this pilot: real repository repair corpus, large multi-file projects, GUI/mobile development, external benchmark harness, full tool-agent runtime, and Rust reference validation. No claim of frontier equivalence. No training has been run for V3.
