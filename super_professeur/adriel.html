@@ -1,0 +1,128 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADRIEL · Atelier scientifique</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5ef;color:#193737;font:16px/1.5 system-ui}main{max-width:1060px;margin:auto;padding:3vw}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #bdcdc6;padding-bottom:16px}b{letter-spacing:.15em}h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.2}h1{font-size:clamp(30px,4vw,48px)}button,input,select{max-width:100%;padding:12px 15px;border-radius:10px;border:1px solid #cad7d1;background:white;font:inherit;color:inherit}button{cursor:pointer}button:hover,.active{background:#14564e;color:white}article{background:white;border:1px solid #d6dfda;padding:24px;border-radius:18px;min-width:0}small,label{display:block;color:#43665f}label{margin:12px 0}input[type=range],canvas,progress{width:100%;accent-color:#17695b}canvas{border-radius:14px;background:#102d32;display:block}#message{color:#983122}.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px}#feedback{border-left:3px solid #ce9845;padding-left:12px}#notes{white-space:pre-line;overflow-wrap:anywhere}#history{max-height:180px;overflow:auto}button:disabled{opacity:.55}input:focus,button:focus-visible{outline:3px solid #c08f35}@media(max-width:730px){.grid{grid-template-columns:1fr}article{padding:16px}}
+</style>
+<main><header><b>ADRIEL</b><nav><button id="labButton" class="active">Laboratoire</button><button id="factoryButton">Atelier industriel</button><button id="learnButton">Exercices</button><button id="logout" hidden>Déconnexion</button></nav></header>
+<p id="message" role="alert"></p>
+<section id="lab"><h1>Jusqu’où ira la balle ?</h1><div class="grid"><article><canvas id="view" width="1050" height="640" aria-label="Trajectoire en perspective sur un sol quadrillé"></canvas><p id="reading" aria-live="polite"></p>
+<small>Modèle idéal · Sol horizontal, sans frottements, gravité de 9,81 m/s². Départ et arrivée à la même hauteur.</small>
+<h2>Journal des essais</h2><div id="history">Compare deux angles complémentaires à vitesse égale.</div></article>
+<article><b>PARAMÈTRES</b>
+<label>Vitesse initiale · <span id="vText"></span><input id="speed" type="range" min="2" max="20" value="10"></label>
+<label>Angle · <span id="aText"></span><input id="angle" type="range" min="5" max="85" value="35"></label>
+<label>Rotation de la vue<input id="yaw" type="range" min="-50" max="50" value="24"></label>
+<label>Portée estimée en mètres<input id="guess" type="number" min="0" max="1000" step="any" placeholder="Ta prévision"></label>
+<button class="active" id="launch">Lancer la balle</button><p id="analysis" role="status"></p>
+<details><summary>Démonstration</summary><p>La hauteur vaut v sin(θ)t − gt²/2. La seconde racine donne T = 2v sin(θ)/g. Multiplie T par v cos(θ) pour obtenir R = v² sin(2θ)/g.</p></details></article></div></section>
+<section hidden id="factory"><h1>Où se forme la file d’attente ?</h1>
+<div class="grid"><article><h2>Trois postes en série</h2><div id="bars"></div><p id="production"></p>
+<small>Simulation par événements discrets. Une pièce à la fois par poste, temps constants en minutes, stock initial disponible et files intermédiaires sans limite. Les pièces terminées à 60 minutes sont comptées.</small></article>
+<article><b>TEMPS PAR PIÈCE</b><form id="line"><label>Découpe<input id="cut" required type="number" min="1" max="60" value="2"></label><label>Assemblage<input id="join" required type="number" min="1" max="60" value="5"></label><label>Contrôle<input id="inspect" required type="number" min="1" max="60" value="3"></label>
+<button class="active">Simuler une heure</button></form><p id="hypothesis"></p></article></div></section>
+<section hidden id="learn"><h1>Ton parcours</h1>
+<form id="login" class="row"><input required id="username" placeholder="Identifiant" aria-label="Identifiant" autocomplete="username"><input required type="password" id="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password"><button class="active">Connexion</button></form>
+<div id="work" hidden><div class="grid"><article><small id="level"></small><h2 id="prompt"></h2><form id="attempt"><div id="options" class="row"></div><div id="numeric"><input id="value" placeholder="Nombre ou fraction" aria-label="Réponse"> <span id="unit"></span> <button class="active">Vérifier</button></div></form><p id="feedback" role="status"></p><button id="next">Continuer</button><p id="notes"></p></article>
+<article><label>Discipline<select id="subject"></select></label><label>Exercice<select id="pick"></select></label><progress id="progress"></progress><small id="total"></small><p>La progression suit ta dernière réponse à chaque question.</p></article></div></div></section>
+</main>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), say=(id,text)=>el(id).textContent=text;
+for(const name of ['lab','factory','learn'])el(name+'Button').onclick=()=>{for(const id of ['lab','factory','learn']){el(id).hidden=id!==name;el(id+'Button').classList.toggle('active',id===name)}};
+const ctx=el('view').getContext('2d'),g=9.81,rad=Math.PI/180;
+let v,a,T,R,frame,t=0,trials=[];
+function draw(){
+ const phi=el('yaw').value*rad, scale=740/Math.max(4,R,v*v*Math.sin(a)**2/g);
+ function project(x,y,z){
+  const u=(x-R/2)*scale,w=z*scale,depth=u*Math.sin(phi)+w*Math.cos(phi);
+  return [525+(u*Math.cos(phi)-w*Math.sin(phi)),410+depth*.32-y*scale*.94]
+ }
+ function line(points,color,width){
+  ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+ }
+ ctx.clearRect(0,0,1050,640);
+ for(let i=-5;i<=5;i++){
+  const z=i*48/scale,x=R/2+i*75/scale;
+  line([project(R/2-375/scale,0,z),project(R/2+375/scale,0,z)],'#305359',2);
+  line([project(x,0,-240/scale),project(x,0,240/scale)],'#305359',2)
+ }
+ const position=s=>project(v*Math.cos(a)*s,Math.max(0,v*Math.sin(a)*s-g*s*s/2),0);
+ const point=position(t), foot=project(v*Math.cos(a)*t,0,0);
+ line([foot,point],'#b0c9bd',2);line(Array.from({length:101},(_,i)=>position(t*i/100)),'#78debd',5);
+ ctx.beginPath();ctx.arc(...point,13,0,2*Math.PI);ctx.fillStyle='#ffce76';ctx.fill();
+ say('reading','Temps '+t.toFixed(2)+' s   ·   Distance '+(v*Math.cos(a)*t).toFixed(2)+' m   ·   Hauteur '+Math.max(0,v*Math.sin(a)*t-g*t*t/2).toFixed(2)+' m')
+}
+function reset(){cancelAnimationFrame(frame);v=+el('speed').value;a=el('angle').value*rad;T=2*v*Math.sin(a)/g;R=v*Math.cos(a)*T;t=0;say('vText',v+' m/s');say('aText',el('angle').value+'°');say('analysis','');draw()}
+el('angle').oninput=el('speed').oninput=reset;el('yaw').oninput=draw;reset();
+el('launch').onclick=()=>{
+ if(!el('guess').reportValidity())return;
+ reset();const prediction=el('guess').value,start=performance.now();
+ function tick(now){t=Math.min(T,Math.max(0,(now-start)/1000));draw();
+ if(t<T){frame=requestAnimationFrame(tick);return}
+ const label=v+' m/s · '+el('angle').value+'° → '+R.toFixed(2)+' m';
+ trials.unshift(label);trials=trials.slice(0,20);el('history').replaceChildren(...trials.map(x=>{const p=document.createElement('div');p.textContent=x;return p}));
+ say('analysis',prediction===''?label:'Écart absolu avec ta prévision : '+Math.abs(R-Number(prediction)).toFixed(2)+' m')
+ }frame=requestAnimationFrame(tick)
+};
+function simulate(times){
+ const end=[0,0,0],count=[0,0,0];
+ for(let i=0;i<60;i++){
+  for(let j=0;j<3;j++){
+   end[j]=Math.max(end[j],end[j-1]||0)+times[j];
+   if(end[j]<=60)count[j]++;
+  }
+ }
+ return count
+}
+function factory(){
+ const labels=['Découpe','Assemblage','Contrôle'],times=['cut','join','inspect'].map(id=>Number(el(id).value));
+ const counts=simulate(times),slow=times.indexOf(Math.max(...times)),variant=times.slice();
+ el('bars').replaceChildren(...counts.map((count,i)=>{
+  const line=document.createElement('label'),bar=document.createElement('progress');bar.max=60;bar.value=count;
+  line.textContent=labels[i]+' · '+count+' pièces terminées';line.append(bar);return line
+ }));
+ say('production',counts[2]+' pièces livrées. En attente ou en cours après découpe : '+(counts[0]-counts[1])+', après assemblage : '+(counts[1]-counts[2])+'.');
+ variant[slow]=Math.max(1,variant[slow]-1);
+ say('hypothesis',times[slow]===1?'Tous les temps sont au minimum.':'Hypothèse à tester sur la ligne réelle : réduire de 1 min le poste « '+labels[slow]+' ». Le modèle prévoit '+simulate(variant)[2]+' pièces livrées en une heure.')
+}
+el('line').onsubmit=e=>{e.preventDefault();factory()};factory();
+const names={mathematics:'Mathématiques',physics:'Physique',chemistry:'Chimie',biology:'Biologie',astronomy:'Astronomie',statistics:'Statistiques',computing:'Informatique',ai:'Intelligence artificielle',robotics:'Robotique',electronics:'Électronique',telecommunications:'Télécommunications',cybersecurity:'Cybersécurité',civil:'Génie civil',mechanical:'Mécanique',electrical:'Électricité',industrial:'Génie industriel',architecture:'Architecture',energy:'Énergie',medicine:'Médecine',pharmacy:'Pharmacie',agronomy:'Agronomie',geology:'Géologie',ecology:'Écologie',anatomy:'Anatomie',philosophy:'Philosophie',psychology:'Psychologie',history:'Histoire',geography:'Géographie',sociology:'Sociologie',linguistics:'Linguistique',economics:'Économie',finance:'Finance',law:'Droit',management:'Gestion',accounting:'Comptabilité',entrepreneurship:'Entrepreneuriat'};
+let token='',rows=[],q,busy=false;
+function clearSession(){token='';rows=[];q=null;el('work').hidden=el('logout').hidden=true;el('login').hidden=false;say('notes','');say('feedback','')}
+async function api(url,data){
+ const headers=token?{Authorization:'Bearer '+token}:{};
+ if(data)headers['Content-Type']='application/json';
+ const r=await fetch(url,{headers,method:data?'POST':'GET',body:data?JSON.stringify(data):undefined});
+ if(!r.ok){if(r.status===401)clearSession();throw Error(r.status===401?'Connexion requise ou identifiants incorrects.':'Requête refusée ('+r.status+').')}return r.json()
+}
+window.onunhandledrejection=e=>say('message',e.reason.message);
+function report(){
+ const count=rows.filter(p=>p.passed).length;
+ el('progress').max=rows.length;el('progress').value=count;say('total',count+' / '+rows.length+' exercices réussis')
+}
+async function show(){
+ q=rows.find(p=>p.id===el('pick').value);const current=q;
+ say('level',names[q.target.split(':')[0]]+' · Niveau '+q.target.split(':')[1]);say('prompt',q.question);
+ say('feedback','');say('notes','');el('value').value='';say('unit',q.unit);el('numeric').hidden=!!q.options.length;
+ el('options').replaceChildren(...q.options.map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>answer(x);return b}));
+ const notes=await api('/adriel/notes/'+q.target);
+ if(q===current)say('notes',notes.map(n=>n.title+'\n'+n.body+'\n'+n.source).join('\n\n'))
+}
+const subset=()=>rows.filter(p=>p.target.split(':')[0]===el('subject').value);
+function select(){const list=subset();el('pick').replaceChildren(...list.map((p,i)=>new Option('Niveau '+p.target.split(':')[1]+' · '+(i+1)+(p.passed?' ✓':''),p.id)));el('pick').value=(list.find(p=>!p.passed)||list[0]).id;show()}
+el('subject').onchange=select;el('pick').onchange=show;
+el('next').onclick=()=>{const list=subset(),i=list.indexOf(q),order=list.slice(i+1).concat(list.slice(0,i+1));el('pick').value=(order.find(p=>!p.passed)||order[0]).id;show()};
+el('login').onsubmit=async e=>{e.preventDefault();say('message','');const data={username:el('username').value,password:el('password').value};el('password').value='';
+ token=(await api('/auth/login',data)).access_token;rows=await api('/adriel/practice');
+ el('login').hidden=true;el('work').hidden=el('logout').hidden=false;
+ el('subject').replaceChildren(...Object.entries(names).map(([id,label])=>new Option(label,id)));report();select()};
+el('logout').onclick=async()=>{try{await api('/auth/logout',{})}finally{clearSession()}};
+async function answer(value){
+ if(busy||!value.trim())return;busy=true;const current=q;
+ try{const r=await api('/adriel/practice/'+q.id,{value});current.passed=r.passed;
+ if(current===q){say('feedback',(r.passed?'Correct. ':r.answer?'Réponse attendue : '+r.answer+' '+q.unit+'. ':'')+r.explanation);
+ const option=el('pick').selectedOptions[0];option.textContent=option.textContent.replace(' ✓','')+(r.passed?' ✓':'');report()}}
+ finally{busy=false}
+}
+el('attempt').onsubmit=e=>{e.preventDefault();answer(el('value').value)};
+</script></html>
