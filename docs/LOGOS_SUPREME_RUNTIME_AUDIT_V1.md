@@ -1,0 +1,7 @@
+# SUPREME RUNTIME AUDIT V1 — evidence continuity and loopback transport
+
+Verified the prior hardening source and test Git blobs against main 3f607282e8920b77b0da15a9040f4a40fb66a947. With an audit ledger configured, final operator approval, memory writes and learning examples now revalidate persisted dual proofs against the exact accepted candidate and record; deleted or unreadable proofs fail closed. Read-only SQLite access avoids accidentally recreating a missing audit ledger. Legacy sessions without a ledger remain unchanged. This does not eliminate trusted-host filesystem races or authenticate model competence.
+
+Neural HTTP transport retains the fixed production loopback endpoint and a private port-parametrized test helper. Tests use actual TCP/HTTP exchanges with a local fixture server, verifying GET/POST, disabled proxy, redirect refusal, response size limit and duplicate JSON key refusal. No real Ollama inference, model weights or remote API were used.
+
+Local CPU regression: 240 baseline tests passed; 250 passed in 2.63s after 10 new audit/transport tests. Real namespace isolation probe again failed at mounting /proc; Podman, Docker, bubblewrap and Ollama are absent. V2 archive not found in /mnt/data or /tmp. No training, paid session or application compilation. Real sandbox and LOGOS 14B inference remain blocked. Reproduce new tests: PYTHONPATH=tools python -m pytest -q tests/test_logos_supreme_runtime_audit.py.

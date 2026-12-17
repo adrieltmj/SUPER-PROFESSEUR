@@ -21,11 +21,17 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def transport(path, payload=None):
+    return _loopback_transport(11434, path, payload)
+
+
+def _loopback_transport(port, path, payload=None):
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError('invalid loopback port')
     if path not in ('/api/tags', '/api/generate'):
         raise ValueError('unapproved endpoint')
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     data = None if payload is None else json.dumps(payload).encode()
-    req = urllib.request.Request('http://127.0.0.1:11434'+path, data=data,
+    req = urllib.request.Request(f'http://127.0.0.1:{port}'+path, data=data,
                                  headers={'Content-Type': 'application/json'})
     with opener.open(req, timeout=30) as response:
         raw = response.read(MAX_RESPONSE+1)

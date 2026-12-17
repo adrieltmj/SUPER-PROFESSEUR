@@ -6,6 +6,7 @@ import os
 import sqlite3
 import stat
 from contextlib import closing
+from pathlib import Path
 from logos_code_execution_policy import canonical, require_sha, verify_evidence
 from logos_supreme_execution import verify_attestation
 
@@ -33,8 +34,11 @@ def store_bundle(path, bundle, verifier_key, auditor_key, runtime):
 
 def read_bundle(path, nonce, verifier_key, auditor_key, runtime):
     require_sha(nonce)
-    with closing(sqlite3.connect(path, timeout=5)) as db:
-        row = db.execute('SELECT payload FROM proofs WHERE nonce=?', (nonce,)).fetchone()
+    try:
+        with closing(sqlite3.connect(Path(path).absolute().as_uri()+'?mode=ro', uri=True, timeout=5)) as db:
+            row = db.execute('SELECT payload FROM proofs WHERE nonce=?', (nonce,)).fetchone()
+    except sqlite3.Error as exc:
+        raise ValueError('audit ledger unreadable') from exc
     if row is None:
         raise ValueError('proof not found')
     bundle = json.loads(row[0])

@@ -6,12 +6,12 @@ from logos_code_context import select_context
 from logos_code_neural_bridge import propose, EDIT_ROLES
 from logos_code_integration import project_digest
 from logos_code_engineering import validate_path
-from logos_code_execution_policy import make_job, verify_evidence, require_sha
+from logos_code_execution_policy import make_job, verify_evidence, require_sha, sha
 from logos_code_memory import remember, recall
 from logos_code_learning import quarantine
 from logos_code_metacognition import assess as assess_calibration
 from logos_supreme_execution import verify_attestation
-from logos_supreme_hardening import store_bundle
+from logos_supreme_hardening import store_bundle, read_bundle
 
 ROLE_SKILL = {'ARCHITECT': 'architecture', 'CODER': 'coding',
               'DEBUGGER': 'debugging', 'OPTIMIZER': 'optimization',
@@ -112,6 +112,20 @@ class CodingSession:
             raise ValueError('memory unavailable or session busy')
         return recall(self._memory_path, self._memory_scope, self._suite, query, self._key)
 
+    def _check_durable_proof(self, item, *, current=False):
+        if self._audit_path is None:
+            return
+        if item is None:
+            raise ValueError('missing accepted proof')
+        job, record, _ = item
+        result = read_bundle(self._audit_path, job['nonce'], self._key,
+                             self._auditor_key, self._runtime)
+        if (result['candidate'] != job['candidate'] or
+                result['evidence_sha256'] != sha(record) or
+                result['passed'] is not record['passed'] or
+                (current and result['isolation_attestation_sha256'] != self._attestation)):
+            raise ValueError('durable proof mismatch')
+
     def remember_reviewed(self, note):
         """Only the final, independently reviewed candidate may be memorized."""
         if (self._busy or self._memory_path is None or self._state.stage != 'REVIEWED'
@@ -121,6 +135,7 @@ class CodingSession:
         if (job['candidate'] != project_digest(self._files)
                 or self._state.tested != job['candidate']):
             raise ValueError('stale verified candidate')
+        self._check_durable_proof(self._verified_test, current=True)
         return remember(self._memory_path, self._memory_scope, note, job, record, tag, self._key)
 
     def learning_example(self, family, prompt, answer):
@@ -134,6 +149,8 @@ class CodingSession:
                 or before[0]['candidate'] == after[0]['candidate']
                 or before[1]['tests'] != after[1]['tests']):
             raise ValueError('incomparable repair evidence')
+        self._check_durable_proof(before)
+        self._check_durable_proof(after, current=True)
         for value, limit in ((family, 128), (prompt, 8192), (answer, 16384)):
             if not isinstance(value, str) or not value.strip() or len(value.encode()) > limit:
                 raise ValueError('invalid example text')
@@ -215,6 +232,7 @@ class CodingSession:
                 or type(approved) is not bool):
             raise ValueError('no matching pending review')
         if approved:
+            self._check_durable_proof(self._verified_test, current=True)
             self._state = advance(self._state, 'REVIEWER', candidate)
         self._review = None
         return self.status()
