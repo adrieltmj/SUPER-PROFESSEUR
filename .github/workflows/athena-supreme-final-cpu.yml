@@ -1,0 +1,104 @@
+name: ATHENA SUPREME FINAL VALIDATION
+on:
+  push:
+    branches: ['athena/supreme-final-cpu-20261217']
+    paths: ['.github/workflows/athena-supreme-final-cpu.yml']
+permissions:
+  contents: read
+concurrency:
+  group: athena-supreme-final-cpu-20261217
+  cancel-in-progress: false
+jobs:
+  validation:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_ENABLE_HF_TRANSFER: '0'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 490b2c36d5d0ff5cb296f053fb9474cc4cc116fb
+          path: historical
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: CPU dependencies only
+        run: |
+          python -m pip install --disable-pip-version-check 'transformers==4.51.3' 'huggingface-hub==0.30.2' 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'sympy==1.13.3' 'numpy<3'
+          mkdir -p receipt/tokenizer
+      - name: Export verified original tokenizer and historical reference set
+        run: |
+          python - <<'PY'
+          import json, hashlib, pathlib, subprocess, sys, os
+          from huggingface_hub import snapshot_download
+          from transformers import AutoTokenizer
+          root=pathlib.Path('receipt').resolve()
+          repo=pathlib.Path('historical').resolve()
+          pin='490b2c36d5d0ff5cb296f053fb9474cc4cc116fb'
+          rev='a09a35458c702b33eeacc393d103063234e8bc28'
+          expected={'tokenizer.json':'443909a61d429dff23010e5bddd28ff530edda00','tokenizer_config.json':'07bfe0640cb5a0037f9322287fbfc682806cf672','vocab.json':'4783fe10ac3adce15ac8f358ef5462739852c569','merges.txt':'20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0','config.json':'0178295f88afc3c7f279ed284f961f8c1be00654'}
+          result={'historical_revision':pin,'tokenizer_revision':rev,'training_started':False,'athena_full_tokenization':False,'athena_overlap_comparison':False,'errors':{}}
+          try:
+              snapshot_download(repo_id='Qwen/Qwen2.5-7B-Instruct',revision=rev,local_dir=str(root/'tokenizer'),allow_patterns=list(expected),token=False,max_workers=2)
+              for n,h in expected.items():
+                  b=(root/'tokenizer'/n).read_bytes()
+                  if hashlib.sha1(b'blob '+str(len(b)).encode()+bytes([0])+b).hexdigest()!=h: raise ValueError('wrong tokenizer '+n)
+              tok=AutoTokenizer.from_pretrained(str(root/'tokenizer'),local_files_only=True,trust_remote_code=False)
+              prompt=[{'role':'user','content':'Calcule 2 + 3.'}]
+              messages=prompt+[{'role':'assistant','content':'5'}]
+              prefix=tok.apply_chat_template(prompt,tokenize=True,add_generation_prompt=True)
+              full=tok.apply_chat_template(messages,tokenize=True,add_generation_prompt=False)
+              if full[:len(prefix)]!=prefix or tok.eos_token_id not in full[len(prefix):]: raise ValueError('template boundary')
+              result.update(tokenizer_verified=True,tokenizer_files=expected,smoke_tokens=len(full))
+          except Exception as e:
+              result['errors']['tokenizer']=repr(e)
+          try:
+              if subprocess.check_output(['git','-C',str(repo),'rev-parse','HEAD'],text=True).strip()!=pin: raise ValueError('wrong revision')
+              if subprocess.check_output(['git','-C',str(repo),'status','--porcelain'],text=True).strip(): raise ValueError('dirty repo')
+              sys.path.insert(0,str(repo))
+              from super_professeur import sapiens_v7_corpus as v7
+              from super_professeur import sapiens_v6_retention as v6
+              for m in (v7,v6):
+                  if not pathlib.Path(m.__file__).resolve().is_relative_to(repo): raise ValueError('wrong module')
+              def texts(x):
+                  if isinstance(x,dict):
+                      for k,v in x.items():
+                          if k in ('prompt','question') and isinstance(v,str):yield v
+                          elif isinstance(v,(dict,list,tuple)):yield from texts(v)
+                  elif isinstance(x,(list,tuple)):
+                      for v in x:yield from texts(v)
+              ex=v7.exclusions()
+              refs=set(ex['prompts'])|set(ex['questions'])
+              refs.update(texts(v7.generate()))
+              probes=list(texts(v6.probes()))
+              if not probes:raise ValueError('empty V6 probes')
+              refs.update(probes)
+              if not refs:raise ValueError('empty references')
+              refbytes=json.dumps(sorted(refs),ensure_ascii=False,separators=(',',':')).encode()
+              (root/'historical-refs.json').write_bytes(refbytes)
+              result.update(historical_references_exported=True,reference_texts=len(refs),reference_sha256=hashlib.sha256(refbytes).hexdigest(),coverage='V7 exclusions, V7 generated corpus, V6 probes')
+          except Exception as e:
+              result['errors']['history']=repr(e)
+          (root/'receipt.json').write_text(json.dumps(result,indent=2,ensure_ascii=False))
+          print(json.dumps(result,indent=2,ensure_ascii=False))
+          if result['errors']:sys.exit(2)
+          PY
+      - name: Save private validation assets
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-supreme-cpu-assets
+          path: |
+            receipt/receipt.json
+            receipt/historical-refs.json
+            receipt/tokenizer/*.json
+            receipt/tokenizer/merges.txt
+          retention-days: 1
+          if-no-files-found: error
