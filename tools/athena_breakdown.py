@@ -97,6 +97,12 @@ def worker(report_path, database, anchor):
     validate(report, state, baseline.sha(baseline.canonical(rows)), model.REV,
              model.ADAPTER_SHA, model.SHARDS)
     result = breakdown(rows, state["outputs"], baseline.grade)
+    from .athena_diagnosis import diagnose
+    diagnosis = diagnose(rows, state["outputs"], baseline.grade)
+    total = result["semantic"]["all"]
+    require(diagnosis["semantic_errors"] == total["lost"] + total["both_wrong"],
+            "inconsistent diagnosis")
+    result["diagnosis"] = diagnosis
     result["report_sha256"] = baseline.sha(raw)
     print(json.dumps(result, indent=2, allow_nan=False))
 
