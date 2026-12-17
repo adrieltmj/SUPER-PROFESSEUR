@@ -1,0 +1,68 @@
+{
+  "identity": {
+    "application": "SUPER PROFESSEUR",
+    "assistant": "ADRIEL",
+    "nickname": "Adri",
+    "target_model": "ADRIEL 14B",
+    "legacy_model_name": "LOGOS 14B",
+    "pedagogy_engine": "ATHENA",
+    "model_loaded": false,
+    "neural_qualification_established": false
+  },
+  "curriculum_sha256": "19bcbaff6c85ce4566942247f2b93fb9aa3448f3d4c65e15b28e82a7671d419a",
+  "subjects": [
+    "astronomy",
+    "biology",
+    "chemistry",
+    "mathematics",
+    "physics",
+    "statistics"
+  ],
+  "illustrative_targets": 36,
+  "virtual_labs": 6,
+  "corpus": {
+    "version": "athena-science-corpus-v1",
+    "splits": {
+      "train": {
+        "rows": 216,
+        "families": 18,
+        "sha256": "d215abba7383573b2e02132f9ed786640d1b4f09fc7bfb1e2341dc7b6c38e2d6"
+      },
+      "validation": {
+        "rows": 72,
+        "families": 6,
+        "sha256": "81ecb21f3c251afd605ee37e4aebd3b1e5f8b6044c8ab3ee285a679401c02beb"
+      },
+      "holdout": {
+        "rows": 72,
+        "families": 6,
+        "sha256": "e27578cdd73fef24510a9b4f229c27aa63c48618d9fdb6bd087651b44536c93f"
+      }
+    },
+    "total": 360,
+    "independent_reviewed": false,
+    "semantic_contamination_checked": false,
+    "training_authorized": false
+  },
+  "diagnostic_tasks": {
+    "astronomy": 3,
+    "biology": 3,
+    "chemistry": 3,
+    "mathematics": 3,
+    "physics": 3,
+    "statistics": 3
+  },
+  "diagnostic_sha256": "9035958e8fe9a76267bea83b8974c688dc90eef92cb3c7e1d80a5a771b6273d0",
+  "minimum_external_tasks": 1080,
+  "software_assets_checked": true,
+  "independent_exam_completed": false,
+  "neural_qualified": false,
+  "training_authorized": false,
+  "blockers": [
+    "verified V2 recovery and model loading",
+    "real isolated execution",
+    "independent scientific review and private exam",
+    "actual model evaluation"
+  ],
+  "report_sha256": "e717f9b744118d43c84a24e44999a42f6cba3f3f99792b80bbdc80f70bcc4116"
+}
