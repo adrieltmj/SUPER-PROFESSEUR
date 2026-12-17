@@ -1,0 +1,19 @@
+{
+  "base": "Qwen/Qwen3-14B",
+  "source_sha256": "5b59ad2fd1841ba933dec0e44285830560fc6ca36757b465ed50d3da1fa97009",
+  "sha256": "25c03d4f1a235691a94dcd5d3f75c7e4781c04e4f194845cf4ef3566cce09d3c",
+  "examples": 722,
+  "new_cases": {
+    "debug": 4,
+    "engineering": 4,
+    "architecture": 4,
+    "experiment": 4,
+    "design": 4
+  },
+  "excluded": {
+    "validation": 72,
+    "holdout": 72
+  },
+  "semantic_review": false,
+  "training_started": false
+}
