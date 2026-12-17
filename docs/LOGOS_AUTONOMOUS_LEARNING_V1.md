@@ -1,0 +1,7 @@
+# LOGOS AUTONOMOUS LEARNING ENGINE V1
+
+Offline quarantine planner for reviewed repair examples, not an autonomous trainer. Verifies signed failing-to-passing evidence on the same test suite and image, with distinct verifier and reviewer keys. Blocks exact prompt/family matches against a caller-provided protected manifest, flags differing answers to identical prompts (not a proof of contradiction), duplicates and repeated evidence within a batch. Produces fingerprints and pending-review decisions only. No corpus modifications or automatic exports. The operator must authenticate reviewers, supply a complete protected manifest with matching hash convention (execution_policy.sha on prompt strings), independently check candidate/answer correspondence and semantic validity, and control access to source data. No semantic deduplication, persistent quarantine/replay ledger, actual isolated executor or model integration is provided. Synthetic evidence only in tests. Existing V3 corpus unchanged.
+
+CPU: 112 passed in 0.26s, 14 new and 98 previous tests. Reproduce: PYTHONPATH=tools python -m pytest -q tests/test_logos_code_integration.py tests/test_logos_code_execution_policy.py tests/test_logos_code_sandbox_runtime.py tests/test_logos_code_neural_bridge.py tests/test_logos_code_context.py tests/test_logos_code_memory.py tests/test_logos_code_learning.py
+
+Tested source blob 533800ff17d4704a4e3a4ea853a92da8ec2e1757; test blob 03c1e93cb3fe3644d929710e795306a4c0a50e0f. No GPU or training.
