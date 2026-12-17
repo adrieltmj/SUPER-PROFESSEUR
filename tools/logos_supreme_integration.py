@@ -8,6 +8,7 @@ from logos_code_integration import project_digest
 from logos_code_engineering import validate_path
 from logos_code_execution_policy import make_job, verify_evidence, require_sha
 from logos_code_memory import remember, recall
+from logos_code_learning import quarantine
 
 
 class CodingSession:
@@ -36,6 +37,7 @@ class CodingSession:
             require_sha(memory_scope)
         self._memory_path, self._memory_scope = memory_path, memory_scope
         self._verified_test = None
+        self._failed_test = None
         self._key = verifier_key
         self._calls = 0
         self._pending = None
@@ -70,6 +72,32 @@ class CodingSession:
             raise ValueError('stale verified candidate')
         return remember(self._memory_path, self._memory_scope, note, job, record, tag, self._key)
 
+    def learning_example(self, family, prompt, answer):
+        """Prepare an unsigned, redacted example for independent review."""
+        if (self._busy or self._memory_scope is None or self._state.stage != 'REVIEWED'
+                or self._failed_test is None or self._verified_test is None):
+            raise ValueError('reviewed failing-to-passing repair required')
+        before, after = self._failed_test, self._verified_test
+        if (after[0]['candidate'] != project_digest(self._files)
+                or self._state.tested != after[0]['candidate']
+                or before[0]['candidate'] == after[0]['candidate']
+                or before[1]['tests'] != after[1]['tests']):
+            raise ValueError('incomparable repair evidence')
+        for value, limit in ((family, 128), (prompt, 8192), (answer, 16384)):
+            if not isinstance(value, str) or not value.strip() or len(value.encode()) > limit:
+                raise ValueError('invalid example text')
+        def evidence(item):
+            return dict(zip(('job', 'record', 'tag'), deepcopy(item)))
+        return {'scope': self._memory_scope, 'family': family, 'prompt': prompt,
+                'answer': answer, 'before': evidence(before), 'after': evidence(after)}
+
+    def quarantine_reviewed(self, family, prompt, answer, review_tag, reviewer_key,
+                            protected_prompts, protected_families):
+        """Rebuild the example from session evidence; never export or train."""
+        row = self.learning_example(family, prompt, answer)
+        row['review_tag'] = review_tag
+        return quarantine([row], protected_prompts, protected_families, self._key, reviewer_key)
+
     def _memory_task(self, query, evidence):
         if query is None and not evidence:
             return self._task
@@ -103,7 +131,7 @@ class CodingSession:
         task = self._memory_task(memory_query, memory_evidence)
         writable = self._writable if role in EDIT_ROLES else ()
         allowed = [p for p in self._allowed if p in self._files]
-        context = select_context(self._files, role, self._task, allowed, writable)
+        context = select_context(self._files, role, task, allowed, writable)
         self._busy = True
         try:
             candidate, report = propose(dict(self._files), role, task,
@@ -154,6 +182,9 @@ class CodingSession:
         next_state = advance(self._state, 'TESTER', result['candidate'],
                              passed=result['passed'], evidence=result['evidence_sha256'],
                              trusted_test=True)
-        self._verified_test = (deepcopy(self._pending), deepcopy(record), tag) if result['passed'] else None
+        accepted = (deepcopy(self._pending), deepcopy(record), tag)
+        self._verified_test = accepted if result['passed'] else None
+        if not result['passed']:
+            self._failed_test = accepted
         self._state, self._consumed, self._pending = next_state, consumed, None
         return self.status()
