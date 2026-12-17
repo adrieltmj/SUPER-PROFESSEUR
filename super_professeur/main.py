@@ -176,6 +176,12 @@ def create_app(settings=None):
         store.add_attempt(user["id"],lesson_id,result["correct"],int(time.time()))
         return result
 
+    from .adriel_api import router as adriel_router
+    try:
+        app.include_router(adriel_router(store,current_user,knowledge))
+    except ModuleNotFoundError as exc:
+        if exc.name not in {'tools','tools.athena_adriel'}:
+            raise
     app.include_router(build_core_router(knowledge,practice,current_user,limit,provider))
     app.include_router(build_science_router(science,current_user,limit))
     app.include_router(build_sapiens_router(knowledge,context,current_user,limit,provider,context_results))
