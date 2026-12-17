@@ -7,7 +7,7 @@ def data(xs):
 
 def test_catalog():
     rows=catalog()
-    assert len(rows)==36
+    assert len(rows)==41
     assert len({r["ident"] for r in rows})==len(rows)
     assert [r["ident"] for r in rows if r["network"]]==["prometheus.search","prometheus.openalex","prometheus.arxiv"]
 
