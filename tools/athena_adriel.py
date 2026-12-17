@@ -10,10 +10,19 @@ import json
 import random
 from pathlib import Path
 from fractions import Fraction
-import athena_advanced_technologies as tech
-from athena_science_corpus import generate
-from athena_universal_mastery import curriculum
-from logos_code_execution_policy import sha
+if __package__:
+    from . import athena_advanced_technologies as tech
+    from .athena_science_corpus import generate
+    from .athena_universal_mastery import curriculum
+    from .logos_code_execution_policy import sha
+else:
+    import athena_advanced_technologies as tech
+    from athena_science_corpus import generate
+    from athena_universal_mastery import curriculum
+    from logos_code_execution_policy import sha
+
+
+
 
 # Each pair contrasts two concepts through concrete cases.
 DATA = """civil:1|Une structure transmet les charges aux appuis.|Élément vertical soutenant une poutre|poteau|Élément horizontal franchissant une ouverture|linteau
