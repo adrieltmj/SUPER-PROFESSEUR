@@ -1,0 +1,24 @@
+{
+  "scope": "public synthetic multi-file fixtures; not neural or independent benchmark",
+  "tasks": [
+    {
+      "id": "billing-cent-rounding",
+      "starter_pass": 1,
+      "reference_pass": 3,
+      "total": 3
+    },
+    {
+      "id": "cache-missing-zero",
+      "starter_pass": 2,
+      "reference_pass": 3,
+      "total": 3
+    },
+    {
+      "id": "event-replay",
+      "starter_pass": 1,
+      "reference_pass": 3,
+      "total": 3
+    }
+  ],
+  "qualified": false
+}
