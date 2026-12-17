@@ -1,11 +1,13 @@
 """Explicitly authorized loopback inference adapter; no download or training."""
 import json
+import os
 import re
 import urllib.request
 from pathlib import Path
 from logos_code_execution_policy import require_sha
 from logos_code_neural_bridge import unique_object
 from verify_logos14b_v2_archive import verify
+from logos_supreme_hardening import verify_provenance, file_identity
 
 MAX_RESPONSE = 131072
 SYSTEM = ('Return only a JSON object with role, base_sha256, notes and edits. '
@@ -101,3 +103,22 @@ class LocalNeuralBackend:
         if report is not None and report['model'] != self._digest:
             raise ValueError('calibration belongs to another model')
         return session.model_step(self, **kwargs)
+
+
+class ProvenanceNeuralBackend(LocalNeuralBackend):
+    """Strict optional conversion gate. Trusted service must load the reviewed file."""
+    def __init__(self, archive, model, digest, *, gguf_path, manifest, conversion_tag,
+                 conversion_key, **kwargs):
+        super().__init__(archive, model, digest, **kwargs)
+        self._gguf_path = Path(gguf_path).absolute()
+        self._identity = verify_provenance(self._gguf_path, manifest, conversion_tag,
+                                           conversion_key, self._archive['archive_sha256'], digest)
+
+    def _check_model(self):
+        if file_identity(os.stat(self._gguf_path, follow_symlinks=False)) != self._identity:
+            raise ValueError('reviewed GGUF file changed')
+        super()._check_model()
+
+    def status(self):
+        return {**super().status(), 'conversion_manifest_verified': True,
+                'gguf_fingerprint_checked_at_initialization': True}

@@ -11,6 +11,7 @@ from logos_code_memory import remember, recall
 from logos_code_learning import quarantine
 from logos_code_metacognition import assess as assess_calibration
 from logos_supreme_execution import verify_attestation
+from logos_supreme_hardening import store_bundle
 
 ROLE_SKILL = {'ARCHITECT': 'architecture', 'CODER': 'coding',
               'DEBUGGER': 'debugging', 'OPTIMIZER': 'optimization',
@@ -25,7 +26,7 @@ GUIDANCE = {
 class CodingSession:
     """Single-process trusted controller, not a sandbox or authorization boundary."""
     def __init__(self, files, task, allowed, writable, suite, image, verifier_key, *,
-                 memory_path=None, memory_scope=None, isolation_auditor_key=None, runtime_sha256=None):
+                 memory_path=None, memory_scope=None, isolation_auditor_key=None, runtime_sha256=None, audit_path=None):
         self._files = dict(files)
         self._state = start(project_digest(self._files))
         self._allowed = tuple(allowed)
@@ -57,6 +58,9 @@ class CodingSession:
                 raise ValueError('separate isolation auditor key required')
             require_sha(runtime_sha256)
         self._auditor_key, self._runtime = isolation_auditor_key, runtime_sha256
+        if audit_path is not None and isolation_auditor_key is None:
+            raise ValueError('audit ledger requires dual attestation')
+        self._audit_path = audit_path
         self._attestation = None
         self._key = verifier_key
         self._calls = 0
@@ -96,6 +100,7 @@ class CodingSession:
                 'strategy': self.strategy(),
                 'execution_mode': 'dual_attestation' if self._auditor_key is not None else 'legacy_evidence',
                 'isolation_attestation_sha256': self._attestation,
+                'durable_audit_configured': self._audit_path is not None,
                 'ready_for_release': False}
 
     def files(self):
@@ -238,6 +243,10 @@ class CodingSession:
         next_state = advance(self._state, 'TESTER', result['candidate'],
                              passed=result['passed'], evidence=result['evidence_sha256'],
                              trusted_test=True)
+        if self._audit_path is not None:
+            store_bundle(self._audit_path, {'job': self._pending, 'record': record, 'tag': tag,
+                         'audit': isolation_report, 'audit_tag': isolation_tag},
+                         self._key, self._auditor_key, self._runtime)
         accepted = (deepcopy(self._pending), deepcopy(record), tag)
         self._verified_test = accepted if result['passed'] else None
         if not result['passed']:
