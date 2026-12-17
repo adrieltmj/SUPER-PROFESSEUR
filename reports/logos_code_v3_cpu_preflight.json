@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-17",
+  "scope": "Local CPU tests on exact Git blobs and synthetic fixtures; no neural evaluation",
+  "python": "3.13.5",
+  "pilot_guard": {
+    "passed": 8,
+    "failed": 0
+  },
+  "archive_verifier": {
+    "passed": 8,
+    "failed": 0,
+    "real_archive_present": false
+  },
+  "advanced_reference": {
+    "rows": 18,
+    "passed": 55,
+    "failed": 0
+  },
+  "polyglot_generator_sha256": "59540b296b82770e4537c3b1c4e9aace902c53232fa20e5a7fa2030bfef9874c",
+  "gpu_training": false,
+  "qualified": false
+}
