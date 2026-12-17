@@ -2,7 +2,10 @@
 import hashlib
 import hmac
 from collections import defaultdict
-from logos_code_execution_policy import canonical, sha, require_sha
+if __package__:
+    from .logos_code_execution_policy import canonical, sha, require_sha
+else:
+    from logos_code_execution_policy import canonical, sha, require_sha
 
 VERSION = 'athena-universal-v1'
 LEVELS = ('primary', 'secondary', 'university', 'professional', 'advanced', 'research')
