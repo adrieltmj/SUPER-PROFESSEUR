@@ -1,0 +1,24 @@
+{
+  "version": "athena-science-corpus-v1",
+  "splits": {
+    "train": {
+      "rows": 216,
+      "families": 18,
+      "sha256": "d215abba7383573b2e02132f9ed786640d1b4f09fc7bfb1e2341dc7b6c38e2d6"
+    },
+    "validation": {
+      "rows": 72,
+      "families": 6,
+      "sha256": "81ecb21f3c251afd605ee37e4aebd3b1e5f8b6044c8ab3ee285a679401c02beb"
+    },
+    "holdout": {
+      "rows": 72,
+      "families": 6,
+      "sha256": "e27578cdd73fef24510a9b4f229c27aa63c48618d9fdb6bd087651b44536c93f"
+    }
+  },
+  "total": 360,
+  "independent_reviewed": false,
+  "semantic_contamination_checked": false,
+  "training_authorized": false
+}
