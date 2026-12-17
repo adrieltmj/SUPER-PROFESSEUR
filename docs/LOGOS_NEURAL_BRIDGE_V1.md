@@ -1,0 +1,6 @@
+# LOGOS NEURAL BRIDGE V1
+
+A bounded callback interface for five model-facing roles. TESTER must be an independent trusted verifier. Explicit operator-selected context and writable paths; 32 paths each, 65536 UTF-8 bytes per request/reply, exact JSON response schema, duplicate key rejection and project/file digest binding. Static repair reports do not certify runtime success. The caller must select and redact context, authorize the backend, enforce inference token and time budgets, and treat model notes as untrusted. The bridge does not load a model, invoke tools, enforce a process sandbox, implement a multi-agent loop, or guarantee confidential data never occurs in selected files. No neural inference or training was performed.
+
+Local CPU run: 65 passed in 0.10s, including 20 bridge tests using simulated backends and 45 previous integration, policy and sandbox planner tests. Reproduce: PYTHONPATH=tools python -m pytest -q tests/test_logos_code_neural_bridge.py tests/test_logos_code_integration.py tests/test_logos_code_execution_policy.py tests/test_logos_code_sandbox_runtime.py
+Source blob ef92f545b6383b6e6c1ee25633fa1957bfcb97bc; tests blob 0140414a4ea6c9fdd12392634d68c305a77fda49.
