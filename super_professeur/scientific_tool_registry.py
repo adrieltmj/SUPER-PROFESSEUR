@@ -9,6 +9,7 @@ from . import scientific_research_pro as pro
 from . import scientific_discovery_lab as lab
 from . import genesis_symbolic_selection as selection
 from . import scientific_veritas as veritas
+from . import scientific_knowledge as knowledge
 from .logos_scientific_intelligence import Hypothesis, compare_polynomials, compare_observations, simulate_decay
 from .genesis_advanced_discovery import discover, reproduce
 from .prometheus_research_foundation import search_publications, research_plan, compare_evidence
@@ -56,6 +57,10 @@ TOOLS=(
     Tool("veritas.measurement","VERITAS","Compatibilité des mesures","verification",("observed","predicted","observed_std","predicted_std"),("sigma_limit",)),
     Tool("veritas.contradictions","VERITAS","Contradictions entre prédictions","verification",("predictions",),("absolute_tolerance",)),
     Tool("veritas.replication","VERITAS","Vérification de reproduction","verification",("predictions","observations","absolute_tolerance"),()),
+    Tool("prometheus.openalex","PROMETHEUS","Recherche OpenAlex","literature",("query",),("limit",),True),
+    Tool("prometheus.arxiv","PROMETHEUS","Recherche arXiv","literature",("query",),("limit",),True),
+    Tool("prometheus.map","PROMETHEUS","Cartographie des références","literature",("records",),()),
+    Tool("athena.stage","ATHENA","Préparation contrôlée des connaissances","knowledge",("record","claim","evidence","rights_reference"),()),
 )
 
 NUMERIC_TOOLS={"newton.derivative":numerics.polynomial_derivative,"newton.linear_solve":numerics.linear_solve,"cosmos.oscillator":numerics.oscillator,"veritas.entailment":numerics.entailment,"newton.regression":numerics.regression}
@@ -112,6 +117,14 @@ def execute(ident,arguments,*,allow_network=False):
         result=compare_evidence(**a)
     elif ident=="prometheus.plan":
         result=research_plan(**a)
+    elif ident=="prometheus.openalex":
+        result=knowledge.search_openalex(**a,allow_network=True)
+    elif ident=="prometheus.arxiv":
+        result=knowledge.search_arxiv(**a,allow_network=True)
+    elif ident=="prometheus.map":
+        result=knowledge.knowledge_map(**a)
+    elif ident=="athena.stage":
+        result=knowledge.stage_knowledge(**a)
     elif ident in NUMERIC_TOOLS:
         result=NUMERIC_TOOLS[ident](**a)
     else:
