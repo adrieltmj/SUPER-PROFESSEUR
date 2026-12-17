@@ -3,8 +3,13 @@ from fractions import Fraction as F
 import json
 import random
 from pathlib import Path
-from logos_code_execution_policy import canonical, sha
-from athena_universal_mastery import curriculum
+if __package__:
+    from .logos_code_execution_policy import canonical, sha
+    from .athena_universal_mastery import curriculum
+else:
+    from logos_code_execution_policy import canonical, sha
+    from athena_universal_mastery import curriculum
+
 
 VERSION = 'athena-science-corpus-v1'
 SPLITS = ('train', 'validation', 'holdout')
