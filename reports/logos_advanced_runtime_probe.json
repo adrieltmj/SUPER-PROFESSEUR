@@ -1,0 +1,15 @@
+{
+  "candidate_executed": false,
+  "namespace_separation": {
+    "ipc": true,
+    "mnt": true,
+    "net": true,
+    "pid": true,
+    "user": true,
+    "uts": true
+  },
+  "only_loopback": true,
+  "private_proc_mount": false,
+  "sandbox_qualified": false,
+  "seccomp_socket_denied": true
+}
