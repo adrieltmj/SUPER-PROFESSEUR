@@ -23,5 +23,5 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install '.[test,science]'
       - run: python -m pip check
-      - run: python -c "import numpy, scipy, sympy, z3, statsmodels, optuna, astropy, pint, networkx, sklearn"
-      - run: python -m pytest -ra tests/test_scientific_numerics.py tests/test_scientific_research_workflow.py tests/test_scientific_agent.py tests/test_scientific_expert.py
+      - run: python -c "import numpy, scipy, sympy, z3, statsmodels, optuna, astropy, pint, networkx, sklearn, cvxpy, uncertainties, pymc, mpmath"
+      - run: python -m pytest -ra tests/test_scientific_numerics.py tests/test_scientific_research_workflow.py tests/test_scientific_agent.py tests/test_scientific_expert.py tests/test_scientific_research_pro.py
