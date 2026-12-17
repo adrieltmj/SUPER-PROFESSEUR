@@ -7,9 +7,9 @@ def data(xs):
 
 def test_catalog():
     rows=catalog()
-    assert len(rows)==32
+    assert len(rows)==36
     assert len({r["ident"] for r in rows})==len(rows)
-    assert [r["ident"] for r in rows if r["network"]]==["prometheus.search"]
+    assert [r["ident"] for r in rows if r["network"]]==["prometheus.search","prometheus.openalex","prometheus.arxiv"]
 
 def test_exact_identity_and_receipt():
     args={"left":[1,2],"right":[1,2,0]}
