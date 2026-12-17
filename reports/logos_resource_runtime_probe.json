@@ -1,0 +1,17 @@
+{
+  "hardware": {
+    "available_ram_bytes": 3677749248,
+    "cpu_threads": 4,
+    "gpu_verified": false,
+    "kvm_device_present": false
+  },
+  "probe": {
+    "candidate_executed": false,
+    "limits": {
+      "address_space_denied": true,
+      "file_descriptors_denied": true,
+      "file_growth_denied": true
+    },
+    "sandbox_qualified": false
+  }
+}
